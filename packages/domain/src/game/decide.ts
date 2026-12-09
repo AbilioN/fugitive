@@ -5,7 +5,7 @@ import type { GameCommand, MoveDetective, MoveFugitive, StartGame } from './comm
 import type { GameError, InvalidSetupError } from './errors'
 import type { GameEvent } from './events'
 import { evolve } from './evolve'
-import { validateMove } from './legal-moves'
+import { legalMoves, validateMove } from './legal-moves'
 import type { ActiveGame, GameState } from './state'
 
 export type Decision = Result<GameEvent[], GameError>
@@ -28,7 +28,7 @@ function moveFugitive(graph: CityGraph, state: GameState, { move }: MoveFugitive
   if (game.value.turn.actor !== 'fugitive') return err({ type: 'NotYourTurn' })
   const valid = validateMove(graph, game.value, { role: 'fugitive' }, move)
   if (!valid.ok) return valid
-  return settle(game.value, [
+  return settle(graph, game.value, [
     { type: 'FugitiveMoved', round: game.value.round, ticket: move.ticket, to: move.to },
   ])
 }
@@ -45,7 +45,7 @@ function moveDetective(
   if (detective?.id !== detectiveId) return err({ type: 'NotYourTurn' })
   const valid = validateMove(graph, game.value, { role: 'detective', id: detectiveId }, move)
   if (!valid.ok) return valid
-  return settle(game.value, [
+  return settle(graph, game.value, [
     {
       type: 'DetectiveMoved',
       detectiveId,
@@ -58,9 +58,10 @@ function moveDetective(
 
 /**
  * Acrescenta as consequências automáticas de um lance (ADR-0003), para a partida nunca ficar
- * parada esperando uma decisão impossível: fim da fase dos detetives → próxima rodada.
+ * parada esperando uma decisão impossível: detetive sem movimento → pulado; fim da fase dos
+ * detetives → próxima rodada.
  */
-function settle(state: ActiveGame, events: GameEvent[]): Decision {
+function settle(graph: CityGraph, state: ActiveGame, events: GameEvent[]): Decision {
   const all = [...events]
   let current: GameState = events.reduce(evolve, state)
   const emit = (event: GameEvent) => {
@@ -69,11 +70,14 @@ function settle(state: ActiveGame, events: GameEvent[]): Decision {
   }
   while (current.status === 'in-progress') {
     const { turn, detectives, round } = current
-    if (turn.actor === 'detectives' && turn.index >= detectives.length) {
+    if (turn.actor === 'fugitive') break
+    const next = detectives[turn.index]
+    if (!next) {
       emit({ type: 'RoundAdvanced', round: round + 1 })
       continue
     }
-    break
+    if (legalMoves(graph, current, { role: 'detective', id: next.id }).length > 0) break
+    emit({ type: 'DetectiveSkipped', detectiveId: next.id, round })
   }
   return ok(all)
 }

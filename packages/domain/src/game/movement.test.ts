@@ -172,7 +172,12 @@ describe('Detetive sem movimento fica parado (regras §5)', () => {
       .withDetectiveTickets('d2', {})
       .build()
 
-    const { events } = play(lineGame, state, moveFugitive(7, 'taxi'), moveDetective('d1', 2, 'taxi'))
+    const { events } = play(
+      lineGame,
+      state,
+      moveFugitive(7, 'taxi'),
+      moveDetective('d1', 2, 'taxi'),
+    )
 
     expect(events.slice(-2)).toEqual([
       { type: 'DetectiveSkipped', detectiveId: 'd2', round: 1 },

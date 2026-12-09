@@ -29,10 +29,18 @@ export interface DetectiveMoved {
   readonly to: StationId
 }
 
+/** O detetive não tinha bilhete nem movimento válido e ficou parado nesta rodada. */
+export interface DetectiveSkipped {
+  readonly type: 'DetectiveSkipped'
+  readonly detectiveId: string
+  readonly round: number
+}
+
 /** Começou a rodada `round`: é a vez do fugitivo. */
 export interface RoundAdvanced {
   readonly type: 'RoundAdvanced'
   readonly round: number
 }
 
-export type GameEvent = GameStarted | FugitiveMoved | DetectiveMoved | RoundAdvanced
+export type GameEvent =
+  GameStarted | FugitiveMoved | DetectiveMoved | DetectiveSkipped | RoundAdvanced

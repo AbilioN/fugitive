@@ -6,7 +6,7 @@ import {
   withdrawTicket,
 } from '../tickets/ticket-wallet'
 import type { DetectiveMoved, FugitiveMoved, GameEvent, GameStarted } from './events'
-import type { ActiveGame, FinishedGame, GameState } from './state'
+import type { ActiveGame, FinishedGame, GameState, Turn } from './state'
 
 export const initialState: GameState = { status: 'not-started' }
 
@@ -31,6 +31,8 @@ function applyToMatch(state: Match, event: Exclude<GameEvent, GameStarted>): Mat
       return fugitiveMoved(state, event)
     case 'DetectiveMoved':
       return detectiveMoved(state, event)
+    case 'DetectiveSkipped':
+      return { ...state, turn: nextDetective(state, 0) }
     case 'RoundAdvanced':
       return { ...state, round: event.round, turn: { actor: 'fugitive' } }
   }
@@ -81,7 +83,6 @@ function fugitiveMoved(state: Match, { round, ticket, to }: FugitiveMoved): Matc
 function detectiveMoved(state: Match, { detectiveId, ticket, to }: DetectiveMoved): Match {
   const mover = state.detectives.find((detective) => detective.id === detectiveId)
   const transfersTicket = mover?.kind === 'detective'
-  const { turn } = state
   return {
     ...state,
     detectives: state.detectives.map((detective) =>
@@ -92,9 +93,13 @@ function detectiveMoved(state: Match, { detectiveId, ticket, to }: DetectiveMove
     fugitive: transfersTicket
       ? { ...state.fugitive, wallet: receiveTicket(state.fugitive.wallet, ticket) }
       : state.fugitive,
-    turn:
-      turn.actor === 'detectives'
-        ? { actor: 'detectives', index: turn.index + 1, moved: turn.moved + 1 }
-        : turn,
+    turn: nextDetective(state, 1),
   }
+}
+
+/** Passa a vez ao próximo detetive, somando `moved` se o atual se moveu. */
+function nextDetective({ turn }: Match, moved: 0 | 1): Turn {
+  return turn.actor === 'detectives'
+    ? { actor: 'detectives', index: turn.index + 1, moved: turn.moved + moved }
+    : turn
 }
