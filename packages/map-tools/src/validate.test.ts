@@ -194,3 +194,83 @@ describe('Validação de mapas: coordenadas (mapas §2)', () => {
     expect(validateMap(map).errors).toEqual([])
   })
 })
+
+describe('Validação de mapas: avisos (mapas §3 e §4)', () => {
+  it('avisos não invalidam o mapa: o tiny-city é válido, com um beco e inícios próximos', () => {
+    const report = validateMap(tinyCityFile())
+
+    expect(report.valid).toBe(true)
+    expect(codes(report.warnings)).toEqual(['dead-end', 'start-stations-too-close'])
+  })
+
+  it('avisa sobre beco sem saída (estação com um vizinho só)', () => {
+    expect(validateMap(tinyCityFile()).warnings).toContainEqual(
+      expect.objectContaining({ code: 'dead-end', stations: [24] }),
+    )
+  })
+
+  it('várias conexões para o mesmo vizinho ainda formam um beco', () => {
+    const map = tinyCityFile()
+    map.connections.push({ a: 23, b: 24, transport: 'bus' })
+
+    expect(validateMap(map).warnings).toContainEqual(
+      expect.objectContaining({ code: 'dead-end', stations: [24] }),
+    )
+  })
+
+  it('avisa sobre estações sobrepostas (mais perto que 30 px, configurável)', () => {
+    const map = tinyCityFile()
+    map.stations.push({ id: 25, x: 140, y: 140 })
+    map.connections.push({ a: 1, b: 25, transport: 'taxi' }, { a: 2, b: 25, transport: 'taxi' })
+
+    expect(validateMap(map).warnings).toContainEqual(
+      expect.objectContaining({ code: 'overlapping-stations', stations: [1, 25] }),
+    )
+    expect(codes(validateMap(map, { overlapPx: 20 }).warnings)).not.toContain(
+      'overlapping-stations',
+    )
+  })
+
+  it('avisa quando o metrô atende fora de 10–15% das estações (o metrô é raro e poderoso)', () => {
+    const map = tinyCityFile()
+    map.connections = map.connections.filter(
+      (connection) => !(connection.a === 14 && connection.b === 22),
+    )
+
+    expect(validateMap(map).warnings).toContainEqual(
+      expect.objectContaining({ code: 'metro-coverage' }),
+    )
+    expect(codes(validateMap(map, { metroCoverage: [0.05, 0.15] }).warnings)).not.toContain(
+      'metro-coverage',
+    )
+  })
+
+  it('avisa sobre estações de início a menos de 2 movimentos de táxi uma da outra', () => {
+    const map = tinyCityFile()
+
+    expect(validateMap(map).warnings).toContainEqual(
+      expect.objectContaining({
+        code: 'start-stations-too-close',
+        stations: expect.arrayContaining([3, 4]) as unknown,
+      }),
+    )
+    map.startStations = [1, 3, 5, 13, 15, 17]
+    expect(codes(validateMap(map, { minStartStations: 6 }).warnings)).toEqual(['dead-end'])
+  })
+
+  it('avisa quando há mais de 3 conexões especiais (a barca é rota de fuga, não malha)', () => {
+    const map = tinyCityFile()
+    map.connections.push(
+      { a: 1, b: 24, transport: 'ferry' },
+      { a: 6, b: 19, transport: 'ferry' },
+      { a: 12, b: 13, transport: 'ferry' },
+    )
+
+    expect(validateMap(map).warnings).toContainEqual(
+      expect.objectContaining({ code: 'too-many-special-connections' }),
+    )
+    expect(
+      codes(validateMap(map, { maxSpecialConnections: 4 }).warnings),
+    ).not.toContain('too-many-special-connections')
+  })
+})
