@@ -269,8 +269,8 @@ describe('Validação de mapas: avisos (mapas §3 e §4)', () => {
     expect(validateMap(map).warnings).toContainEqual(
       expect.objectContaining({ code: 'too-many-special-connections' }),
     )
-    expect(
-      codes(validateMap(map, { maxSpecialConnections: 4 }).warnings),
-    ).not.toContain('too-many-special-connections')
+    expect(codes(validateMap(map, { maxSpecialConnections: 4 }).warnings)).not.toContain(
+      'too-many-special-connections',
+    )
   })
 })
