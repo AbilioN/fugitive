@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aGame } from '../testing/game-builder'
+import { aGraph } from '../testing/graph-builder'
 import { asActive, moveDetective, moveFugitive, play } from '../testing/play'
 import { tinyCity } from '../testing/tiny-city'
 import { ticketCount } from '../tickets/ticket-wallet'
@@ -117,5 +118,65 @@ describe('Movimento dos detetives (regras §5)', () => {
       ok: false,
       error: { type: 'IllegalMove', reason: 'no-connection' },
     })
+  })
+})
+
+describe('Detetive sem movimento fica parado (regras §5)', () => {
+  // 1 — 2 — 3 — 4 — 5 em linha (táxi) e o fugitivo isolado em 6 — 7.
+  const line = aGraph()
+    .withTaxi(1, 2)
+    .withTaxi(2, 3)
+    .withTaxi(3, 4)
+    .withTaxi(4, 5)
+    .withTaxi(6, 7)
+    .build()
+  const lineGame = gameDecider(line)
+
+  it('detetive sem bilhetes é pulado automaticamente e a vez passa ao próximo', () => {
+    const state = aGame()
+      .withFugitiveAt(6)
+      .withDetectivesAt(1, 5)
+      .withDetectiveTickets('d1', {})
+      .build()
+
+    const { state: after, events } = play(lineGame, state, moveFugitive(7, 'taxi'))
+
+    expect(events).toEqual([
+      { type: 'FugitiveMoved', round: 1, ticket: 'taxi', to: 7 },
+      { type: 'DetectiveSkipped', detectiveId: 'd1', round: 1 },
+    ])
+    expect(asActive(after).turn).toEqual({ actor: 'detectives', index: 1, moved: 0 })
+  })
+
+  it('detetive cercado por outros detetives também fica parado', () => {
+    const state = aGame().withFugitiveAt(6).withDetectivesAt(3, 2, 4).build()
+
+    const { events } = play(lineGame, state, moveFugitive(7, 'taxi'))
+
+    expect(events.at(-1)).toEqual({ type: 'DetectiveSkipped', detectiveId: 'd1', round: 1 })
+  })
+
+  it('ficar parado não gasta nem transfere bilhetes', () => {
+    const state = aGame().withFugitiveAt(6).withDetectivesAt(3, 2, 4).build()
+
+    const after = asActive(play(lineGame, state, moveFugitive(7, 'taxi')).state)
+
+    expect(after.detectives[0]?.wallet).toEqual(state.detectives[0]?.wallet)
+    expect(ticketCount(after.fugitive.wallet, 'taxi')).toBe(3)
+  })
+
+  it('se o último detetive está parado, a rodada termina logo após o penúltimo jogar', () => {
+    const state = aGame()
+      .withFugitiveAt(6)
+      .withDetectivesAt(1, 5)
+      .withDetectiveTickets('d2', {})
+      .build()
+
+    const { events } = play(lineGame, state, moveFugitive(7, 'taxi'), moveDetective('d1', 2, 'taxi'))
+
+    expect(events.slice(-2)).toEqual([
+      { type: 'DetectiveSkipped', detectiveId: 'd2', round: 1 },
+      { type: 'RoundAdvanced', round: 2 },
+    ])
   })
 })
