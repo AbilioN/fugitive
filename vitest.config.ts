@@ -11,6 +11,8 @@ export default defineConfig({
       exclude: [
         '**/*.test.ts',
         '**/*.d.ts',
+        // Utilitários de teste (builders, fixtures): não são código de produção.
+        '**/testing/**',
         // Pontos de entrada só fazem a composição; são exercitados no E2E.
         'apps/server/src/main.ts',
         'apps/web/src/main.ts',
