@@ -34,6 +34,14 @@ export default defineConfigWithVueTs(
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    name: 'foragido/rules',
+    rules: {
+      // Conflita com no-non-null-assertion (strict): esta pede `!`, aquela proíbe.
+      // Mantemos a proibição do `!` e permitimos `as T` explícito quando o tipo é garantido.
+      '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+    },
+  },
+  {
     name: 'foragido/web-globals',
     files: ['apps/web/src/**'],
     languageOptions: { globals: { ...globals.browser } },
