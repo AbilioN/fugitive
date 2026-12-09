@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700">
+  <title>Tiny City (fixture de testes)</title>
+  <rect width="1000" height="700" fill="#EFE9DC" />
+  <path d="M0 560 C 250 520, 450 640, 1000 580 L 1000 700 L 0 700 Z" fill="#A9CCE3" />
+  <rect x="80" y="80" width="840" height="490" rx="24" fill="none" stroke="#C9BFA8" stroke-width="4" />
+</svg>

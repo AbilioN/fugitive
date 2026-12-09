@@ -1,0 +1,410 @@
+{
+  "id": "tiny-city",
+  "name": "Tiny City",
+  "version": 1,
+  "background": {
+    "file": "background.svg",
+    "width": 1000,
+    "height": 700
+  },
+  "transports": [
+    {
+      "id": "taxi",
+      "label": "Táxi",
+      "ticket": "taxi",
+      "color": "#4C9BE8",
+      "specialOnly": false
+    },
+    {
+      "id": "bus",
+      "label": "Ônibus",
+      "ticket": "bus",
+      "color": "#E8833A",
+      "specialOnly": false
+    },
+    {
+      "id": "metro",
+      "label": "Metrô",
+      "ticket": "metro",
+      "color": "#8E44AD",
+      "specialOnly": false
+    },
+    {
+      "id": "ferry",
+      "label": "Balsa",
+      "ticket": "black",
+      "color": "#0E7C7B",
+      "specialOnly": true
+    }
+  ],
+  "stations": [
+    {
+      "id": 1,
+      "x": 125,
+      "y": 125,
+      "label": "Farol"
+    },
+    {
+      "id": 2,
+      "x": 275,
+      "y": 125
+    },
+    {
+      "id": 3,
+      "x": 425,
+      "y": 125
+    },
+    {
+      "id": 4,
+      "x": 575,
+      "y": 125
+    },
+    {
+      "id": 5,
+      "x": 725,
+      "y": 125
+    },
+    {
+      "id": 6,
+      "x": 875,
+      "y": 125,
+      "label": "Cais Norte"
+    },
+    {
+      "id": 7,
+      "x": 125,
+      "y": 275
+    },
+    {
+      "id": 8,
+      "x": 275,
+      "y": 275
+    },
+    {
+      "id": 9,
+      "x": 425,
+      "y": 275
+    },
+    {
+      "id": 10,
+      "x": 575,
+      "y": 275
+    },
+    {
+      "id": 11,
+      "x": 725,
+      "y": 275
+    },
+    {
+      "id": 12,
+      "x": 875,
+      "y": 275
+    },
+    {
+      "id": 13,
+      "x": 125,
+      "y": 425
+    },
+    {
+      "id": 14,
+      "x": 275,
+      "y": 425,
+      "label": "Estação Central"
+    },
+    {
+      "id": 15,
+      "x": 425,
+      "y": 425
+    },
+    {
+      "id": 16,
+      "x": 575,
+      "y": 425
+    },
+    {
+      "id": 17,
+      "x": 725,
+      "y": 425
+    },
+    {
+      "id": 18,
+      "x": 875,
+      "y": 425
+    },
+    {
+      "id": 19,
+      "x": 125,
+      "y": 575
+    },
+    {
+      "id": 20,
+      "x": 275,
+      "y": 575,
+      "label": "Cais Sul"
+    },
+    {
+      "id": 21,
+      "x": 425,
+      "y": 575
+    },
+    {
+      "id": 22,
+      "x": 575,
+      "y": 575
+    },
+    {
+      "id": 23,
+      "x": 725,
+      "y": 575
+    },
+    {
+      "id": 24,
+      "x": 875,
+      "y": 575,
+      "label": "Mirante"
+    }
+  ],
+  "connections": [
+    {
+      "a": 1,
+      "b": 2,
+      "transport": "taxi"
+    },
+    {
+      "a": 1,
+      "b": 7,
+      "transport": "taxi"
+    },
+    {
+      "a": 2,
+      "b": 3,
+      "transport": "taxi"
+    },
+    {
+      "a": 2,
+      "b": 8,
+      "transport": "taxi"
+    },
+    {
+      "a": 3,
+      "b": 4,
+      "transport": "taxi"
+    },
+    {
+      "a": 3,
+      "b": 9,
+      "transport": "taxi"
+    },
+    {
+      "a": 4,
+      "b": 5,
+      "transport": "taxi"
+    },
+    {
+      "a": 4,
+      "b": 10,
+      "transport": "taxi"
+    },
+    {
+      "a": 5,
+      "b": 6,
+      "transport": "taxi"
+    },
+    {
+      "a": 5,
+      "b": 11,
+      "transport": "taxi"
+    },
+    {
+      "a": 6,
+      "b": 12,
+      "transport": "taxi"
+    },
+    {
+      "a": 7,
+      "b": 8,
+      "transport": "taxi"
+    },
+    {
+      "a": 7,
+      "b": 13,
+      "transport": "taxi"
+    },
+    {
+      "a": 8,
+      "b": 9,
+      "transport": "taxi"
+    },
+    {
+      "a": 8,
+      "b": 14,
+      "transport": "taxi"
+    },
+    {
+      "a": 9,
+      "b": 10,
+      "transport": "taxi"
+    },
+    {
+      "a": 9,
+      "b": 15,
+      "transport": "taxi"
+    },
+    {
+      "a": 10,
+      "b": 11,
+      "transport": "taxi"
+    },
+    {
+      "a": 10,
+      "b": 16,
+      "transport": "taxi"
+    },
+    {
+      "a": 11,
+      "b": 12,
+      "transport": "taxi"
+    },
+    {
+      "a": 11,
+      "b": 17,
+      "transport": "taxi"
+    },
+    {
+      "a": 12,
+      "b": 18,
+      "transport": "taxi"
+    },
+    {
+      "a": 13,
+      "b": 14,
+      "transport": "taxi"
+    },
+    {
+      "a": 13,
+      "b": 19,
+      "transport": "taxi"
+    },
+    {
+      "a": 14,
+      "b": 15,
+      "transport": "taxi"
+    },
+    {
+      "a": 14,
+      "b": 20,
+      "transport": "taxi"
+    },
+    {
+      "a": 15,
+      "b": 16,
+      "transport": "taxi"
+    },
+    {
+      "a": 15,
+      "b": 21,
+      "transport": "taxi"
+    },
+    {
+      "a": 16,
+      "b": 17,
+      "transport": "taxi"
+    },
+    {
+      "a": 16,
+      "b": 22,
+      "transport": "taxi"
+    },
+    {
+      "a": 17,
+      "b": 18,
+      "transport": "taxi"
+    },
+    {
+      "a": 17,
+      "b": 23,
+      "transport": "taxi"
+    },
+    {
+      "a": 19,
+      "b": 20,
+      "transport": "taxi"
+    },
+    {
+      "a": 20,
+      "b": 21,
+      "transport": "taxi"
+    },
+    {
+      "a": 21,
+      "b": 22,
+      "transport": "taxi"
+    },
+    {
+      "a": 22,
+      "b": 23,
+      "transport": "taxi"
+    },
+    {
+      "a": 23,
+      "b": 24,
+      "transport": "taxi"
+    },
+    {
+      "a": 1,
+      "b": 3,
+      "transport": "bus"
+    },
+    {
+      "a": 3,
+      "b": 5,
+      "transport": "bus"
+    },
+    {
+      "a": 5,
+      "b": 11,
+      "transport": "bus"
+    },
+    {
+      "a": 11,
+      "b": 17,
+      "transport": "bus"
+    },
+    {
+      "a": 7,
+      "b": 9,
+      "transport": "bus"
+    },
+    {
+      "a": 9,
+      "b": 15,
+      "transport": "bus"
+    },
+    {
+      "a": 15,
+      "b": 21,
+      "transport": "bus"
+    },
+    {
+      "a": 21,
+      "b": 23,
+      "transport": "bus"
+    },
+    {
+      "a": 2,
+      "b": 14,
+      "transport": "metro"
+    },
+    {
+      "a": 14,
+      "b": 22,
+      "transport": "metro"
+    },
+    {
+      "a": 6,
+      "b": 20,
+      "transport": "ferry"
+    }
+  ],
+  "startStations": [1, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 21, 23]
+}
