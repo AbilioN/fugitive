@@ -1,4 +1,4 @@
-import type { GameCommand, MoveFugitive } from '../game/commands'
+import type { GameCommand, MoveDetective, MoveFugitive } from '../game/commands'
 import type { GameEvent } from '../game/events'
 import type { GameDecider } from '../game/game'
 import type { ActiveGame, FinishedGame, GameState } from '../game/state'
@@ -39,5 +39,11 @@ export function asFinished(state: GameState): FinishedGame {
 
 export const moveFugitive = (to: number, ticket: TicketType): MoveFugitive => ({
   type: 'MoveFugitive',
+  move: { to: stationId(to), ticket },
+})
+
+export const moveDetective = (detectiveId: string, to: number, ticket: TicketType): MoveDetective => ({
+  type: 'MoveDetective',
+  detectiveId,
   move: { to: stationId(to), ticket },
 })

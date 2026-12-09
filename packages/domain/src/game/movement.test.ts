@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aGame } from '../testing/game-builder'
-import { asActive, moveFugitive, play } from '../testing/play'
+import { asActive, moveDetective, moveFugitive, play } from '../testing/play'
 import { tinyCity } from '../testing/tiny-city'
 import { ticketCount } from '../tickets/ticket-wallet'
 import { gameDecider } from './game'
@@ -58,10 +58,64 @@ describe('Movimento do fugitivo (regras §4 e §5)', () => {
     })
   })
 
+  it('não há jogadas antes de a partida começar (nem de detetive)', () => {
+    expect(game.decide(game.initialState, moveDetective('d1', 10, 'taxi'))).toEqual({
+      ok: false,
+      error: { type: 'GameNotStarted' },
+    })
+  })
+
   it('não há jogadas antes de a partida começar', () => {
     expect(game.decide(game.initialState, moveFugitive(2, 'taxi'))).toEqual({
       ok: false,
       error: { type: 'GameNotStarted' },
+    })
+  })
+})
+
+describe('Movimento dos detetives (regras §5)', () => {
+  // Fugitivo em 1 → 2; d1 em 9 e d2 em 16. 9 e 16 têm táxi até 10.
+  const afterFugitive = () =>
+    play(game, aGame().withFugitiveAt(1).withDetectivesAt(9, 16).build(), moveFugitive(2, 'taxi'))
+      .state
+
+  it('o detetive percorre uma conexão e gasta um bilhete do transporte usado', () => {
+    const { state, events } = play(game, afterFugitive(), moveDetective('d1', 10, 'taxi'))
+    const d1 = asActive(state).detectives[0]
+
+    expect(events[0]).toEqual({
+      type: 'DetectiveMoved',
+      detectiveId: 'd1',
+      ticket: 'taxi',
+      from: 9,
+      to: 10,
+    })
+    expect(d1?.station).toBe(10)
+    expect(d1 && ticketCount(d1.wallet, 'taxi')).toBe(9)
+  })
+
+  it('o bilhete gasto pelo detetive vai para o fugitivo, que passa a poder usá-lo', () => {
+    const before = asActive(afterFugitive())
+    const after = asActive(play(game, before, moveDetective('d1', 15, 'bus')).state)
+
+    expect(ticketCount(after.fugitive.wallet, 'bus')).toBe(
+      ticketCount(before.fugitive.wallet, 'bus') + 1,
+    )
+  })
+
+  it('o detetive não pode parar numa estação ocupada por outro detetive', () => {
+    const { state } = play(game, afterFugitive(), moveDetective('d1', 10, 'taxi'))
+
+    expect(game.decide(state, moveDetective('d2', 10, 'taxi'))).toEqual({
+      ok: false,
+      error: { type: 'IllegalMove', reason: 'station-occupied' },
+    })
+  })
+
+  it('o detetive só usa transporte que parte da estação dele', () => {
+    expect(game.decide(afterFugitive(), moveDetective('d1', 14, 'metro'))).toEqual({
+      ok: false,
+      error: { type: 'IllegalMove', reason: 'no-connection' },
     })
   })
 })
