@@ -48,7 +48,11 @@ describe('pnpm map:check', () => {
   })
 
   it('sai com 1 e lista os erros quando o mapa é inválido', async () => {
-    await copyTinyCity(maps.dir, 'quebrada', (map) => ({ ...map, id: 'quebrada', startStations: [] }))
+    await copyTinyCity(maps.dir, 'quebrada', (map) => ({
+      ...map,
+      id: 'quebrada',
+      startStations: [],
+    }))
 
     const { code, output } = await check(['quebrada'])
 
