@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+.env
+.env.*
+!.env.example
+
+# Playwright (Fase 4)
+test-results/
+playwright-report/
+
+# Editores e SO
+.DS_Store
+.idea/
+*.log

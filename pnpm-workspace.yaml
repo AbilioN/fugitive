@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependências autorizadas a rodar scripts de instalação.
+allowBuilds:
+  esbuild: true
+
+# Versões compartilhadas entre os pacotes (use "catalog:" no package.json).
+catalog:
+  # typescript-eslint 8.x ainda não suporta TS >= 6.1 (ver ADR-0002).
+  typescript: ~6.0.3
+  '@types/node': ^24.0.0
+  zod: ^4.6.7
+  vitest: ^5.1.2
