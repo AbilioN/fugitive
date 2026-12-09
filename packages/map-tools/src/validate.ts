@@ -16,6 +16,7 @@ export type MapIssueCode =
   | 'unknown-start-station'
   | 'duplicate-start-station'
   | 'too-few-start-stations'
+  | 'out-of-bounds'
 
 export interface MapIssue {
   readonly code: MapIssueCode
@@ -51,7 +52,12 @@ export function validateMap(input: unknown, overrides: Partial<ValidationOptions
     return { valid: false, errors: parsed.error.issues.map(schemaIssue), warnings: [] }
   }
   const map = parsed.data
-  const errors = [...structuralErrors(map), ...taxiErrors(map), ...startErrors(map, options)]
+  const errors = [
+    ...structuralErrors(map),
+    ...taxiErrors(map),
+    ...startErrors(map, options),
+    ...boundsErrors(map),
+  ]
   return { valid: errors.length === 0, errors, warnings: [], map }
 }
 
@@ -195,6 +201,22 @@ function startErrors(map: MapFile, options: ValidationOptions): MapIssue[] {
     )
   }
   return errors
+}
+
+/** As coordenadas estão em pixels da imagem de fundo, então a estação tem de cair dentro dela. */
+function boundsErrors(map: MapFile): MapIssue[] {
+  const { width, height } = map.background
+  const outside = map.stations
+    .filter(({ x, y }) => x < 0 || y < 0 || x > width || y > height)
+    .map((station) => station.id)
+  if (outside.length === 0) return []
+  return [
+    issue(
+      'out-of-bounds',
+      `Estações fora da imagem de fundo (${width}×${height}): ${outside.join(', ')}.`,
+      outside,
+    ),
+  ]
 }
 
 function duplicates<T>(values: readonly T[]): T[] {
