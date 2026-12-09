@@ -13,6 +13,9 @@ export type MapIssueCode =
   | 'special-ticket-mismatch'
   | 'taxi-disconnected'
   | 'station-without-taxi'
+  | 'unknown-start-station'
+  | 'duplicate-start-station'
+  | 'too-few-start-stations'
 
 export interface MapIssue {
   readonly code: MapIssueCode
@@ -31,14 +34,24 @@ export interface MapReport {
   readonly map?: MapFile
 }
 
+/** Limites das validações (valores padrão de `docs/mapas.md` §3 e §4). */
+export interface ValidationOptions {
+  readonly minStartStations: number
+}
+
+export const DEFAULT_VALIDATION_OPTIONS: ValidationOptions = {
+  minStartStations: 18,
+}
+
 /** Valida um `map.json` (já lido como objeto) contra o esquema e as regras de `docs/mapas.md` §3. */
-export function validateMap(input: unknown): MapReport {
+export function validateMap(input: unknown, overrides: Partial<ValidationOptions> = {}): MapReport {
+  const options = { ...DEFAULT_VALIDATION_OPTIONS, ...overrides }
   const parsed = MapFileSchema.safeParse(input, { error: z.locales.ptBR().localeError })
   if (!parsed.success) {
     return { valid: false, errors: parsed.error.issues.map(schemaIssue), warnings: [] }
   }
   const map = parsed.data
-  const errors = [...structuralErrors(map), ...taxiErrors(map)]
+  const errors = [...structuralErrors(map), ...taxiErrors(map), ...startErrors(map, options)]
   return { valid: errors.length === 0, errors, warnings: [], map }
 }
 
@@ -143,6 +156,41 @@ function taxiErrors(map: MapFile): MapIssue[] {
         'taxi-disconnected',
         `Só de táxi não se chega da parte principal (${main.length} estações) a estas: ${cut.join(', ')}.`,
         cut,
+      ),
+    )
+  }
+  return errors
+}
+
+function startErrors(map: MapFile, options: ValidationOptions): MapIssue[] {
+  const errors: MapIssue[] = []
+  const stations = new Set(map.stations.map((station) => station.id))
+  const unknown = map.startStations.filter((id) => !stations.has(id))
+  if (unknown.length > 0) {
+    errors.push(
+      issue(
+        'unknown-start-station',
+        `Estações de início que não existem no mapa: ${unknown.join(', ')}.`,
+        unknown,
+      ),
+    )
+  }
+  const repeated = duplicates(map.startStations)
+  if (repeated.length > 0) {
+    errors.push(
+      issue(
+        'duplicate-start-station',
+        `Estações de início repetidas: ${repeated.join(', ')}.`,
+        repeated,
+      ),
+    )
+  }
+  const distinct = new Set(map.startStations).size
+  if (distinct < options.minStartStations) {
+    errors.push(
+      issue(
+        'too-few-start-stations',
+        `São ${distinct} estações de início; o mínimo é ${options.minStartStations}.`,
       ),
     )
   }
