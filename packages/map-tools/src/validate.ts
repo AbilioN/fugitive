@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { DEFAULT_VALIDATION_OPTIONS, type MapIssue, type ValidationOptions } from './issues'
 import { mapErrors } from './map-errors'
 import { mapWarnings } from './map-warnings'
+import { mapMetrics, type MapMetrics } from './metrics'
 import { MapFileSchema, type MapFile } from './schema'
 
 export * from './issues'
@@ -13,6 +14,7 @@ export interface MapReport {
   readonly warnings: readonly MapIssue[]
   /** O mapa já tipado, quando o arquivo passa no esquema. */
   readonly map?: MapFile
+  readonly metrics?: MapMetrics
 }
 
 /**
@@ -27,7 +29,13 @@ export function validateMap(input: unknown, overrides: Partial<ValidationOptions
   }
   const map = parsed.data
   const errors = mapErrors(map, options)
-  return { valid: errors.length === 0, errors, warnings: mapWarnings(map, options), map }
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings: mapWarnings(map, options),
+    map,
+    metrics: mapMetrics(map),
+  }
 }
 
 function schemaIssue(issue: z.core.$ZodIssue): MapIssue {

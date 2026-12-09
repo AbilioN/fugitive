@@ -1,6 +1,7 @@
 import { adjacency, distancesFrom, type Edge } from './graph-analysis'
 import { issue, type MapIssue, type ValidationOptions } from './issues'
 import { taxiGraph } from './map-errors'
+import { metroStations } from './metrics'
 import type { MapFile } from './schema'
 
 /** Avisos: o mapa funciona, mas algo pode atrapalhar o jogo ou a leitura (mapas §3 e §4). */
@@ -44,23 +45,17 @@ function overlaps(map: MapFile, { overlapPx }: ValidationOptions): MapIssue[] {
 
 /** O metrô é raro e poderoso: por padrão, atende de 10 a 15% das estações (mapas §4). */
 function metroCoverage(map: MapFile, options: ValidationOptions): MapIssue[] {
-  const metro = new Set(map.transports.filter((t) => t.ticket === 'metro').map((t) => t.id))
-  const stations = new Set(map.stations.map((station) => station.id))
-  const served = new Set(
-    map.connections
-      .filter((connection) => metro.has(connection.transport))
-      .flatMap((connection) => [connection.a, connection.b])
-      .filter((id) => stations.has(id)),
-  )
-  const coverage = served.size / stations.size
+  const served = metroStations(map)
+  const stations = new Set(map.stations.map((station) => station.id)).size
+  const coverage = served.length / stations
   const [min, max] = options.metroCoverage
   if (coverage >= min && coverage <= max) return []
   const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
   return [
     issue(
       'metro-coverage',
-      `O metrô atende ${percent(coverage)} das estações (${served.size} de ${stations.size}); o recomendado é de ${percent(min)} a ${percent(max)}.`,
-      [...served].sort((x, y) => x - y),
+      `O metrô atende ${percent(coverage)} das estações (${served.length} de ${stations}); o recomendado é de ${percent(min)} a ${percent(max)}.`,
+      served,
     ),
   ]
 }
