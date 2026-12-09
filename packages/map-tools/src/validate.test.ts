@@ -140,3 +140,37 @@ describe('Validação de mapas: táxi (mapas §3)', () => {
     expect(validateMap(map).errors).toEqual([])
   })
 })
+
+describe('Validação de mapas: estações de início (mapas §3)', () => {
+  it('as estações de início precisam existir', () => {
+    const map = tinyCityFile()
+    map.startStations.push(99)
+
+    expect(validateMap(map).errors).toEqual([
+      expect.objectContaining({ code: 'unknown-start-station', stations: [99] }),
+    ])
+  })
+
+  it('uma estação de início não aparece duas vezes', () => {
+    const map = tinyCityFile()
+    map.startStations.push(1)
+
+    expect(validateMap(map).errors).toEqual([
+      expect.objectContaining({ code: 'duplicate-start-station', stations: [1] }),
+    ])
+  })
+
+  it('são pelo menos 18 estações de início', () => {
+    const map = tinyCityFile()
+    map.startStations = map.startStations.slice(0, 17)
+
+    expect(codes(validateMap(map).errors)).toEqual(['too-few-start-stations'])
+  })
+
+  it('o mínimo de estações de início é configurável', () => {
+    const map = tinyCityFile()
+    map.startStations = map.startStations.slice(0, 6)
+
+    expect(validateMap(map, { minStartStations: 6 }).errors).toEqual([])
+  })
+})
