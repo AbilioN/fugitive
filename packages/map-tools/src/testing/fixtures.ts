@@ -8,5 +8,5 @@ export function tinyCityFile(): MapFile {
 
 /** Uma cópia do tiny-city tratada como dado bruto, para testar o que o esquema rejeita. */
 export function rawTinyCity(): Record<string, unknown> {
-  return structuredClone(tinyCityJson) as Record<string, unknown>
+  return structuredClone(tinyCityJson)
 }

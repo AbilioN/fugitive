@@ -20,10 +20,9 @@ describe('Esquema do map.json (mapas §2)', () => {
   it.each(['id', 'name', 'version', 'background', 'transports', 'stations', 'startStations'])(
     'exige o campo "%s"',
     (field) => {
-      const map = rawTinyCity()
-      delete map[field]
+      const map = Object.entries(rawTinyCity()).filter(([key]) => key !== field)
 
-      expect(parse(map).success).toBe(false)
+      expect(parse(Object.fromEntries(map)).success).toBe(false)
     },
   )
 
