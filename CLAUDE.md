@@ -57,26 +57,43 @@ maps/             pacotes de cidade (map.json + background)
 - O TypeScript está fixado em `~6.0` no `catalog` do `pnpm-workspace.yaml`, porque o
   typescript-eslint ainda não suporta o TS 7.
 
-## Modelo do Gameplay (sugestão)
+## Modelo do Gameplay (`packages/domain`, implementado na Fase 1)
 
-- **Aggregate root:** `Game`.
-- **Entidades:** `Fugitive`, `Detective`.
-- **Value objects:** `StationId`, `TransportType`, `TicketType`, `TicketWallet`, `Move`, `Round`,
-  `TravelLogEntry`, `GameRules`.
-- **Domain services:** `MoveValidator` (sobre o `CityGraph`), `PossibleLocationsCalculator`.
-- **Eventos:** `GameStarted`, `FugitiveMoved`, `FugitiveRevealed`, `DetectiveMoved`,
-  `DetectiveSkipped`, `RoundAdvanced`, `GameEnded`.
-- Os números das regras vivem em `GameRules` (valores padrão em `docs/regras.md`), nunca
-  espalhados no código.
+- **Aggregate `Game` com event sourcing, no padrão decider (ADR-0003):** `gameDecider(graph)` →
+  `{ initialState, decide, evolve }`, além de `replay(events)`.
+  - O `decide` valida e devolve `Result<GameEvent[], GameError>`. Ele já inclui as consequências
+    automáticas: pulos, avanço de rodada e fim de jogo, calculados no `settle()` de
+    `game/decide.ts`.
+  - O `evolve` só aplica fatos e não valida nada.
+- **Comandos:** `StartGame`, `MoveFugitive`, `DoubleMoveFugitive` e `MoveDetective`.
+- **Eventos:** `GameStarted`, `FugitiveMoved` (com `to` secreto), `FugitiveRevealed`,
+  `DoubleMoveUsed`, `DetectiveMoved`, `DetectiveSkipped`, `RoundAdvanced` e `GameEnded`.
+- **Policiais** são um `Detective` com `kind: 'police'`.
+- **`MoveValidator`:** `legalMoves` / `validateMove` em `game/legal-moves.ts`. Use-os para
+  destacar movimentos no cliente e nos bots.
+- **Value objects:** `StationId` (branded), `TicketType`, `TicketWallet` (imutável), `Move`,
+  `TravelLogEntry` e `GameRules`.
+- Os números das regras vivem em `GameRules` (`BASE_RULES`, valores de `docs/regras.md`), nunca
+  espalhados no código. As interpretações de regra estão em `docs/regras.md` §11.
+- **Ainda não existe:** o `PossibleLocationsCalculator` (Fases 5 e 6) e as projeções por papel
+  (camada de aplicação, Fase 3).
 
 ## TDD (obrigatório)
 
-- Ciclo **red → green → refactor**: o teste que falha vem **antes** do código. Mostre o teste
-  falhando no primeiro commit de cada regra.
+- Ciclo **red → green → refactor**: o teste que falha vem **antes** do código. Cada regra rende
+  um commit `test(domain): …` vermelho e depois um `feat(domain): …` verde. Testes de
+  caracterização, que já passam na primeira execução, vão num commit `test(…)` que diz isso na
+  mensagem.
 - Os testes de domínio cobrem cada item de `docs/regras.md` e têm nomes em linguagem do negócio,
   em pt-BR (por exemplo, `"detetive não pode parar em estação ocupada por outro detetive"`).
-- Use um _test data builder_ (`aGame().withDetectivesAt(…).withFugitiveAt(…)`) e o mapa fixture
-  `maps/__fixtures__/tiny-city`. Utilitários de teste ficam em pastas `testing/`.
+- Utilitários de teste ficam em `packages/domain/src/testing/` (fora da cobertura e das regras de
+  fronteira):
+  - `aGame()`: builder de partidas, que monta um `ActiveGame` direto;
+  - `aGraph()`: grafos mínimos;
+  - `tinyCity()`: o mapa `maps/__fixtures__/tiny-city`;
+  - `play()`: aplica comandos e falha se algum for rejeitado, com os helpers `moveFugitive`,
+    `doubleMove`, `moveDetective`, `asActive` e `asFinished`;
+  - `seededRandom()`: aleatoriedade determinística.
 - Escreva property-based tests (fast-check) para as invariantes: o total de bilhetes se conserva, e
   o fugitivo nunca termina numa estação de detetive.
 - Escreva testes de contrato do protocolo WebSocket, incluindo **um teste que falha se a posição
