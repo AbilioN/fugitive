@@ -1,0 +1,5 @@
+dist/
+coverage/
+pnpm-lock.yaml
+# Spec original, mantido intocado como registro histórico.
+PROMPT-interpol-web.md
