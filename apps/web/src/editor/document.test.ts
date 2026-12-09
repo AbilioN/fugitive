@@ -13,7 +13,13 @@ import {
 } from './document'
 
 const blank = () =>
-  newMap({ id: 'cidade-teste', name: 'Cidade Teste', width: 1000, height: 800, background: 'fundo.svg' })
+  newMap({
+    id: 'cidade-teste',
+    name: 'Cidade Teste',
+    width: 1000,
+    height: 800,
+    background: 'fundo.svg',
+  })
 
 /** Um mapa com as estações 1, 2 e 3 em linha. */
 function threeStations() {
@@ -82,8 +88,12 @@ describe('Editor de mapas: documento', () => {
 
     const renumbered = renumberStation(map, 2, 20)
 
-    expect(renumbered.ok && renumbered.map.stations.map((station) => station.id)).toEqual([1, 20, 3])
-    expect(renumbered.ok && renumbered.map.connections).toEqual([{ a: 1, b: 20, transport: 'taxi' }])
+    expect(renumbered.ok && renumbered.map.stations.map((station) => station.id)).toEqual([
+      1, 20, 3,
+    ])
+    expect(renumbered.ok && renumbered.map.connections).toEqual([
+      { a: 1, b: 20, transport: 'taxi' },
+    ])
     expect(renumbered.ok && renumbered.map.startStations).toEqual([20])
   })
 
@@ -141,7 +151,8 @@ describe('Editor de mapas: documento', () => {
     map = toggleConnection(map, 2, 1, 'taxi')
     map = toggleConnection(map, 3, 2, 'taxi')
     map = toggleStart(map, 3)
-    map = renumberStation(map, 1, 9).ok ? (renumberStation(map, 1, 9) as { map: typeof map }).map : map
+    const renumbered = renumberStation(map, 1, 9)
+    if (renumbered.ok) map = renumbered.map
 
     const json = exportMap(map)
     const parsed = JSON.parse(json) as typeof map
