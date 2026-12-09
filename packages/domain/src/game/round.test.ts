@@ -28,7 +28,12 @@ describe('Rodada (regras §4)', () => {
   })
 
   it('a vez passa ao detetive seguinte depois de cada movimento', () => {
-    const { state } = play(game, newRound(), moveFugitive(2, 'taxi'), moveDetective('d1', 10, 'taxi'))
+    const { state } = play(
+      game,
+      newRound(),
+      moveFugitive(2, 'taxi'),
+      moveDetective('d1', 10, 'taxi'),
+    )
 
     expect(asActive(state).turn).toEqual({ actor: 'detectives', index: 1, moved: 1 })
   })

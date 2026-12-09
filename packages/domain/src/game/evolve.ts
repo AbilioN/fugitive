@@ -1,6 +1,11 @@
 import { fugitiveBlackTickets } from '../rules/game-rules'
-import { createWallet, unlimitedWallet, withdrawTicket } from '../tickets/ticket-wallet'
-import type { FugitiveMoved, GameEvent, GameStarted } from './events'
+import {
+  createWallet,
+  receiveTicket,
+  unlimitedWallet,
+  withdrawTicket,
+} from '../tickets/ticket-wallet'
+import type { DetectiveMoved, FugitiveMoved, GameEvent, GameStarted } from './events'
 import type { ActiveGame, FinishedGame, GameState } from './state'
 
 export const initialState: GameState = { status: 'not-started' }
@@ -21,7 +26,14 @@ export function replay(events: readonly GameEvent[]): GameState {
 }
 
 function applyToMatch(state: Match, event: Exclude<GameEvent, GameStarted>): Match {
-  return fugitiveMoved(state, event)
+  switch (event.type) {
+    case 'FugitiveMoved':
+      return fugitiveMoved(state, event)
+    case 'DetectiveMoved':
+      return detectiveMoved(state, event)
+    case 'RoundAdvanced':
+      return { ...state, round: event.round, turn: { actor: 'fugitive' } }
+  }
 }
 
 function started({ mapId, rules, fugitiveStation, detectives }: GameStarted): ActiveGame {
@@ -63,5 +75,26 @@ function fugitiveMoved(state: Match, { round, ticket, to }: FugitiveMoved): Matc
     log: [...state.log, { round, ticket }],
     round,
     turn: { actor: 'detectives', index: 0, moved: 0 },
+  }
+}
+
+function detectiveMoved(state: Match, { detectiveId, ticket, to }: DetectiveMoved): Match {
+  const mover = state.detectives.find((detective) => detective.id === detectiveId)
+  const transfersTicket = mover?.kind === 'detective'
+  const { turn } = state
+  return {
+    ...state,
+    detectives: state.detectives.map((detective) =>
+      detective.id === detectiveId
+        ? { ...detective, station: to, wallet: withdrawTicket(detective.wallet, ticket) }
+        : detective,
+    ),
+    fugitive: transfersTicket
+      ? { ...state.fugitive, wallet: receiveTicket(state.fugitive.wallet, ticket) }
+      : state.fugitive,
+    turn:
+      turn.actor === 'detectives'
+        ? { actor: 'detectives', index: turn.index + 1, moved: turn.moved + 1 }
+        : turn,
   }
 }

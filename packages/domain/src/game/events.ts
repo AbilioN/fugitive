@@ -20,4 +20,19 @@ export interface FugitiveMoved {
   readonly to: StationId
 }
 
-export type GameEvent = GameStarted | FugitiveMoved
+/** Um detetive (ou policial) se moveu. O bilhete gasto por um detetive vai para o fugitivo. */
+export interface DetectiveMoved {
+  readonly type: 'DetectiveMoved'
+  readonly detectiveId: string
+  readonly ticket: TicketType
+  readonly from: StationId
+  readonly to: StationId
+}
+
+/** Começou a rodada `round`: é a vez do fugitivo. */
+export interface RoundAdvanced {
+  readonly type: 'RoundAdvanced'
+  readonly round: number
+}
+
+export type GameEvent = GameStarted | FugitiveMoved | DetectiveMoved | RoundAdvanced

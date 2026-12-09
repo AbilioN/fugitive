@@ -1,9 +1,10 @@
 import type { CityGraph } from '../map/city-graph'
 import { validateRules } from '../rules/game-rules'
 import { err, ok, type Result } from '../shared/result'
-import type { GameCommand, MoveFugitive, StartGame } from './commands'
+import type { GameCommand, MoveDetective, MoveFugitive, StartGame } from './commands'
 import type { GameError, InvalidSetupError } from './errors'
 import type { GameEvent } from './events'
+import { evolve } from './evolve'
 import { validateMove } from './legal-moves'
 import type { ActiveGame, GameState } from './state'
 
@@ -16,6 +17,8 @@ export function decide(graph: CityGraph, state: GameState, command: GameCommand)
       return startGame(graph, state, command)
     case 'MoveFugitive':
       return moveFugitive(graph, state, command)
+    case 'MoveDetective':
+      return moveDetective(graph, state, command)
   }
 }
 
@@ -25,7 +28,54 @@ function moveFugitive(graph: CityGraph, state: GameState, { move }: MoveFugitive
   if (game.value.turn.actor !== 'fugitive') return err({ type: 'NotYourTurn' })
   const valid = validateMove(graph, game.value, { role: 'fugitive' }, move)
   if (!valid.ok) return valid
-  return ok([{ type: 'FugitiveMoved', round: game.value.round, ticket: move.ticket, to: move.to }])
+  return settle(game.value, [
+    { type: 'FugitiveMoved', round: game.value.round, ticket: move.ticket, to: move.to },
+  ])
+}
+
+function moveDetective(
+  graph: CityGraph,
+  state: GameState,
+  { detectiveId, move }: MoveDetective,
+): Decision {
+  const game = requireActive(state)
+  if (!game.ok) return game
+  const { turn, detectives } = game.value
+  const detective = turn.actor === 'detectives' ? detectives[turn.index] : undefined
+  if (detective?.id !== detectiveId) return err({ type: 'NotYourTurn' })
+  const valid = validateMove(graph, game.value, { role: 'detective', id: detectiveId }, move)
+  if (!valid.ok) return valid
+  return settle(game.value, [
+    {
+      type: 'DetectiveMoved',
+      detectiveId,
+      ticket: move.ticket,
+      from: detective.station,
+      to: move.to,
+    },
+  ])
+}
+
+/**
+ * Acrescenta as consequências automáticas de um lance (ADR-0003), para a partida nunca ficar
+ * parada esperando uma decisão impossível: fim da fase dos detetives → próxima rodada.
+ */
+function settle(state: ActiveGame, events: GameEvent[]): Decision {
+  const all = [...events]
+  let current: GameState = events.reduce(evolve, state)
+  const emit = (event: GameEvent) => {
+    all.push(event)
+    current = evolve(current, event)
+  }
+  while (current.status === 'in-progress') {
+    const { turn, detectives, round } = current
+    if (turn.actor === 'detectives' && turn.index >= detectives.length) {
+      emit({ type: 'RoundAdvanced', round: round + 1 })
+      continue
+    }
+    break
+  }
+  return ok(all)
 }
 
 function requireActive(state: GameState): Result<ActiveGame, GameError> {

@@ -23,4 +23,11 @@ export interface MoveFugitive {
   readonly move: Move
 }
 
-export type GameCommand = StartGame | MoveFugitive
+export interface MoveDetective {
+  readonly type: 'MoveDetective'
+  /** Detetive ou policial que está na vez. */
+  readonly detectiveId: string
+  readonly move: Move
+}
+
+export type GameCommand = StartGame | MoveFugitive | MoveDetective

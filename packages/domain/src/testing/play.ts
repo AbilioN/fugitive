@@ -42,7 +42,11 @@ export const moveFugitive = (to: number, ticket: TicketType): MoveFugitive => ({
   move: { to: stationId(to), ticket },
 })
 
-export const moveDetective = (detectiveId: string, to: number, ticket: TicketType): MoveDetective => ({
+export const moveDetective = (
+  detectiveId: string,
+  to: number,
+  ticket: TicketType,
+): MoveDetective => ({
   type: 'MoveDetective',
   detectiveId,
   move: { to: stationId(to), ticket },
