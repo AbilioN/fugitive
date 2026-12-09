@@ -39,6 +39,8 @@ export default defineConfigWithVueTs(
       // Conflita com no-non-null-assertion (strict): esta pede `!`, aquela proíbe.
       // Mantemos a proibição do `!` e permitimos `as T` explícito quando o tipo é garantido.
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
+      // Números em template string são seguros e comuns nas mensagens (ex.: "estação 5").
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
   },
   {
