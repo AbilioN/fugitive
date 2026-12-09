@@ -10,8 +10,9 @@ export { evolve, initialState, replay } from './evolve'
 /** O aggregate `Game` como decider (ADR-0003): `decide` valida, `evolve` aplica fatos. */
 export interface GameDecider {
   readonly initialState: GameState
-  decide(state: GameState, command: GameCommand): Decision
-  evolve(state: GameState, event: GameEvent): GameState
+  /** Funções soltas (sem `this`): podem ser passadas direto, ex.: `events.reduce(game.evolve, s)`. */
+  readonly decide: (state: GameState, command: GameCommand) => Decision
+  readonly evolve: (state: GameState, event: GameEvent) => GameState
 }
 
 export function gameDecider(graph: CityGraph): GameDecider {

@@ -21,7 +21,7 @@ export function play(
       )
     }
     events.push(...decision.value)
-    current = decision.value.reduce((next, event) => decider.evolve(next, event), current)
+    current = decision.value.reduce(decider.evolve, current)
   }
   return { state: current, events }
 }
