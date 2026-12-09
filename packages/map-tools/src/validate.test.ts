@@ -96,3 +96,47 @@ describe('Validação de mapas: erros estruturais (mapas §3)', () => {
     )
   })
 })
+
+describe('Validação de mapas: táxi (mapas §3)', () => {
+  it('o grafo só de táxi precisa ser conexo, para o detetive sempre chegar a qualquer estação', () => {
+    const map = tinyCityFile()
+    map.stations.push({ id: 25, x: 900, y: 650 }, { id: 26, x: 980, y: 650 })
+    map.connections.push(
+      { a: 25, b: 26, transport: 'taxi' },
+      // Ônibus não conta: a ilha 25–26 continua fora do alcance do táxi.
+      { a: 24, b: 25, transport: 'bus' },
+    )
+
+    expect(validateMap(map).errors).toEqual([
+      expect.objectContaining({ code: 'taxi-disconnected', stations: [25, 26] }),
+    ])
+  })
+
+  it('toda estação precisa de pelo menos uma conexão de táxi', () => {
+    const map = tinyCityFile()
+    map.connections = map.connections.filter(
+      (connection) => !(connection.b === 24 && connection.transport === 'taxi'),
+    )
+    map.connections.push({ a: 23, b: 24, transport: 'bus' })
+
+    expect(validateMap(map).errors).toEqual([
+      expect.objectContaining({ code: 'station-without-taxi', stations: [24] }),
+    ])
+  })
+
+  it('qualquer transporte da cidade que consome bilhete de táxi conta como táxi', () => {
+    const map = tinyCityFile()
+    map.transports.push({
+      id: 'mototaxi',
+      label: 'Mototáxi',
+      ticket: 'taxi',
+      color: '#2A6FB0',
+      specialOnly: false,
+    })
+    map.connections = map.connections.map((connection) =>
+      connection.b === 24 ? { ...connection, transport: 'mototaxi' } : connection,
+    )
+
+    expect(validateMap(map).errors).toEqual([])
+  })
+})
