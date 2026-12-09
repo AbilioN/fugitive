@@ -167,6 +167,12 @@ describe('Validação de um movimento', () => {
     )
   })
 
+  it('um detetive que não está na partida não tem lance válido', () => {
+    expect(validateMove(graph, state, detective('x9'), { to: s(2), ticket: 'taxi' })).toEqual(
+      illegal('no-connection'),
+    )
+  })
+
   it('detetive não pode usar bilhete preto', () => {
     const detectivesTurn = aGame()
       .withFugitiveAt(6)

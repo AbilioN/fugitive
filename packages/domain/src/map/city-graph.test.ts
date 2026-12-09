@@ -80,6 +80,18 @@ describe('CityGraph', () => {
     })
   })
 
+  it('rejeita conexão que parte de estação inexistente', () => {
+    const result = CityGraph.create({
+      ...base,
+      connections: [{ a: 8, b: 1, transport: 'taxi' }],
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      error: { type: 'UnknownStation', station: 8, context: 'connection' },
+    })
+  })
+
   it('rejeita estação de início inexistente', () => {
     const result = CityGraph.create({ ...base, startStations: [1, 7] })
 
