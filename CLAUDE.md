@@ -21,16 +21,17 @@ divergir de `docs/`, vale `docs/`.
 
 Ambiente: Node 24 (`.nvmrc`) e pnpm via corepack (versão fixada em `packageManager`).
 
-| Comando                                     | O que faz                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------- |
-| `pnpm install`                              | instala tudo (scripts de instalação só para o que está em `allowBuilds`)        |
-| `pnpm dev`                                  | web (Vite, :5173) + servidor (Fastify, :4000) em paralelo                       |
-| `pnpm test` / `pnpm test:watch`             | Vitest em todos os projetos                                                     |
-| `pnpm test:coverage`                        | testes + cobertura (domain ≥ 95%, resto ≥ 80%)                                  |
-| `pnpm lint` / `pnpm format`                 | ESLint / Prettier                                                               |
-| `pnpm typecheck`                            | `tsc`/`vue-tsc --noEmit` na raiz e em cada pacote                               |
-| `pnpm verify`                               | lint + format:check + typecheck + test:coverage + build (**é o que a CI roda**) |
-| `pnpm --filter @foragido/<pacote> <script>` | roda um script de um pacote só                                                  |
+| Comando                                     | O que faz                                                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pnpm install`                              | instala tudo (scripts de instalação só para o que está em `allowBuilds`)                            |
+| `pnpm dev`                                  | web (Vite, :5173) + servidor (Fastify, :4000) em paralelo                                           |
+| `pnpm test` / `pnpm test:watch`             | Vitest em todos os projetos                                                                         |
+| `pnpm test:coverage`                        | testes + cobertura (domain ≥ 95%, resto ≥ 80%)                                                      |
+| `pnpm lint` / `pnpm format`                 | ESLint / Prettier                                                                                   |
+| `pnpm typecheck`                            | `tsc`/`vue-tsc --noEmit` na raiz e em cada pacote                                                   |
+| `pnpm map:check <cidade\|pasta\|--all>`     | valida pacotes de cidade: erros, avisos e métricas (sai com 1 se houver erro)                       |
+| `pnpm verify`                               | lint + format:check + typecheck + test:coverage + build + `map:check --all` (**é o que a CI roda**) |
+| `pnpm --filter @foragido/<pacote> <script>` | roda um script de um pacote só                                                                      |
 
 Antes de dizer que algo está pronto, rode `pnpm verify`.
 
@@ -42,13 +43,19 @@ apps/server       Fastify + WebSocket: adapters de entrada/saída e repositório
 packages/domain   regras puras: zero dependência de framework, I/O ou relógio
 packages/application  casos de uso e ports (GameRepository, MapCatalog, Clock, RandomSource, EventPublisher)
 packages/contracts    DTOs e eventos do protocolo (Zod + tipos)
-packages/map-tools    loader, validador e métricas de mapa (CLI e testes)
-maps/             pacotes de cidade (map.json + background)
+packages/map-tools    esquema, validador, métricas e loader de mapa (entrada pura) + disco/catálogo/CLI (`/node`)
+maps/             pacotes de cidade (map.json + background); maps/__fixtures__ = mapas de teste
 ```
 
-- **Fronteiras garantidas pelo ESLint:** o `domain` só aceita imports relativos, a `application`
-  aceita só `@foragido/domain` e o `contracts` aceita só `zod`. Não afrouxe essas regras sem um
-  ADR.
+- **Fronteiras garantidas pelo ESLint:**
+  - o `domain` só aceita imports relativos;
+  - a `application` aceita só `@foragido/domain`;
+  - o `contracts` aceita só `zod`;
+  - o `map-tools` aceita `domain` e `zod`, e só a pasta `src/node/` pode usar `node:`;
+  - o `web` não pode importar `@foragido/map-tools/node`.
+
+  Não afrouxe essas regras sem um ADR.
+
 - Os pacotes internos exportam o **TS-fonte** e não têm build. Os imports não levam extensão.
 - A aleatoriedade e o tempo são **injetados** (ports), nunca `Math.random()` ou `Date.now()` no
   `domain`.
@@ -56,6 +63,19 @@ maps/             pacotes de cidade (map.json + background)
   o cliente de um detetive. O cliente só pré-visualiza, e o servidor revalida.
 - O TypeScript está fixado em `~6.0` no `catalog` do `pnpm-workspace.yaml`, porque o
   typescript-eslint ainda não suporta o TS 7.
+
+## Mapas (ADR-0004, `docs/mapas.md`)
+
+- Uma cidade é uma pasta `maps/<id>/` com `map.json` e a imagem de fundo, e mais nada: cidade nova
+  não exige código.
+- **Validação:** `validateMap` (esquema Zod estrito, depois erros, avisos e métricas) e `loadMap`
+  (que gera o `CityGraph` do domínio) ficam em `@foragido/map-tools`. `loadMapDir` e
+  `createFileMapCatalog` ficam em `@foragido/map-tools/node`.
+- **Editor:** rota `/editor` (`apps/web/src/editor/`), registrada só com `import.meta.env.DEV`. A
+  lógica fica em funções puras (`document.ts`, `history.ts`, `geometry.ts`) e na store Pinia, e os
+  componentes só desenham.
+- O domínio não depende do `map-tools`, por isso `domain/src/testing/tiny-city.ts` faz um cast. A
+  validade do fixture é garantida pelos testes do `map-tools`.
 
 ## Modelo do Gameplay (`packages/domain`, implementado na Fase 1)
 

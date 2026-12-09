@@ -14,7 +14,7 @@ maps/
   rio-de-janeiro/
     map.json          # grafo + metadados (validado por Zod)
     background.svg    # de preferência SVG; PNG/WebP de 4000px+ também serve
-    thumbnail.webp
+    thumbnail.webp    # opcional (entra na Fase 7)
     ATTRIBUTION.md    # créditos e licença dos dados de base
   __fixtures__/
     tiny-city/        # mapa mínimo para testes (Fase 1)
@@ -29,7 +29,15 @@ maps/
   "version": 1,
   "background": { "file": "background.svg", "width": 4000, "height": 3000 },
   "transports": [
-    { "id": "taxi", "label": "Táxi", "ticket": "taxi", "color": "#4C9BE8", "specialOnly": false },
+    {
+      "id": "taxi",
+      "label": "Táxi",
+      "ticket": "taxi",
+      "color": "#4C9BE8",
+      "specialOnly": false,
+      "pattern": "solid", // opcional: solid | dashed | dotted | double
+      "icon": "car", // opcional
+    },
     { "id": "bus", "label": "Ônibus", "ticket": "bus", "color": "#E8833A", "specialOnly": false },
     {
       "id": "metro",
@@ -47,8 +55,8 @@ maps/
 ```
 
 > **Paleta provisória.** As cores acima são só um ponto de partida e a paleta definitiva sai na
-> Fase 4. Os transportes também precisam se distinguir sem depender da cor, por padrão de linha ou
-> ícone. Os campos para isso (por exemplo, `pattern` e `icon`) entram no esquema na Fase 2.
+> Fase 4. Os transportes também precisam se distinguir sem depender da cor: para isso servem os
+> campos opcionais `pattern` (padrão da linha: `solid`, `dashed`, `dotted` ou `double`) e `icon`.
 
 Regras do formato:
 
@@ -60,19 +68,60 @@ Regras do formato:
   cidade **mapeia** para um deles. Assim, um VLT pode consumir bilhete de ônibus sem mudar nenhuma
   regra.
 - `startStations` é **próprio de cada cidade**. Os números do exemplo são ilustrativos.
+- O `id` do mapa é o **nome da pasta**, em kebab-case (`rio-de-janeiro`).
+- `background.file` e `thumbnail` são **nomes de arquivo da própria pasta**, sem barras nem `..`.
+- O esquema é estrito: um campo desconhecido (por exemplo, `lable`) é erro.
 
 ## 3. Validações automáticas (obrigatórias para todo mapa)
 
-- O esquema Zod é válido, os IDs são únicos e as conexões só referenciam estações existentes.
-- Nenhuma conexão liga uma estação a ela mesma, e não há duplicatas do mesmo tipo.
-- **O grafo considerando só táxi é conexo** (o detetive sempre consegue chegar a qualquer lugar,
-  nem que seja devagar).
-- Toda estação tem pelo menos uma conexão de táxi.
-- As estações de início existem e há pelo menos 18 delas.
-- As estações de metrô têm pelo menos uma conexão de metrô (o mesmo vale para os outros
-  transportes rápidos).
-- Relatório de _warnings_: estações com grau 1 (becos sem saída), estações sobrepostas (distância
-  menor que N px) e distribuição de graus.
+O `validateMap` do `@foragido/map-tools` confere o esquema Zod e depois as regras abaixo. Cada
+problema traz um código, uma mensagem e as estações envolvidas. Os limites são configuráveis
+(`ValidationOptions`).
+
+**Erros** (o mapa não pode ser usado):
+
+| Código                                             | Regra                                                                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `schema`                                           | o arquivo segue o esquema (campos, tipos, cores `#RRGGBB`, ids inteiros)      |
+| `duplicate-station`, `duplicate-transport`         | ids únicos                                                                    |
+| `unknown-station`, `unknown-transport`             | conexões só citam estações e transportes que existem                          |
+| `self-loop`, `duplicate-connection`                | nenhuma conexão liga a estação a ela mesma, nem se repete no mesmo tipo       |
+| `special-ticket-mismatch`                          | transporte especial ⇔ bilhete preto                                           |
+| `station-without-taxi`                             | toda estação tem pelo menos uma conexão de táxi                               |
+| `taxi-disconnected`                                | o grafo só de táxi é conexo (o detetive sempre chega, nem que devagar)        |
+| `unknown-start-station`, `duplicate-start-station` | as estações de início existem e não se repetem                                |
+| `too-few-start-stations`                           | há pelo menos 18 estações de início                                           |
+| `out-of-bounds`                                    | toda estação fica dentro da imagem de fundo                                   |
+| `file-missing`, `invalid-json`, `id-mismatch`      | (pacote em disco) o `map.json` e a imagem existem, e o `id` é o nome da pasta |
+
+"Táxi" é qualquer transporte da cidade que consome bilhete de táxi. Do mesmo jeito, uma "estação de
+metrô" é a que tem alguma conexão que consome bilhete de metrô. Por isso a checagem "toda estação
+de metrô tem conexão de metrô" não existe: ela seria sempre verdadeira (ADR-0004).
+
+**Avisos** (o mapa funciona, mas vale olhar):
+
+| Código                         | Regra (padrão)                                                  |
+| ------------------------------ | --------------------------------------------------------------- |
+| `dead-end`                     | estação com um vizinho só (beco sem saída)                      |
+| `overlapping-stations`         | duas estações a menos de 30 px                                  |
+| `metro-coverage`               | metrô fora de 10–15% das estações                               |
+| `start-stations-too-close`     | estações de início a menos de 2 movimentos de táxi uma da outra |
+| `too-many-special-connections` | mais de 3 conexões especiais                                    |
+
+**Métricas:** estações, conexões por transporte, distribuição de graus (vizinhos distintos),
+cobertura do metrô e número de estações de início.
+
+### Ferramentas
+
+- **`pnpm map:check <cidade>`** valida uma cidade e mostra erros, avisos e métricas. Ele sai com
+  código 1 se houver erro. Aceita:
+  - o id da cidade, procurado em `maps/` e depois em `maps/__fixtures__/`;
+  - o caminho de uma pasta;
+  - `--all`, que valida todas as cidades e os mapas de teste.
+
+  O `pnpm verify` (e portanto a CI) roda `map:check --all`.
+
+- **Editor visual em `/editor`** (só com `pnpm dev`): veja o passo 4.
 
 ## 4. Passo a passo para criar o mapa do Rio
 
@@ -107,14 +156,26 @@ Google Maps, que têm restrição de licença. As opções, da mais simples para
 > Na Fase 2, enquanto a arte final não estiver pronta, usamos um `background.svg` **provisório**
 > (contorno simplificado da costa e da baía, em blocos) para os testes ponta a ponta.
 
-**Passo 4: posicionar estações e conexões no editor de mapas** (rota `/editor` do app web, só em
-desenvolvimento, Fase 2):
+**Passo 4: posicionar estações e conexões no editor de mapas** (`pnpm dev` e abra
+`http://localhost:5173/editor`; o editor só existe em desenvolvimento):
 
-1. Carregue o `background.svg` no editor.
-2. Clique para criar estações. A numeração é automática e editável.
-3. Escolha um tipo de transporte e clique em duas estações para ligá-las.
-4. O painel de validação (§3) é atualizado em tempo real.
-5. Exporte o `map.json`.
+1. Abra um mapa do repositório, importe um `map.json` ou crie um mapa novo, informando o id (nome da
+   pasta), o nome e o tamanho da imagem. Em "Imagem de fundo", escolha o `background.svg`.
+2. Use as ferramentas:
+   - **Estação (E):** um clique cria uma estação, com numeração automática;
+   - **Conexão (C):** escolha o transporte (de 1 a 9) e clique nas estações em sequência para
+     ligá-las. Clicar de novo numa conexão existente a desliga, e Esc encerra a sequência;
+   - **Selecionar (V):** arrastar uma estação a move, e arrastar o fundo move a vista;
+   - **Apagar (X):** remove a estação clicada.
+
+   A roda do mouse aproxima a vista. O inspetor edita o número, o nome, a estação de início e as
+   conexões da estação selecionada. Ctrl+Z desfaz e Ctrl+Shift+Z refaz.
+
+3. O painel de validação (§3) se atualiza a cada alteração. Clicar num problema destaca as estações
+   envolvidas.
+4. Clique em "Baixar map.json" (ou "Copiar JSON") e salve em `maps/<id>/map.json`. O trabalho também
+   fica salvo no navegador até você abrir outro mapa.
+5. Rode `pnpm map:check <id>`.
 
 Dicas de _game design_ para o Rio:
 
@@ -134,4 +195,6 @@ do fugitivo. O alvo fica entre 40% e 55%. Se ficar fora disso, ajuste as ligaç�
 ## 5. Adicionar uma nova cidade (critério de pronto)
 
 Criar uma pasta em `maps/` com um `map.json` válido deve bastar, **sem nenhuma alteração de
-código**. Um teste de integração prova isso com o mapa fictício mínimo `maps/__fixtures__/tiny-city`.
+código**. Um teste de integração (`packages/map-tools/src/node/catalog.test.ts`) prova isso: ele
+copia o mapa fictício `maps/__fixtures__/tiny-city` para uma pasta nova, que entra no catálogo e
+roda uma partida.

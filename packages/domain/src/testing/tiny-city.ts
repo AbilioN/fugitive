@@ -3,7 +3,8 @@ import { CityGraph, type CityGraphDefinition } from '../map/city-graph'
 
 /**
  * Definição do mapa fixture `maps/__fixtures__/tiny-city`.
- * O cast é provisório: na Fase 2 o loader do map-tools valida o JSON com Zod.
+ * O cast é seguro: o domínio não pode depender do map-tools (seria um ciclo), e os testes do
+ * map-tools e o `map:check --all` garantem que este JSON é um mapa válido (ADR-0004).
  */
 export const tinyCityDefinition = tinyCityJson as CityGraphDefinition
 
