@@ -20,6 +20,13 @@ export interface FugitiveMoved {
   readonly to: StationId
 }
 
+/** Aparição: o fugitivo revela a estação em que terminou a rodada `round`. Público para todos. */
+export interface FugitiveRevealed {
+  readonly type: 'FugitiveRevealed'
+  readonly round: number
+  readonly station: StationId
+}
+
 /** Um detetive (ou policial) se moveu. O bilhete gasto por um detetive vai para o fugitivo. */
 export interface DetectiveMoved {
   readonly type: 'DetectiveMoved'
@@ -43,4 +50,4 @@ export interface RoundAdvanced {
 }
 
 export type GameEvent =
-  GameStarted | FugitiveMoved | DetectiveMoved | DetectiveSkipped | RoundAdvanced
+  GameStarted | FugitiveMoved | FugitiveRevealed | DetectiveMoved | DetectiveSkipped | RoundAdvanced

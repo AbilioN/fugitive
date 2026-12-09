@@ -6,6 +6,7 @@ import type { GameError, InvalidSetupError } from './errors'
 import type { GameEvent } from './events'
 import { evolve } from './evolve'
 import { legalMoves, validateMove } from './legal-moves'
+import type { Move } from './move'
 import type { ActiveGame, GameState } from './state'
 
 export type Decision = Result<GameEvent[], GameError>
@@ -28,9 +29,14 @@ function moveFugitive(graph: CityGraph, state: GameState, { move }: MoveFugitive
   if (game.value.turn.actor !== 'fugitive') return err({ type: 'NotYourTurn' })
   const valid = validateMove(graph, game.value, { role: 'fugitive' }, move)
   if (!valid.ok) return valid
-  return settle(graph, game.value, [
-    { type: 'FugitiveMoved', round: game.value.round, ticket: move.ticket, to: move.to },
-  ])
+  return settle(graph, game.value, fugitiveStep(game.value, game.value.round, move))
+}
+
+/** O movimento do fugitivo numa rodada e, se for rodada de aparição, a revelação da estação. */
+function fugitiveStep(game: ActiveGame, round: number, move: Move): GameEvent[] {
+  const moved: GameEvent = { type: 'FugitiveMoved', round, ticket: move.ticket, to: move.to }
+  if (!game.rules.revealRounds.includes(round)) return [moved]
+  return [moved, { type: 'FugitiveRevealed', round, station: move.to }]
 }
 
 function moveDetective(

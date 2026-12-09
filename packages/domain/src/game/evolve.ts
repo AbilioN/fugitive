@@ -29,6 +29,14 @@ function applyToMatch(state: Match, event: Exclude<GameEvent, GameStarted>): Mat
   switch (event.type) {
     case 'FugitiveMoved':
       return fugitiveMoved(state, event)
+    case 'FugitiveRevealed':
+      return {
+        ...state,
+        lastRevealed: event.station,
+        log: state.log.map((entry) =>
+          entry.round === event.round ? { ...entry, revealedAt: event.station } : entry,
+        ),
+      }
     case 'DetectiveMoved':
       return detectiveMoved(state, event)
     case 'DetectiveSkipped':
