@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "map:check": "pnpm --silent --filter @foragido/map-tools map:check",
+    "map:check": "tsx packages/map-tools/src/node/main.ts",
     "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:coverage && pnpm build"
   },
   "packageManager": "pnpm@12.28.0+sha512.1dbe73bc3b975a92803cb58b5e65e761ac22e60990e6bc5b5d89b73df616eec74aaee5f83290ddd628fec2988fe869fbfb88117f68a2c86c5d125bdab7321369",
@@ -31,6 +31,7 @@
     "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "^8.75.0",
     "vitest": "catalog:"
