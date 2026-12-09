@@ -174,3 +174,23 @@ describe('Validação de mapas: estações de início (mapas §3)', () => {
     expect(validateMap(map, { minStartStations: 6 }).errors).toEqual([])
   })
 })
+
+describe('Validação de mapas: coordenadas (mapas §2)', () => {
+  it('toda estação fica dentro da imagem de fundo', () => {
+    const map = tinyCityFile()
+    map.stations.push({ id: 25, x: 1001, y: 650 }, { id: 26, x: 500, y: -1 })
+    map.connections.push({ a: 24, b: 25, transport: 'taxi' }, { a: 3, b: 26, transport: 'taxi' })
+
+    expect(validateMap(map).errors).toEqual([
+      expect.objectContaining({ code: 'out-of-bounds', stations: [25, 26] }),
+    ])
+  })
+
+  it('a borda da imagem ainda vale', () => {
+    const map = tinyCityFile()
+    map.stations.push({ id: 25, x: 1000, y: 700 })
+    map.connections.push({ a: 24, b: 25, transport: 'taxi' })
+
+    expect(validateMap(map).errors).toEqual([])
+  })
+})
