@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4000 3000" width="4000" height="3000">
+  <!--
+    Rio de Janeiro: fundo PROVISÓRIO da Fase 2, desenhado à mão para o Foragido (arte original).
+    Contornos simplificados em blocos, sem dados de terceiros. A arte final vem na Fase 7.
+  -->
+  <title>Rio de Janeiro (provisório)</title>
+  <style>
+    .water { fill: #bcd7e3; }
+    .land { fill: #f1ece2; stroke: #d8cfbf; stroke-width: 6; stroke-linejoin: round; }
+    .hills { fill: #d9cfbe; stroke: #cbbfa9; stroke-width: 6; stroke-linejoin: round; }
+    .peak { fill: #c9bca5; }
+    .lake { fill: #bcd7e3; stroke: #a9c8d6; stroke-width: 6; }
+    .avenue { fill: none; stroke: #ffffff; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+    .tunnel { fill: none; stroke: #b8ac96; stroke-width: 10; stroke-dasharray: 30 24; stroke-linecap: round; }
+    .bridge-edge { fill: none; stroke: #cbbfa9; stroke-width: 34; stroke-linecap: round; }
+    .bridge { fill: none; stroke: #f1ece2; stroke-width: 24; stroke-linecap: round; }
+    text { font-family: system-ui, 'Segoe UI', sans-serif; letter-spacing: 4px; }
+    .water-label { fill: #6f8c99; font-style: italic; }
+    .land-label { fill: #8c8170; }
+  </style>
+
+  <rect class="water" width="4000" height="3000" />
+
+  <!-- Ilha do Governador (só o contorno sul aparece no recorte) -->
+  <ellipse class="land" cx="2900" cy="140" rx="380" ry="160" />
+  <!-- Ilha Fiscal -->
+  <circle class="land" cx="2730" cy="900" r="26" />
+
+  <!-- Rio: Zona Norte, Centro e Zona Sul -->
+  <path class="land" d="
+    M 0 0 L 2000 0 L 2050 330 L 2300 470 L 2480 560 L 2620 790 L 2660 1000 L 2580 1250
+    L 2540 1450 L 2600 1650 L 2560 1850 L 2420 1870 L 2380 1930 L 2420 1990 L 2560 1990
+    L 2600 1960 L 2780 1940 L 2950 2020 L 2900 2130 L 2760 2150 L 2650 2120 L 2620 2200
+    L 2680 2330 L 2660 2450 L 2560 2580 L 2400 2650 L 2250 2690 L 2180 2800 L 2050 2830
+    L 1900 2860 L 1500 2870 L 1150 2860 L 950 2900 L 850 2850 L 700 2780 L 500 2800
+    L 250 2870 L 0 2880 Z" />
+
+  <!-- Niterói -->
+  <path class="land" d="
+    M 4000 0 L 3380 0 L 3350 300 L 3380 560 L 3300 800 L 3230 950 L 3300 1150 L 3330 1300
+    L 3420 1480 L 3440 1600 L 3480 1720 L 3600 1800 L 3620 1950 L 3700 2050 L 3850 2080
+    L 3950 2200 L 4000 2250 Z" />
+
+  <!-- Maciço da Tijuca: barreira natural entre a Zona Norte e a Zona Sul -->
+  <path class="hills" d="
+    M 300 1330 L 800 1260 L 1300 1320 L 1650 1420 L 1850 1560 L 1870 1700 L 1820 1900
+    L 1550 2050 L 1250 2110 L 950 2230 L 650 2330 L 380 2200 L 250 1700 Z" />
+  <ellipse class="peak" cx="1650" cy="1760" rx="90" ry="70" />
+  <ellipse class="peak" cx="520" cy="2300" rx="110" ry="80" />
+  <!-- Santa Teresa, Dois Irmãos e Pão de Açúcar -->
+  <ellipse class="hills" cx="2080" cy="1420" rx="170" ry="110" />
+  <ellipse class="hills" cx="900" cy="2730" rx="110" ry="90" />
+  <ellipse class="peak" cx="2870" cy="2060" rx="70" ry="60" />
+
+  <!-- Lagoa Rodrigo de Freitas -->
+  <ellipse class="lake" cx="1580" cy="2440" rx="240" ry="160" />
+
+  <!-- Grandes eixos: Av. Brasil, Presidente Vargas, Aterro, orla -->
+  <polyline class="avenue" points="0,350 900,380 1500,420 1900,400" />
+  <polyline class="avenue" points="1650,960 2050,900 2450,820" />
+  <polyline class="avenue" points="2520,1000 2500,1300 2470,1500 2500,1700 2400,1900" />
+  <polyline class="avenue" points="2600,2400 2450,2600 2200,2700" />
+  <polyline class="avenue" points="2100,2790 1700,2820 1250,2820" />
+  <!-- Túnel Rebouças, por baixo do maciço -->
+  <polyline class="tunnel" points="1700,1250 1640,1600 1450,2050 1380,2180" />
+
+  <!-- Ponte Rio–Niterói -->
+  <polyline class="bridge-edge" points="1950,400 2600,520 3200,600 3420,640" />
+  <polyline class="bridge" points="1950,400 2600,520 3200,600 3420,640" />
+
+  <text class="water-label" x="2830" y="1180" font-size="64">Baía de Guanabara</text>
+  <text class="water-label" x="2950" y="2650" font-size="72">Oceano Atlântico</text>
+  <text class="water-label" x="1580" y="2455" font-size="40" text-anchor="middle">Lagoa</text>
+  <text class="water-label" x="2960" y="2240" font-size="34">Pão de Açúcar</text>
+  <text class="land-label" x="3600" y="1080" font-size="72">Niterói</text>
+  <text class="land-label" x="900" y="1820" font-size="52" font-style="italic">Maciço da Tijuca</text>
+  <text class="land-label" x="2900" y="150" font-size="40" text-anchor="middle">Ilha do Governador</text>
+</svg>

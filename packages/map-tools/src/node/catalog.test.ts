@@ -72,6 +72,7 @@ describe('Catálogo de mapas em disco (mapas §5)', () => {
   it('o catálogo padrão lê a pasta maps/ do repositório, sem os fixtures', async () => {
     const ids = (await createFileMapCatalog(REPO_MAPS_DIR).list()).map((map) => map.id)
 
+    expect(ids).toContain('rio-de-janeiro')
     expect(ids).not.toContain('tiny-city')
   })
 })
