@@ -2,6 +2,7 @@ import type { GameRules } from '../rules/game-rules'
 import type { StationId } from '../shared/station-id'
 import type { TicketType } from '../tickets/ticket'
 import type { StartingDetective } from './commands'
+import type { EndReason, Winner } from './state'
 
 export interface GameStarted {
   readonly type: 'GameStarted'
@@ -55,6 +56,12 @@ export interface DoubleMoveUsed {
   readonly round: number
 }
 
+export interface GameEnded {
+  readonly type: 'GameEnded'
+  readonly winner: Winner
+  readonly reason: EndReason
+}
+
 export type GameEvent =
   | GameStarted
   | FugitiveMoved
@@ -63,3 +70,4 @@ export type GameEvent =
   | DetectiveMoved
   | DetectiveSkipped
   | RoundAdvanced
+  | GameEnded

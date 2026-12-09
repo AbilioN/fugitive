@@ -48,6 +48,8 @@ function applyToMatch(state: Match, event: Exclude<GameEvent, GameStarted>): Mat
       return { ...state, turn: nextDetective(state, 0) }
     case 'RoundAdvanced':
       return { ...state, round: event.round, turn: { actor: 'fugitive' } }
+    case 'GameEnded':
+      return { ...state, status: 'ended', winner: event.winner, reason: event.reason }
   }
 }
 

@@ -31,7 +31,9 @@ describe('Fim de jogo (regras §9)', () => {
 
     it('quando o fugitivo não tem nenhum movimento válido na sua vez', () => {
       // Linha 1 — 2 — 3 — 4 — 5. O fugitivo foge para o beco 1 e d1 fecha a saída em 2.
-      const line = gameDecider(aGraph().withTaxi(1, 2).withTaxi(2, 3).withTaxi(3, 4).withTaxi(4, 5).build())
+      const line = gameDecider(
+        aGraph().withTaxi(1, 2).withTaxi(2, 3).withTaxi(3, 4).withTaxi(4, 5).build(),
+      )
       const state = aGame().withFugitiveAt(2).withDetectivesAt(3, 5).build()
 
       const { state: after, events } = play(

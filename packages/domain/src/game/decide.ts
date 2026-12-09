@@ -106,10 +106,10 @@ function moveDetective(
 
 /**
  * Acrescenta as consequências automáticas de um lance (ADR-0003), para a partida nunca ficar
- * parada esperando uma decisão impossível: detetive sem movimento → pulado; fim da fase dos
- * detetives → próxima rodada.
+ * parada esperando uma decisão impossível: captura; detetive sem movimento → pulado; fim da fase
+ * dos detetives → todos travados, última rodada ou próxima rodada; fugitivo sem saída na sua vez.
  */
-function settle(graph: CityGraph, state: ActiveGame, events: GameEvent[]): Decision {
+function settle(graph: CityGraph, state: GameState, events: GameEvent[]): Decision {
   const all = [...events]
   let current: GameState = events.reduce(evolve, state)
   const emit = (event: GameEvent) => {
@@ -117,11 +117,26 @@ function settle(graph: CityGraph, state: ActiveGame, events: GameEvent[]): Decis
     current = evolve(current, event)
   }
   while (current.status === 'in-progress') {
-    const { turn, detectives, round } = current
-    if (turn.actor === 'fugitive') break
+    const { turn, detectives, round, fugitive, rules } = current
+    if (detectives.some((detective) => detective.station === fugitive.station)) {
+      emit({ type: 'GameEnded', winner: 'detectives', reason: 'captured' })
+      break
+    }
+    if (turn.actor === 'fugitive') {
+      if (legalMoves(graph, current, { role: 'fugitive' }).length === 0) {
+        emit({ type: 'GameEnded', winner: 'detectives', reason: 'fugitive-trapped' })
+      }
+      break
+    }
     const next = detectives[turn.index]
     if (!next) {
-      emit({ type: 'RoundAdvanced', round: round + 1 })
+      if (turn.moved === 0) {
+        emit({ type: 'GameEnded', winner: 'fugitive', reason: 'detectives-stuck' })
+      } else if (round >= rules.maxRounds) {
+        emit({ type: 'GameEnded', winner: 'fugitive', reason: 'fugitive-escaped' })
+      } else {
+        emit({ type: 'RoundAdvanced', round: round + 1 })
+      }
       continue
     }
     if (legalMoves(graph, current, { role: 'detective', id: next.id }).length > 0) break
@@ -158,7 +173,7 @@ function startGame(graph: CityGraph, state: GameState, command: StartGame): Deci
     return invalid('not-a-start-station')
   }
 
-  return ok([
+  return settle(graph, state, [
     {
       type: 'GameStarted',
       mapId: graph.id,
