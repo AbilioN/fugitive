@@ -264,6 +264,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@foragido/map-tools':
+        specifier: workspace:*
+        version: link:../../packages/map-tools
       pinia:
         specifier: ^4.1.0
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
@@ -331,7 +334,20 @@ importers:
         version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/map-tools:
+    dependencies:
+      '@foragido/domain':
+        specifier: workspace:*
+        version: link:../domain
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.15
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

@@ -80,6 +80,45 @@ export default defineConfigWithVueTs(
       ),
     },
   },
+  {
+    name: 'foragido/boundaries/map-tools',
+    files: ['packages/map-tools/src/**/*.ts'],
+    ignores: [...TEST_FILES, 'packages/map-tools/src/node/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': onlyImports(
+        ['@foragido/domain', 'zod'],
+        'A entrada pura do map-tools roda no navegador (editor): sem node:, só domain e zod (ADR-0004).',
+      ),
+    },
+  },
+  {
+    name: 'foragido/boundaries/map-tools-node',
+    files: ['packages/map-tools/src/node/**/*.ts'],
+    ignores: TEST_FILES,
+    rules: {
+      '@typescript-eslint/no-restricted-imports': onlyImports(
+        ['@foragido/domain', 'zod', 'node:[a-z_/]+'],
+        'A entrada Node do map-tools usa só domain, zod e módulos node: (ADR-0004).',
+      ),
+    },
+  },
+  {
+    name: 'foragido/boundaries/web',
+    files: ['apps/web/src/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@foragido/map-tools/node',
+              message: 'O navegador só usa a entrada pura do map-tools (ADR-0004).',
+            },
+          ],
+        },
+      ],
+    },
+  },
 
   prettier,
 )

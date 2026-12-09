@@ -4,13 +4,21 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./node": "./src/node/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "map:check": "tsx src/node/main.ts"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
+    "tsx": "^4.20.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@foragido/domain": "workspace:*",
+    "zod": "catalog:"
   }
 }

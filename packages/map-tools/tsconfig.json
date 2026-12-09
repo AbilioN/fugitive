@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Só a entrada `src/node/` usa APIs do Node; o ESLint impede o resto de importar `node:`.
+    "types": ["node"]
+  },
   "include": ["src", "vitest.config.ts"]
 }
