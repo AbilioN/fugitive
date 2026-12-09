@@ -1,0 +1,137 @@
+# Mapas: formato e como criar o do Rio de Janeiro
+
+## 1. Conceito
+
+O jogo é orientado a mapas. Um **pacote de cidade** tem três partes:
+
+1. **Imagem de fundo:** só ilustração, sem lógica nenhuma.
+2. **Grafo:** estações com coordenadas sobre a imagem e conexões tipadas.
+3. **Catálogo de transportes:** quais tipos existem na cidade, que bilhete cada um consome, cor e
+   ícone.
+
+```
+maps/
+  rio-de-janeiro/
+    map.json          # grafo + metadados (validado por Zod)
+    background.svg    # de preferência SVG; PNG/WebP de 4000px+ também serve
+    thumbnail.webp
+    ATTRIBUTION.md    # créditos e licença dos dados de base
+  __fixtures__/
+    tiny-city/        # mapa mínimo para testes (Fase 1)
+```
+
+## 2. Esquema do `map.json`
+
+```jsonc
+{
+  "id": "rio-de-janeiro",
+  "name": "Rio de Janeiro",
+  "version": 1,
+  "background": { "file": "background.svg", "width": 4000, "height": 3000 },
+  "transports": [
+    { "id": "taxi", "label": "Táxi", "ticket": "taxi", "color": "#4C9BE8", "specialOnly": false },
+    { "id": "bus", "label": "Ônibus", "ticket": "bus", "color": "#E8833A", "specialOnly": false },
+    {
+      "id": "metro",
+      "label": "Metrô",
+      "ticket": "metro",
+      "color": "#8E44AD",
+      "specialOnly": false,
+    },
+    { "id": "barca", "label": "Barca", "ticket": "black", "color": "#0E7C7B", "specialOnly": true },
+  ],
+  "stations": [{ "id": 1, "x": 1820, "y": 940, "label": "Praça XV" }],
+  "connections": [{ "a": 1, "b": 2, "transport": "taxi" }],
+  "startStations": [4, 9, 15, 22, 31, 38, 45, 57, 63, 70, 84, 96, 102, 115, 127, 133, 149, 160],
+}
+```
+
+> **Paleta provisória.** As cores acima são só um ponto de partida e a paleta definitiva sai na
+> Fase 4. Os transportes também precisam se distinguir sem depender da cor, por padrão de linha ou
+> ícone. Os campos para isso (por exemplo, `pattern` e `icon`) entram no esquema na Fase 2.
+
+Regras do formato:
+
+- As coordenadas `x` e `y` estão em **pixels da imagem original**. O cliente escala para a tela.
+- As conexões são **não direcionadas** e aparecem uma vez só (o loader cria as duas direções).
+- Duas estações podem ter várias conexões, uma por tipo de transporte.
+- `label` é opcional e ajuda na ambientação ("Central do Brasil", "Leblon").
+- Os tipos de bilhete do jogo são fixos: `taxi`, `bus`, `metro` e `black`. Cada transporte da
+  cidade **mapeia** para um deles. Assim, um VLT pode consumir bilhete de ônibus sem mudar nenhuma
+  regra.
+- `startStations` é **próprio de cada cidade**. Os números do exemplo são ilustrativos.
+
+## 3. Validações automáticas (obrigatórias para todo mapa)
+
+- O esquema Zod é válido, os IDs são únicos e as conexões só referenciam estações existentes.
+- Nenhuma conexão liga uma estação a ela mesma, e não há duplicatas do mesmo tipo.
+- **O grafo considerando só táxi é conexo** (o detetive sempre consegue chegar a qualquer lugar,
+  nem que seja devagar).
+- Toda estação tem pelo menos uma conexão de táxi.
+- As estações de início existem e há pelo menos 18 delas.
+- As estações de metrô têm pelo menos uma conexão de metrô (o mesmo vale para os outros
+  transportes rápidos).
+- Relatório de _warnings_: estações com grau 1 (becos sem saída), estações sobrepostas (distância
+  menor que N px) e distribuição de graus.
+
+## 4. Passo a passo para criar o mapa do Rio
+
+**Passo 1: definir o recorte.** A sugestão é **Centro, Zona Sul, parte da Zona Norte (Tijuca,
+Maracanã) e Niterói**, este último ligado pela barca. São mais ou menos 150 a 200 estações. A Barra
+fica para uma expansão (é longe e esticaria demais o mapa).
+
+**Passo 2: escolher os transportes reais que viram regra.**
+
+| No jogo    | No Rio                                                    | Bilhete               |
+| ---------- | --------------------------------------------------------- | --------------------- |
+| Táxi       | ruas (ligações curtas entre vizinhos)                     | táxi                  |
+| Ônibus     | grandes eixos (Av. Brasil, Presidente Vargas, orla) e BRT | ônibus                |
+| Metrô      | Linhas 1, 2 e 4                                           | metrô                 |
+| Especial   | Barca Praça XV ↔ Araribóia (Niterói)                      | preto (só o fugitivo) |
+| (opcional) | VLT no Centro                                             | ônibus                |
+
+**Passo 3: fazer a imagem de fundo.** A ilustração tem de ser **original**. Não use prints do
+Google Maps, que têm restrição de licença. As opções, da mais simples para a mais trabalhosa:
+
+- **a) A partir do OpenStreetMap:** exporte a região com QGIS ou com um estilo personalizado no
+  Maputnik e gere um SVG ou PNG estilizado, com cores de "tabuleiro", ruas simplificadas e sem
+  rótulos. Os dados do OSM são ODbL, então inclua "© OpenStreetMap contributors" em
+  `ATTRIBUTION.md` e no rodapé do jogo.
+- **b) Ilustração própria:** em Figma, Inkscape ou Illustrator, use o recorte do OSM como camada
+  de referência e desenhe por cima: litoral, Baía de Guanabara, Lagoa, morros (Pão de Açúcar,
+  Corcovado, Dois Irmãos) e grandes avenidas.
+- Exporte como **SVG** (ou WebP de 4000 × 3000 ou mais), **sem os pontos das estações**. As
+  estações e as linhas são desenhadas pelo jogo por cima, o que permite destaques, animações e
+  acessibilidade.
+
+> Na Fase 2, enquanto a arte final não estiver pronta, usamos um `background.svg` **provisório**
+> (contorno simplificado da costa e da baía, em blocos) para os testes ponta a ponta.
+
+**Passo 4: posicionar estações e conexões no editor de mapas** (rota `/editor` do app web, só em
+desenvolvimento, Fase 2):
+
+1. Carregue o `background.svg` no editor.
+2. Clique para criar estações. A numeração é automática e editável.
+3. Escolha um tipo de transporte e clique em duas estações para ligá-las.
+4. O painel de validação (§3) é atualizado em tempo real.
+5. Exporte o `map.json`.
+
+Dicas de _game design_ para o Rio:
+
+- O metrô deve ser **raro e poderoso**: de 10 a 15% das estações, com saltos longos (por exemplo,
+  Botafogo → Carioca).
+- Os morros e a Lagoa são **barreiras naturais**. Deixe poucas ligações em volta deles, porque isso
+  cria gargalos interessantes.
+- A barca é a "rota de fuga" do fugitivo. Use no máximo 2 ou 3 conexões especiais (por exemplo,
+  Praça XV ↔ Araribóia e Praça XV ↔ Paquetá, se Paquetá entrar no mapa).
+- Distribua as estações de início para que ninguém comece a menos de 2 movimentos de táxi de outro
+  jogador.
+
+**Passo 5: testar o equilíbrio.** Rode partidas entre bots (Fase 5) e acompanhe a taxa de vitória
+do fugitivo. O alvo fica entre 40% e 55%. Se ficar fora disso, ajuste as ligações de metrô e
+ônibus.
+
+## 5. Adicionar uma nova cidade (critério de pronto)
+
+Criar uma pasta em `maps/` com um `map.json` válido deve bastar, **sem nenhuma alteração de
+código**. Um teste de integração prova isso com o mapa fictício mínimo `maps/__fixtures__/tiny-city`.
