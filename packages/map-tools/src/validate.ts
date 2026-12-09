@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { adjacency, components, type Edge } from './graph-analysis'
 import { MapFileSchema, type MapConnection, type MapFile } from './schema'
 
 export type MapIssueCode =
@@ -10,6 +11,8 @@ export type MapIssueCode =
   | 'self-loop'
   | 'duplicate-connection'
   | 'special-ticket-mismatch'
+  | 'taxi-disconnected'
+  | 'station-without-taxi'
 
 export interface MapIssue {
   readonly code: MapIssueCode
@@ -35,7 +38,7 @@ export function validateMap(input: unknown): MapReport {
     return { valid: false, errors: parsed.error.issues.map(schemaIssue), warnings: [] }
   }
   const map = parsed.data
-  const errors = structuralErrors(map)
+  const errors = [...structuralErrors(map), ...taxiErrors(map)]
   return { valid: errors.length === 0, errors, warnings: [], map }
 }
 
@@ -99,6 +102,49 @@ function structuralErrors(map: MapFile): MapIssue[] {
       errors.push(issue('duplicate-connection', `A conexão ${name} está repetida.`, [a, b]))
     }
     seen.add(key)
+  }
+  return errors
+}
+
+/**
+ * O detetive sempre consegue chegar a qualquer estação, nem que seja de táxi. Conta como táxi todo
+ * transporte da cidade que consome bilhete de táxi.
+ */
+function taxiErrors(map: MapFile): MapIssue[] {
+  const taxi = new Set(map.transports.filter((t) => t.ticket === 'taxi').map((t) => t.id))
+  const edges = map.connections
+    .filter((connection) => taxi.has(connection.transport))
+    .map((connection): Edge => [connection.a, connection.b])
+  const all = adjacency(
+    map.stations.map((station) => station.id),
+    edges,
+  )
+  const withoutTaxi = [...all].filter(([, neighbours]) => neighbours.size === 0).map(([id]) => id)
+  const served = adjacency(
+    [...all.keys()].filter((id) => !withoutTaxi.includes(id)),
+    edges,
+  )
+  const [main = [], ...islands] = components(served).sort((x, y) => y.length - x.length)
+
+  const errors: MapIssue[] = []
+  if (withoutTaxi.length > 0) {
+    errors.push(
+      issue(
+        'station-without-taxi',
+        `Estações sem nenhuma conexão de táxi: ${withoutTaxi.join(', ')}.`,
+        withoutTaxi,
+      ),
+    )
+  }
+  if (islands.length > 0) {
+    const cut = islands.flat().sort((x, y) => x - y)
+    errors.push(
+      issue(
+        'taxi-disconnected',
+        `Só de táxi não se chega da parte principal (${main.length} estações) a estas: ${cut.join(', ')}.`,
+        cut,
+      ),
+    )
   }
   return errors
 }
