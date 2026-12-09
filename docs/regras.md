@@ -89,3 +89,25 @@ O jogo dura **24 rodadas**. Em cada rodada:
 - Regras de transporte especial por cidade (ver [mapas](mapas.md)).
 
 > Novas variantes entram como opções em `GameRules`. A regra base descrita aqui não muda.
+
+## 11. Interpretações adotadas
+
+Pontos em que o texto acima admite mais de uma leitura. A implementação segue estas, e cada uma tem
+teste próprio:
+
+1. **Rodada = uma entrada no diário.** O movimento duplo ocupa duas rodadas (r e r+1), e os
+   detetives jogam uma vez depois dele. Ele só é permitido se r+1 não passar do limite de rodadas.
+2. **Um movimento é "destino + bilhete".** Quando há mais de uma conexão até o mesmo destino, o
+   fugitivo escolhe qual bilhete usar, e é essa escolha que aparece no diário.
+3. **Os detetives sem movimento válido são pulados automaticamente**, sem precisar "passar".
+4. **"Nenhum detetive consegue se mover"** significa que, numa mesma fase dos detetives, todos os
+   perseguidores (detetives e policiais) foram pulados. Nesse caso o fugitivo vence.
+5. **O fugitivo encurralado é verificado quando a vez passa para ele.** Se não houver nenhum
+   movimento válido, os detetives vencem.
+6. **Na última rodada**, depois da 24ª entrada do fugitivo, os detetives ainda fazem seus
+   movimentos. Se ninguém o capturar, o fugitivo vence.
+7. **Policiais (modo policial) funcionam como detetives:** capturam e bloqueiam estações. As
+   diferenças são que têm bilhetes ilimitados, que os bilhetes deles não vão para o fugitivo e que
+   eles não contam para o número de bilhetes pretos.
+8. **O sorteio das estações iniciais usa uma fonte de aleatoriedade injetada.** O domínio recebe as
+   posições sorteadas e só valida que vêm das estações de início, sem repetição.
