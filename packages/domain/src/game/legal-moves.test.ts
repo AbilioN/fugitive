@@ -9,7 +9,13 @@ const detective = (id: string): Actor => ({ role: 'detective', id })
 const illegal = (reason: string) => ({ ok: false, error: { type: 'IllegalMove', reason } })
 
 // 1 —táxi— 2, 1 —ônibus— 3, 1 —metrô— 4, 1 —balsa— 5, 2 —táxi— 6
-const graph = aGraph().withTaxi(1, 2).withBus(1, 3).withMetro(1, 4).withFerry(1, 5).withTaxi(2, 6).build()
+const graph = aGraph()
+  .withTaxi(1, 2)
+  .withBus(1, 3)
+  .withMetro(1, 4)
+  .withFerry(1, 5)
+  .withTaxi(2, 6)
+  .build()
 
 describe('Movimentos legais do fugitivo', () => {
   it('há um movimento por conexão que parte da estação atual, pagando o bilhete do transporte', () => {
@@ -162,10 +168,14 @@ describe('Validação de um movimento', () => {
   })
 
   it('detetive não pode usar bilhete preto', () => {
-    const detectivesTurn = aGame().withFugitiveAt(6).withDetectivesAt(1, 7).onDetectivesTurn().build()
+    const detectivesTurn = aGame()
+      .withFugitiveAt(6)
+      .withDetectivesAt(1, 7)
+      .onDetectivesTurn()
+      .build()
 
-    expect(validateMove(graph, detectivesTurn, detective('d1'), { to: s(2), ticket: 'black' })).toEqual(
-      illegal('wrong-ticket'),
-    )
+    expect(
+      validateMove(graph, detectivesTurn, detective('d1'), { to: s(2), ticket: 'black' }),
+    ).toEqual(illegal('wrong-ticket'))
   })
 })

@@ -102,7 +102,11 @@ export class GameBuilder {
   private add(kind: StartingDetective['kind'], prefix: string, stations: number[]): this {
     const already = this.pieces.filter((piece) => piece.kind === kind).length
     stations.forEach((station, i) => {
-      this.pieces.push({ id: `${prefix}${String(already + i + 1)}`, kind, station: stationId(station) })
+      this.pieces.push({
+        id: `${prefix}${String(already + i + 1)}`,
+        kind,
+        station: stationId(station),
+      })
     })
     return this
   }
