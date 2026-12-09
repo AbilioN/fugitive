@@ -65,6 +65,17 @@ describe('Esquema do map.json (mapas §2)', () => {
     expect(parse(withTransport({ pattern: 'zigzag' })).success).toBe(false)
   })
 
+  it('a imagem de fundo e a miniatura são arquivos da própria pasta da cidade', () => {
+    const map = rawTinyCity()
+    const background = (file: string) => ({ ...map, background: { file, width: 10, height: 10 } })
+
+    expect(parse(background('fundo-2.webp')).success).toBe(true)
+    expect(parse(background('../outra-cidade/background.svg')).success).toBe(false)
+    expect(parse(background('/etc/passwd')).success).toBe(false)
+    expect(parse(background('..')).success).toBe(false)
+    expect(parse({ ...map, thumbnail: 'imagens\\thumb.webp' }).success).toBe(false)
+  })
+
   it('aceita a miniatura opcional da cidade', () => {
     expect(parse({ ...rawTinyCity(), thumbnail: 'thumbnail.webp' }).success).toBe(true)
   })
