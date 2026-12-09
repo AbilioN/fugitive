@@ -53,7 +53,11 @@ describe('Catálogo de mapas em disco (mapas §5)', () => {
   })
 
   it('não lista cidades com erro de validação', async () => {
-    await copyTinyCity(maps.dir, 'quebrada', (map) => ({ ...map, id: 'quebrada', startStations: [] }))
+    await copyTinyCity(maps.dir, 'quebrada', (map) => ({
+      ...map,
+      id: 'quebrada',
+      startStations: [],
+    }))
 
     expect(await createFileMapCatalog(maps.dir).list()).toEqual([])
   })

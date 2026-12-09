@@ -5,7 +5,13 @@ import { z } from 'zod'
 export const LINE_PATTERNS = ['solid', 'dashed', 'dotted', 'double'] as const
 export type LinePattern = (typeof LINE_PATTERNS)[number]
 
-const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use kebab-case, ex.: "rio-de-janeiro"')
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const slug = z.string().regex(SLUG, 'use kebab-case, ex.: "rio-de-janeiro"')
+
+/** Um id de mapa válido é também o nome da pasta da cidade em `maps/`. */
+export function isMapId(value: string): boolean {
+  return SLUG.test(value)
+}
 const stationRef = z.int().positive()
 
 export const TransportSchema = z.strictObject({

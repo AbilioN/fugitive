@@ -38,7 +38,10 @@ describe('Pacote de cidade em disco (mapas §1)', () => {
     const report = await readMapDir(dir)
 
     expect(report.errors).toEqual([
-      expect.objectContaining({ code: 'file-missing', message: expect.stringContaining('background.svg') as unknown }),
+      expect.objectContaining({
+        code: 'file-missing',
+        message: expect.stringContaining('background.svg') as unknown,
+      }),
     ])
   })
 
