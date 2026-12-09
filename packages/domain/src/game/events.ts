@@ -1,5 +1,6 @@
 import type { GameRules } from '../rules/game-rules'
 import type { StationId } from '../shared/station-id'
+import type { TicketType } from '../tickets/ticket'
 import type { StartingDetective } from './commands'
 
 export interface GameStarted {
@@ -11,4 +12,12 @@ export interface GameStarted {
   readonly detectives: readonly StartingDetective[]
 }
 
-export type GameEvent = GameStarted
+/** O fugitivo preencheu a entrada `round` do diário. `to` é segredo: só o fugitivo pode ver. */
+export interface FugitiveMoved {
+  readonly type: 'FugitiveMoved'
+  readonly round: number
+  readonly ticket: TicketType
+  readonly to: StationId
+}
+
+export type GameEvent = GameStarted | FugitiveMoved

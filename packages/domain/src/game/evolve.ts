@@ -1,18 +1,27 @@
 import { fugitiveBlackTickets } from '../rules/game-rules'
-import { createWallet, unlimitedWallet } from '../tickets/ticket-wallet'
-import type { GameEvent, GameStarted } from './events'
-import type { ActiveGame, GameState } from './state'
+import { createWallet, unlimitedWallet, withdrawTicket } from '../tickets/ticket-wallet'
+import type { FugitiveMoved, GameEvent, GameStarted } from './events'
+import type { ActiveGame, FinishedGame, GameState } from './state'
 
 export const initialState: GameState = { status: 'not-started' }
 
+type Match = ActiveGame | FinishedGame
+
 /** Aplica um fato ao estado. Não valida nada: a validação é do `decide`. */
 export function evolve(state: GameState, event: GameEvent): GameState {
-  return state.status === 'not-started' ? started(event) : state
+  if (event.type === 'GameStarted') return started(event)
+  // Fatos de jogada só existem depois do início; um fluxo de eventos válido nunca cai aqui.
+  if (state.status === 'not-started') return state
+  return applyToMatch(state, event)
 }
 
 /** Reconstrói o estado de uma partida a partir dos seus eventos. */
 export function replay(events: readonly GameEvent[]): GameState {
   return events.reduce(evolve, initialState)
+}
+
+function applyToMatch(state: Match, event: Exclude<GameEvent, GameStarted>): Match {
+  return fugitiveMoved(state, event)
 }
 
 function started({ mapId, rules, fugitiveStation, detectives }: GameStarted): ActiveGame {
@@ -39,5 +48,20 @@ function started({ mapId, rules, fugitiveStation, detectives }: GameStarted): Ac
     lastRevealed: null,
     discarded: { taxi: 0, bus: 0, metro: 0, black: 0 },
     turn: { actor: 'fugitive' },
+  }
+}
+
+function fugitiveMoved(state: Match, { round, ticket, to }: FugitiveMoved): Match {
+  return {
+    ...state,
+    fugitive: {
+      ...state.fugitive,
+      station: to,
+      wallet: withdrawTicket(state.fugitive.wallet, ticket),
+    },
+    discarded: { ...state.discarded, [ticket]: state.discarded[ticket] + 1 },
+    log: [...state.log, { round, ticket }],
+    round,
+    turn: { actor: 'detectives', index: 0, moved: 0 },
   }
 }

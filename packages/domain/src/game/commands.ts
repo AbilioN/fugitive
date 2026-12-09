@@ -1,5 +1,6 @@
 import type { GameRules } from '../rules/game-rules'
 import type { StationId } from '../shared/station-id'
+import type { Move } from './move'
 import type { DetectiveKind } from './state'
 
 export interface StartingDetective {
@@ -17,4 +18,9 @@ export interface StartGame {
   readonly detectives: readonly StartingDetective[]
 }
 
-export type GameCommand = StartGame
+export interface MoveFugitive {
+  readonly type: 'MoveFugitive'
+  readonly move: Move
+}
+
+export type GameCommand = StartGame | MoveFugitive

@@ -35,9 +35,13 @@ export function spendTicket(
   wallet: TicketWallet,
   ticket: TicketType,
 ): Result<TicketWallet, NoTicketError> {
-  if (wallet.unlimited) return ok(wallet)
   if (!hasTicket(wallet, ticket)) return err({ type: 'NoTicket', ticket })
-  return ok(withCount(wallet, ticket, -1))
+  return ok(withdrawTicket(wallet, ticket))
+}
+
+/** Retira um bilhete sem validar. Só para aplicar fatos já validados (evolve). */
+export function withdrawTicket(wallet: TicketWallet, ticket: TicketType): TicketWallet {
+  return wallet.unlimited ? wallet : withCount(wallet, ticket, -1)
 }
 
 export function receiveTicket(wallet: TicketWallet, ticket: TicketType): TicketWallet {

@@ -1,16 +1,37 @@
 import type { CityGraph } from '../map/city-graph'
 import { validateRules } from '../rules/game-rules'
 import { err, ok, type Result } from '../shared/result'
-import type { GameCommand, StartGame } from './commands'
+import type { GameCommand, MoveFugitive, StartGame } from './commands'
 import type { GameError, InvalidSetupError } from './errors'
 import type { GameEvent } from './events'
-import type { GameState } from './state'
+import { validateMove } from './legal-moves'
+import type { ActiveGame, GameState } from './state'
 
 export type Decision = Result<GameEvent[], GameError>
 
 /** Valida um comando contra o estado e devolve os fatos que ele produz. */
 export function decide(graph: CityGraph, state: GameState, command: GameCommand): Decision {
-  return startGame(graph, state, command)
+  switch (command.type) {
+    case 'StartGame':
+      return startGame(graph, state, command)
+    case 'MoveFugitive':
+      return moveFugitive(graph, state, command)
+  }
+}
+
+function moveFugitive(graph: CityGraph, state: GameState, { move }: MoveFugitive): Decision {
+  const game = requireActive(state)
+  if (!game.ok) return game
+  if (game.value.turn.actor !== 'fugitive') return err({ type: 'NotYourTurn' })
+  const valid = validateMove(graph, game.value, { role: 'fugitive' }, move)
+  if (!valid.ok) return valid
+  return ok([{ type: 'FugitiveMoved', round: game.value.round, ticket: move.ticket, to: move.to }])
+}
+
+function requireActive(state: GameState): Result<ActiveGame, GameError> {
+  if (state.status === 'not-started') return err({ type: 'GameNotStarted' })
+  if (state.status === 'ended') return err({ type: 'GameOver' })
+  return ok(state)
 }
 
 function startGame(graph: CityGraph, state: GameState, command: StartGame): Decision {

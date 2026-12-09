@@ -16,16 +16,19 @@ export function play(
   for (const command of commands) {
     const decision = decider.decide(current, command)
     if (!decision.ok) {
-      throw new Error(`Comando rejeitado: ${JSON.stringify(command)} → ${JSON.stringify(decision.error)}`)
+      throw new Error(
+        `Comando rejeitado: ${JSON.stringify(command)} → ${JSON.stringify(decision.error)}`,
+      )
     }
     events.push(...decision.value)
-    current = decision.value.reduce(decider.evolve, current)
+    current = decision.value.reduce((next, event) => decider.evolve(next, event), current)
   }
   return { state: current, events }
 }
 
 export function asActive(state: GameState): ActiveGame {
-  if (state.status !== 'in-progress') throw new Error(`Esperava partida em andamento: ${state.status}`)
+  if (state.status !== 'in-progress')
+    throw new Error(`Esperava partida em andamento: ${state.status}`)
   return state
 }
 

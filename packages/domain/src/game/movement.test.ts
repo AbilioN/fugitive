@@ -46,7 +46,11 @@ describe('Movimento do fugitivo (regras §4 e §5)', () => {
   })
 
   it('o fugitivo não joga na vez dos detetives', () => {
-    const detectivesTurn = aGame().withFugitiveAt(1).withDetectivesAt(9, 16).onDetectivesTurn().build()
+    const detectivesTurn = aGame()
+      .withFugitiveAt(1)
+      .withDetectivesAt(9, 16)
+      .onDetectivesTurn()
+      .build()
 
     expect(game.decide(detectivesTurn, moveFugitive(2, 'taxi'))).toEqual({
       ok: false,
