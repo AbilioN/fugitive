@@ -194,7 +194,8 @@ describe('Editor de mapas: importar, exportar e salvar', () => {
     const rows = 4
     const points: [number, number][] = []
     for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) points.push([100 + column * 200, 100 + row * 200])
+      for (let column = 0; column < columns; column++)
+        points.push([100 + column * 200, 100 + row * 200])
     }
     placeStations(editor, points)
     const id = (row: number, column: number) => row * columns + column + 1
