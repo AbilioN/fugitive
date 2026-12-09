@@ -12,6 +12,15 @@ const slug = z.string().regex(SLUG, 'use kebab-case, ex.: "rio-de-janeiro"')
 export function isMapId(value: string): boolean {
   return SLUG.test(value)
 }
+
+/** Nome de arquivo da própria pasta da cidade: sem barras e sem começar com ponto (nada de `../`). */
+const fileName = z
+  .string()
+  .regex(
+    /^[^./\\][^/\\]*$/,
+    'use só o nome de um arquivo da pasta da cidade, ex.: "background.svg"',
+  )
+
 const stationRef = z.int().positive()
 
 export const TransportSchema = z.strictObject({
@@ -46,11 +55,11 @@ export const MapFileSchema = z.strictObject({
   name: z.string().min(1),
   version: z.int().positive(),
   background: z.strictObject({
-    file: z.string().min(1),
+    file: fileName,
     width: z.number().positive(),
     height: z.number().positive(),
   }),
-  thumbnail: z.string().min(1).optional(),
+  thumbnail: fileName.optional(),
   transports: z.array(TransportSchema).min(1),
   stations: z.array(StationSchema).min(1),
   connections: z.array(ConnectionSchema),
