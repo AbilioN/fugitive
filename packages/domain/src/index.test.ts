@@ -13,7 +13,7 @@ describe('API pública do @foragido/domain', () => {
   it('expõe o MoveValidator, o grafo da cidade e as regras', () => {
     expect(domain.legalMoves).toBeTypeOf('function')
     expect(domain.validateMove).toBeTypeOf('function')
-    expect(domain.CityGraph.create).toBeTypeOf('function')
+    expect(domain.CityGraph).toBeTypeOf('function')
     expect(domain.BASE_RULES.maxRounds).toBe(24)
     expect(domain.validateRules).toBeTypeOf('function')
   })
