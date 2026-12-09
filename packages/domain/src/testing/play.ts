@@ -1,9 +1,4 @@
-import type {
-  DoubleMoveFugitive,
-  GameCommand,
-  MoveDetective,
-  MoveFugitive,
-} from '../game/commands'
+import type { DoubleMoveFugitive, GameCommand, MoveDetective, MoveFugitive } from '../game/commands'
 import type { GameEvent } from '../game/events'
 import type { GameDecider } from '../game/game'
 import type { ActiveGame, FinishedGame, GameState } from '../game/state'

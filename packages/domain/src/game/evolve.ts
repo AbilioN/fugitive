@@ -39,6 +39,11 @@ function applyToMatch(state: Match, event: Exclude<GameEvent, GameStarted>): Mat
       }
     case 'DetectiveMoved':
       return detectiveMoved(state, event)
+    case 'DoubleMoveUsed':
+      return {
+        ...state,
+        fugitive: { ...state.fugitive, doubleMoves: state.fugitive.doubleMoves - 1 },
+      }
     case 'DetectiveSkipped':
       return { ...state, turn: nextDetective(state, 0) }
     case 'RoundAdvanced':

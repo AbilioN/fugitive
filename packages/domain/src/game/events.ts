@@ -49,5 +49,17 @@ export interface RoundAdvanced {
   readonly round: number
 }
 
+/** O fugitivo gastou uma carta de movimento duplo a partir da rodada `round`. */
+export interface DoubleMoveUsed {
+  readonly type: 'DoubleMoveUsed'
+  readonly round: number
+}
+
 export type GameEvent =
-  GameStarted | FugitiveMoved | FugitiveRevealed | DetectiveMoved | DetectiveSkipped | RoundAdvanced
+  | GameStarted
+  | FugitiveMoved
+  | FugitiveRevealed
+  | DoubleMoveUsed
+  | DetectiveMoved
+  | DetectiveSkipped
+  | RoundAdvanced

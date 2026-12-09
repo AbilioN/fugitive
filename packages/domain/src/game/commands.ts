@@ -30,4 +30,11 @@ export interface MoveDetective {
   readonly move: Move
 }
 
-export type GameCommand = StartGame | MoveFugitive | MoveDetective
+/** Movimento duplo: duas jogadas seguidas na mesma vez, cada uma numa rodada do diário. */
+export interface DoubleMoveFugitive {
+  readonly type: 'DoubleMoveFugitive'
+  readonly first: Move
+  readonly second: Move
+}
+
+export type GameCommand = StartGame | MoveFugitive | DoubleMoveFugitive | MoveDetective

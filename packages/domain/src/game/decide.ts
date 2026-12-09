@@ -1,7 +1,14 @@
 import type { CityGraph } from '../map/city-graph'
 import { validateRules } from '../rules/game-rules'
 import { err, ok, type Result } from '../shared/result'
-import type { GameCommand, MoveDetective, MoveFugitive, StartGame } from './commands'
+import { withdrawTicket } from '../tickets/ticket-wallet'
+import type {
+  DoubleMoveFugitive,
+  GameCommand,
+  MoveDetective,
+  MoveFugitive,
+  StartGame,
+} from './commands'
 import type { GameError, InvalidSetupError } from './errors'
 import type { GameEvent } from './events'
 import { evolve } from './evolve'
@@ -18,6 +25,8 @@ export function decide(graph: CityGraph, state: GameState, command: GameCommand)
       return startGame(graph, state, command)
     case 'MoveFugitive':
       return moveFugitive(graph, state, command)
+    case 'DoubleMoveFugitive':
+      return doubleMoveFugitive(graph, state, command)
     case 'MoveDetective':
       return moveDetective(graph, state, command)
   }
@@ -30,6 +39,39 @@ function moveFugitive(graph: CityGraph, state: GameState, { move }: MoveFugitive
   const valid = validateMove(graph, game.value, { role: 'fugitive' }, move)
   if (!valid.ok) return valid
   return settle(graph, game.value, fugitiveStep(game.value, game.value.round, move))
+}
+
+function doubleMoveFugitive(
+  graph: CityGraph,
+  state: GameState,
+  { first, second }: DoubleMoveFugitive,
+): Decision {
+  const game = requireActive(state)
+  if (!game.ok) return game
+  const { turn, round, rules, fugitive } = game.value
+  if (turn.actor !== 'fugitive') return err({ type: 'NotYourTurn' })
+  if (fugitive.doubleMoves < 1) return err({ type: 'DoubleMoveUnavailable', reason: 'no-cards' })
+  if (round + 1 > rules.maxRounds) {
+    return err({ type: 'DoubleMoveUnavailable', reason: 'round-limit' })
+  }
+  const firstValid = validateMove(graph, game.value, { role: 'fugitive' }, first)
+  if (!firstValid.ok) return firstValid
+  // A segunda jogada parte do destino da primeira, já sem o bilhete gasto nela.
+  const midway: ActiveGame = {
+    ...game.value,
+    fugitive: {
+      ...fugitive,
+      station: first.to,
+      wallet: withdrawTicket(fugitive.wallet, first.ticket),
+    },
+  }
+  const secondValid = validateMove(graph, midway, { role: 'fugitive' }, second)
+  if (!secondValid.ok) return secondValid
+  return settle(graph, game.value, [
+    { type: 'DoubleMoveUsed', round },
+    ...fugitiveStep(game.value, round, first),
+    ...fugitiveStep(game.value, round + 1, second),
+  ])
 }
 
 /** O movimento do fugitivo numa rodada e, se for rodada de aparição, a revelação da estação. */

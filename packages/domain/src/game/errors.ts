@@ -20,3 +20,4 @@ export type GameError =
   | { readonly type: 'GameNotStarted' }
   | { readonly type: 'GameOver' }
   | { readonly type: 'NotYourTurn' }
+  | { readonly type: 'DoubleMoveUnavailable'; readonly reason: 'no-cards' | 'round-limit' }
