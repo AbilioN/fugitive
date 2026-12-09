@@ -171,121 +171,132 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <svg
-    ref="svg"
-    class="canvas"
-    :class="`tool-${editor.tool}`"
-    data-testid="editor-canvas"
-    :viewBox="box"
-    preserveAspectRatio="xMinYMin meet"
-    @wheel.prevent="onWheel"
-    @pointermove="onHover"
-  >
-    <rect
-      data-testid="canvas-background"
-      class="paper"
-      :x="-size.width"
-      :y="-size.height"
-      :width="size.width * 3"
-      :height="size.height * 3"
-      @pointerdown="onBackgroundDown"
-    />
-    <image
-      v-if="editor.backgroundUrl"
-      data-testid="canvas-image"
-      :href="editor.backgroundUrl"
-      :width="size.width"
-      :height="size.height"
-      pointer-events="none"
-    />
-    <rect
-      class="frame"
-      :width="size.width"
-      :height="size.height"
-      :stroke-width="unit * 0.4"
-      pointer-events="none"
-    />
-
-    <g pointer-events="none">
-      <template v-for="line in lines" :key="line.id">
-        <line
-          :data-testid="`connection-${line.id}`"
-          :x1="line.start.x"
-          :y1="line.start.y"
-          :x2="line.end.x"
-          :y2="line.end.y"
-          :stroke="line.color"
-          :stroke-width="line.width"
-          :stroke-dasharray="line.dash"
-          stroke-linecap="round"
-        />
-        <line
-          v-if="line.double"
-          :x1="line.start.x"
-          :y1="line.start.y"
-          :x2="line.end.x"
-          :y2="line.end.y"
-          stroke="#fff"
-          :stroke-width="line.width / 3"
-        />
-      </template>
-      <line
-        v-if="pendingStation && cursor"
-        class="preview"
-        :x1="pendingStation.x"
-        :y1="pendingStation.y"
-        :x2="cursor.x"
-        :y2="cursor.y"
-        :stroke-width="unit * 0.8"
-        :stroke-dasharray="`${unit * 2} ${unit * 1.5}`"
-      />
-    </g>
-
-    <g
-      v-for="station in stations"
-      :key="station.id"
-      :data-testid="`station-${station.id}`"
-      class="station"
-      :class="{
-        start: starts.has(station.id),
-        selected: editor.selected === station.id,
-        pending: editor.pending === station.id,
-        highlighted: editor.highlighted.includes(station.id),
-      }"
-      :transform="`translate(${station.x} ${station.y})`"
-      @pointerdown.stop="onStationDown(station.id, $event)"
+  <div class="stage">
+    <svg
+      ref="svg"
+      class="canvas"
+      :class="`tool-${editor.tool}`"
+      data-testid="editor-canvas"
+      :viewBox="box"
+      preserveAspectRatio="xMinYMin meet"
+      @wheel.prevent="onWheel"
+      @pointermove="onHover"
     >
-      <circle
-        v-if="editor.highlighted.includes(station.id)"
-        class="halo"
-        :r="radius * 1.8"
-        :stroke-width="unit"
+      <rect
+        data-testid="canvas-background"
+        class="paper"
+        :x="-size.width"
+        :y="-size.height"
+        :width="size.width * 3"
+        :height="size.height * 3"
+        @pointerdown="onBackgroundDown"
       />
-      <circle
-        class="disc"
-        :r="radius"
-        :stroke-width="starts.has(station.id) ? unit * 1.1 : unit * 0.5"
+      <image
+        v-if="editor.backgroundUrl"
+        data-testid="canvas-image"
+        :href="editor.backgroundUrl"
+        :width="size.width"
+        :height="size.height"
+        pointer-events="none"
       />
-      <text class="number" text-anchor="middle" dy="0.35em" :font-size="radius">
-        {{ station.id }}
-      </text>
-      <text
-        v-if="station.label"
-        class="label"
-        :x="radius * 1.3"
-        :y="-radius"
-        :font-size="radius * 0.85"
+      <rect
+        class="frame"
+        :width="size.width"
+        :height="size.height"
+        :stroke-width="unit * 0.4"
+        pointer-events="none"
+      />
+
+      <g pointer-events="none">
+        <template v-for="line in lines" :key="line.id">
+          <line
+            :data-testid="`connection-${line.id}`"
+            :x1="line.start.x"
+            :y1="line.start.y"
+            :x2="line.end.x"
+            :y2="line.end.y"
+            :stroke="line.color"
+            :stroke-width="line.width"
+            :stroke-dasharray="line.dash"
+            stroke-linecap="round"
+          />
+          <line
+            v-if="line.double"
+            :x1="line.start.x"
+            :y1="line.start.y"
+            :x2="line.end.x"
+            :y2="line.end.y"
+            stroke="#fff"
+            :stroke-width="line.width / 3"
+          />
+        </template>
+        <line
+          v-if="pendingStation && cursor"
+          class="preview"
+          :x1="pendingStation.x"
+          :y1="pendingStation.y"
+          :x2="cursor.x"
+          :y2="cursor.y"
+          :stroke-width="unit * 0.8"
+          :stroke-dasharray="`${unit * 2} ${unit * 1.5}`"
+        />
+      </g>
+
+      <g
+        v-for="station in stations"
+        :key="station.id"
+        :data-testid="`station-${station.id}`"
+        class="station"
+        :class="{
+          start: starts.has(station.id),
+          selected: editor.selected === station.id,
+          pending: editor.pending === station.id,
+          highlighted: editor.highlighted.includes(station.id),
+        }"
+        :transform="`translate(${station.x} ${station.y})`"
+        @pointerdown.stop="onStationDown(station.id, $event)"
       >
-        {{ station.label }}
-      </text>
-    </g>
-  </svg>
+        <circle
+          v-if="editor.highlighted.includes(station.id)"
+          class="halo"
+          :r="radius * 1.8"
+          :stroke-width="unit"
+        />
+        <circle
+          class="disc"
+          :r="radius"
+          :stroke-width="starts.has(station.id) ? unit * 1.1 : unit * 0.5"
+        />
+        <text class="number" text-anchor="middle" dy="0.35em" :font-size="radius">
+          {{ station.id }}
+        </text>
+        <text
+          v-if="station.label"
+          class="label"
+          :x="radius * 1.3"
+          :y="-radius"
+          :font-size="radius * 0.85"
+        >
+          {{ station.label }}
+        </text>
+      </g>
+    </svg>
+  </div>
 </template>
 
 <style scoped>
-.canvas {
+/* O tamanho vem só do layout: o SVG preenche o palco, sem largura intrínseca vinda do viewBox. */
+.stage {
+  position: relative;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
   background: #dfe3e6;
   user-select: none;

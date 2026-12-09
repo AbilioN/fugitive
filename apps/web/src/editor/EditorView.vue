@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
 }
 
 .side {
-  width: 22rem;
+  flex: 0 0 22rem;
   overflow-y: auto;
   border-left: 1px solid #d5d9dd;
   background: #fafbfc;
@@ -120,6 +120,13 @@ onBeforeUnmount(() => {
 .side :deep(label) {
   display: block;
   margin: 0.35rem 0;
+}
+
+.side :deep(input:not([type='checkbox'])),
+.side :deep(select) {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.15rem;
 }
 
 .side :deep([role='alert']) {
