@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EditorView from './EditorView.vue'
+import { REPO_MAPS } from './repo-maps'
 import { useEditorStore } from './store'
 
 let wrapper: VueWrapper | undefined
@@ -51,15 +52,24 @@ describe('Editor de mapas: tela', () => {
 
     expect(wrapper.findAll('[data-testid^="station-"]')).toHaveLength(24)
     expect(wrapper.find('[data-testid="connection-6-20-ferry"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="canvas-image"]').attributes('href')).toContain('background.svg')
+    // O Vite embute imagens pequenas como data: URL; o editor usa a URL que o Vite der.
+    const tinyCity = REPO_MAPS.find((repo) => repo.id === 'tiny-city')
+    expect(tinyCity?.backgroundUrl).toBeTruthy()
+    expect(wrapper.get('[data-testid="canvas-image"]').attributes('href')).toBe(
+      tinyCity?.backgroundUrl,
+    )
   })
 
   it('cria estação com a ferramenta de estação (atalho E) e desfaz com Ctrl+Z', async () => {
     const { wrapper, editor } = await openEditor('tiny-city')
 
     await press('e')
-    await wrapper.get('[data-testid="canvas-background"]').trigger('pointerdown', { clientX: 950, clientY: 650, button: 0 })
-    await wrapper.get('[data-testid="canvas-background"]').trigger('pointerup', { clientX: 950, clientY: 650 })
+    await wrapper
+      .get('[data-testid="canvas-background"]')
+      .trigger('pointerdown', { clientX: 950, clientY: 650, button: 0 })
+    await wrapper
+      .get('[data-testid="canvas-background"]')
+      .trigger('pointerup', { clientX: 950, clientY: 650 })
 
     expect(editor.map?.stations.at(-1)).toEqual({ id: 25, x: 950, y: 650 })
     expect(wrapper.find('[data-testid="station-25"]').exists()).toBe(true)
@@ -86,7 +96,9 @@ describe('Editor de mapas: tela', () => {
   it('arrasta uma estação com a ferramenta de seleção', async () => {
     const { wrapper, editor } = await openEditor('tiny-city')
 
-    await wrapper.get('[data-testid="station-1"]').trigger('pointerdown', { clientX: 125, clientY: 125, button: 0 })
+    await wrapper
+      .get('[data-testid="station-1"]')
+      .trigger('pointerdown', { clientX: 125, clientY: 125, button: 0 })
     window.dispatchEvent(new PointerEvent('pointermove', { clientX: 140, clientY: 160 }))
     window.dispatchEvent(new PointerEvent('pointerup', { clientX: 140, clientY: 160 }))
     await flushPromises()
@@ -109,7 +121,9 @@ describe('Editor de mapas: tela', () => {
     const { wrapper } = await openEditor('tiny-city')
     const canvas = wrapper.get('[data-testid="editor-canvas"]')
 
-    await wrapper.get('[data-testid="canvas-background"]').trigger('pointerdown', { clientX: 500, clientY: 300, button: 0 })
+    await wrapper
+      .get('[data-testid="canvas-background"]')
+      .trigger('pointerdown', { clientX: 500, clientY: 300, button: 0 })
     window.dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: 300 }))
     window.dispatchEvent(new PointerEvent('pointerup', { clientX: 400, clientY: 300 }))
     await flushPromises()
@@ -123,15 +137,21 @@ describe('Editor de mapas: tela', () => {
     window.dispatchEvent(new PointerEvent('pointerup'))
     await flushPromises()
 
-    await wrapper.get('[data-testid="station-label"]').setValue('Mercado')
+    // Nome e número são gravados ao confirmar o campo (change), não a cada tecla.
+    const confirm = async (testId: string, value: string) => {
+      const input = wrapper.get(`[data-testid="${testId}"]`)
+      await input.setValue(value)
+      await input.trigger('change')
+    }
+    await confirm('station-label', 'Mercado')
     await wrapper.get('[data-testid="station-start"]').setValue(true)
-    await wrapper.get('[data-testid="station-number"]').setValue('3')
-    expect(wrapper.get('[role="alert"]').text()).toContain('já existe')
-    await wrapper.get('[data-testid="station-number"]').setValue('30')
+    await confirm('station-number', '3')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Já existe')
+    await confirm('station-number', '30')
 
     expect(editor.selectedStation).toMatchObject({ id: 30, label: 'Mercado' })
     expect(editor.map?.startStations).toContain(30)
-    expect(wrapper.get('[data-testid="station-inspector"]').text()).toContain('táxi')
+    expect(wrapper.get('[data-testid="station-inspector"]').text()).toContain('Táxi até 1')
 
     await wrapper.get('[data-testid="remove-connection-1-30-taxi"]').trigger('click')
     expect(editor.map?.connections).not.toContainEqual({ a: 1, b: 30, transport: 'taxi' })
@@ -163,7 +183,8 @@ describe('Editor de mapas: tela', () => {
     await wrapper.get('[data-testid="station-23"]').trigger('pointerdown', { button: 0 })
     await panel().get('[data-testid="issue-station-without-taxi"]').trigger('click')
 
-    expect(panel().text()).toContain('1 erro')
+    // A 23 também era estação de início: sem ela, sobram 17.
+    expect(panel().text()).toContain('2 erros')
     expect(editor.highlighted).toEqual([24])
     expect(wrapper.get('[data-testid="station-24"]').classes()).toContain('highlighted')
   })
@@ -218,14 +239,18 @@ describe('Editor de mapas: tela', () => {
     await choose('{ quebrado')
     expect(wrapper.text()).toContain('não é um JSON válido')
 
-    await choose(JSON.stringify({ ...JSON.parse(editor.exportJson() || '{}') }))
+    await choose('{"id": "sem-o-resto"}')
+    expect(wrapper.text()).toContain('não segue o formato')
+
     await choose(
       JSON.stringify({
         id: 'mini',
         name: 'Mini',
         version: 1,
         background: { file: 'fundo.png', width: 10, height: 10 },
-        transports: [{ id: 'taxi', label: 'Táxi', ticket: 'taxi', color: '#4C9BE8', specialOnly: false }],
+        transports: [
+          { id: 'taxi', label: 'Táxi', ticket: 'taxi', color: '#4C9BE8', specialOnly: false },
+        ],
         stations: [{ id: 1, x: 1, y: 1 }],
         connections: [],
         startStations: [],
