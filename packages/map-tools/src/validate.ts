@@ -1,0 +1,114 @@
+import { z } from 'zod'
+import { MapFileSchema, type MapConnection, type MapFile } from './schema'
+
+export type MapIssueCode =
+  | 'schema'
+  | 'duplicate-station'
+  | 'duplicate-transport'
+  | 'unknown-station'
+  | 'unknown-transport'
+  | 'self-loop'
+  | 'duplicate-connection'
+  | 'special-ticket-mismatch'
+
+export interface MapIssue {
+  readonly code: MapIssueCode
+  /** Mensagem para quem edita o mapa (pt-BR). */
+  readonly message: string
+  /** Estações envolvidas, para o editor destacá-las. */
+  readonly stations: readonly number[]
+}
+
+export interface MapReport {
+  /** Sem erros. Avisos não invalidam o mapa. */
+  readonly valid: boolean
+  readonly errors: readonly MapIssue[]
+  readonly warnings: readonly MapIssue[]
+  /** O mapa já tipado, quando o arquivo passa no esquema. */
+  readonly map?: MapFile
+}
+
+/** Valida um `map.json` (já lido como objeto) contra o esquema e as regras de `docs/mapas.md` §3. */
+export function validateMap(input: unknown): MapReport {
+  const parsed = MapFileSchema.safeParse(input, { error: z.locales.ptBR().localeError })
+  if (!parsed.success) {
+    return { valid: false, errors: parsed.error.issues.map(schemaIssue), warnings: [] }
+  }
+  const map = parsed.data
+  const errors = structuralErrors(map)
+  return { valid: errors.length === 0, errors, warnings: [], map }
+}
+
+function schemaIssue(issue: z.core.$ZodIssue): MapIssue {
+  const path = issue.path.map(String).join('.') || '(raiz)'
+  return { code: 'schema', message: `${path}: ${issue.message}`, stations: [] }
+}
+
+function issue(code: MapIssueCode, message: string, stations: readonly number[] = []): MapIssue {
+  return { code, message, stations }
+}
+
+const describeConnection = ({ a, b, transport }: MapConnection) => `${a}–${b} (${transport})`
+
+function structuralErrors(map: MapFile): MapIssue[] {
+  const errors: MapIssue[] = []
+
+  for (const id of duplicates(map.stations.map((station) => station.id))) {
+    errors.push(issue('duplicate-station', `A estação ${id} aparece mais de uma vez.`, [id]))
+  }
+  for (const id of duplicates(map.transports.map((transport) => transport.id))) {
+    errors.push(issue('duplicate-transport', `O transporte "${id}" aparece mais de uma vez.`))
+  }
+  for (const transport of map.transports) {
+    if (transport.specialOnly !== (transport.ticket === 'black')) {
+      errors.push(
+        issue(
+          'special-ticket-mismatch',
+          `O transporte "${transport.id}" ${transport.specialOnly ? 'é especial e tem de consumir o bilhete preto' : 'consome o bilhete preto e por isso tem de ser especial (specialOnly)'}.`,
+        ),
+      )
+    }
+  }
+
+  const stations = new Set(map.stations.map((station) => station.id))
+  const transports = new Set(map.transports.map((transport) => transport.id))
+  const seen = new Set<string>()
+  for (const connection of map.connections) {
+    const { a, b, transport } = connection
+    const name = describeConnection(connection)
+    const missing = [a, b].filter((id) => !stations.has(id))
+    if (missing.length > 0) {
+      errors.push(
+        issue(
+          'unknown-station',
+          `A conexão ${name} cita estação inexistente: ${missing.join(', ')}.`,
+          [a, b],
+        ),
+      )
+    }
+    if (!transports.has(transport)) {
+      errors.push(
+        issue('unknown-transport', `A conexão ${name} usa um transporte fora do catálogo.`, [a, b]),
+      )
+    }
+    if (a === b) {
+      errors.push(issue('self-loop', `A conexão ${name} liga a estação a ela mesma.`, [a]))
+    }
+    const key = `${Math.min(a, b)}-${Math.max(a, b)}-${transport}`
+    if (seen.has(key)) {
+      errors.push(issue('duplicate-connection', `A conexão ${name} está repetida.`, [a, b]))
+    }
+    seen.add(key)
+  }
+  return errors
+}
+
+function duplicates<T>(values: readonly T[]): T[] {
+  const seen = new Set<T>()
+  const repeated = new Set<T>()
+  for (const value of values) {
+    if (seen.has(value)) repeated.add(value)
+    seen.add(value)
+  }
+  return [...repeated]
+}
