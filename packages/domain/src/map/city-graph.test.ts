@@ -95,7 +95,10 @@ describe('CityGraph', () => {
       connections: [{ a: 1, b: 2, transport: 'teleférico' }],
     })
 
-    expect(result).toEqual({ ok: false, error: { type: 'UnknownTransport', transport: 'teleférico' } })
+    expect(result).toEqual({
+      ok: false,
+      error: { type: 'UnknownTransport', transport: 'teleférico' },
+    })
   })
 
   it('exige que transporte especial use bilhete preto e que só ele use bilhete preto', () => {

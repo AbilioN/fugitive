@@ -1,8 +1,4 @@
-import {
-  CityGraph,
-  type ConnectionDefinition,
-  type TransportDefinition,
-} from '../map/city-graph'
+import { CityGraph, type ConnectionDefinition, type TransportDefinition } from '../map/city-graph'
 
 /** Catálogo usado nos cenários de teste: os três transportes comuns e uma balsa especial. */
 export const STANDARD_TRANSPORTS: readonly TransportDefinition[] = [
