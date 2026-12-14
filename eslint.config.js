@@ -116,6 +116,11 @@ export default defineConfigWithVueTs(
               name: '@foragido/map-tools/node',
               message: 'O navegador só usa a entrada pura do map-tools (ADR-0004).',
             },
+            {
+              name: '@foragido/application',
+              message:
+                'A aplicação é lógica de servidor; o cliente fala com ela pelo protocolo (ADR-0007).',
+            },
           ],
         },
       ],
