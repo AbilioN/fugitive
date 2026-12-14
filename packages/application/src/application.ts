@@ -1,5 +1,6 @@
 import { keyedLock } from './support/keyed-lock'
 import type { Dependencies } from './use-cases/context'
+import { gameUseCases } from './use-cases/games'
 import { roomUseCases } from './use-cases/rooms'
 
 export type { Dependencies } from './use-cases/context'
@@ -11,5 +12,6 @@ export function createApplication(deps: Dependencies) {
   const ctx = { ...deps, lock: keyedLock() }
   return {
     ...roomUseCases(ctx),
+    ...gameUseCases(ctx),
   }
 }

@@ -90,7 +90,7 @@ describe('Iniciar a partida', () => {
 
     expect(await t.app.startGame(host)).toEqual({
       ok: false,
-      error: { type: 'NotReady', problem: 'player-without-role' },
+      error: { type: 'NotReady', problem: 'no-fugitive' },
     })
   })
 
