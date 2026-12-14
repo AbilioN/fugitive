@@ -34,10 +34,8 @@ describe('Tempo da vez em tempo real', () => {
     const { ana, bia } = await started()
 
     expect(ana.latest('game:state')?.view.timer).toEqual({ seconds: 60, leftMs: 60_000 })
-    expect((await eventually(() => bia.latest('game:state')))?.view.timer).toEqual({
-      seconds: 60,
-      leftMs: 60_000,
-    })
+    const fugitive = await eventually(() => bia.latest('game:state'))
+    expect(fugitive.view.timer).toEqual({ seconds: 60, leftMs: 60_000 })
   })
 
   it('o tempo esgota e o servidor joga pelo jogador', async () => {
