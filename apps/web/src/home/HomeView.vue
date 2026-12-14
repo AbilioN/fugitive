@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BASE_RULES, ROOM_LIMITS } from '@foragido/domain'
 import type { MapSummary } from '@foragido/contracts'
-import { onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ClientError } from '../api/http'
 import { errorMessage } from '../i18n/pt-BR'
@@ -24,6 +24,16 @@ const createError = ref<ClientError | null>(null)
 
 const code = ref('')
 
+// Só em desenvolvimento: no build de produção a condição vira `false` e o cartão some do pacote.
+const QuickMatchCard = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('../dev/QuickMatchCard.vue'))
+  : null
+const settings = computed(() => ({
+  mapId: mapId.value,
+  detectives: detectives.value,
+  police: police.value,
+}))
+
 onMounted(async () => {
   const listed = await api.listMaps()
   if (!listed.ok) {
@@ -37,11 +47,7 @@ onMounted(async () => {
 async function create(): Promise<void> {
   creating.value = true
   createError.value = null
-  const created = await store.createRoom(nickname.value, {
-    mapId: mapId.value,
-    detectives: detectives.value,
-    police: police.value,
-  })
+  const created = await store.createRoom(nickname.value, settings.value)
   creating.value = false
   if (!created.ok) {
     createError.value = created.error
@@ -131,6 +137,8 @@ async function join(): Promise<void> {
         </label>
         <button class="button" type="submit">Entrar</button>
       </form>
+
+      <component :is="QuickMatchCard" v-if="QuickMatchCard" :settings="settings" />
     </div>
   </main>
 </template>
