@@ -61,6 +61,7 @@ export type RoomError =
   | { readonly type: 'RoomFull' }
   | { readonly type: 'RoomNotInLobby' }
   | { readonly type: 'PlayerNotInRoom' }
+  | { readonly type: 'NotHost' }
   | { readonly type: 'RoleUnavailable'; readonly role: PlayerRole }
   | { readonly type: 'InvalidSettings'; readonly problem: 'map' | 'detectives' | 'police' }
 
@@ -141,6 +142,23 @@ export function chooseRole(
     return err({ type: 'RoleUnavailable', role })
   }
   return ok(updatePlayer(room, playerId, { role }))
+}
+
+/** O anfitrião configura a sala no lobby, desde que os jogadores presentes continuem cabendo. */
+export function updateSettings(
+  room: Room,
+  playerId: string,
+  settings: RoomSettings,
+): Result<Room, RoomError> {
+  if (room.status !== 'lobby') return err({ type: 'RoomNotInLobby' })
+  if (room.hostId !== playerId) return err({ type: 'NotHost' })
+  const valid = validSettings(settings)
+  if (!valid.ok) return valid
+  const detectivePlayers = room.players.filter((player) => player.role === 'detective').length
+  if (room.players.length > maxPlayers(settings) || detectivePlayers > settings.detectives) {
+    return err({ type: 'InvalidSettings', problem: 'detectives' })
+  }
+  return ok({ ...room, settings })
 }
 
 function updatePlayer(room: Room, playerId: string, changes: Partial<RoomPlayer>): Room {
