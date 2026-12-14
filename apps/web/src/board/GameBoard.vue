@@ -61,6 +61,16 @@ const reveal = computed(() => {
   return at ? { station, at, round } : null
 })
 
+/** O halo do assistente de dedução: onde o fugitivo pode estar. */
+const possible = computed(() =>
+  store.showPossible
+    ? (store.possible ?? []).flatMap((station) => {
+        const at = position.value.get(station)
+        return at ? [{ station, at }] : []
+      })
+    : [],
+)
+
 /** A primeira perna de um movimento duplo, ainda não enviada. */
 const midway = computed(() => {
   const leg = store.midway
@@ -117,6 +127,17 @@ function onBoardKey(event: KeyboardEvent): void {
       preserveAspectRatio="xMinYMin meet"
       @wheel.prevent="onWheel"
     >
+      <defs>
+        <pattern
+          id="possible-hatch"
+          patternUnits="userSpaceOnUse"
+          :width="unit * 2"
+          :height="unit * 2"
+          patternTransform="rotate(45)"
+        >
+          <line x1="0" y1="0" x2="0" :y2="unit * 2" class="hatch" :stroke-width="unit * 0.7" />
+        </pattern>
+      </defs>
       <rect
         data-testid="board-paper"
         class="paper"
@@ -158,6 +179,22 @@ function onBoardKey(event: KeyboardEvent): void {
             :stroke-width="line.width / 3"
           />
         </template>
+      </g>
+
+      <g pointer-events="none">
+        <circle
+          v-for="halo in possible"
+          :key="halo.station"
+          :data-testid="`possible-${halo.station}`"
+          data-possible="true"
+          :data-station="halo.station"
+          class="possible"
+          :cx="halo.at.x"
+          :cy="halo.at.y"
+          :r="radius * 2.1"
+          :stroke-width="unit * 0.5"
+          :stroke-dasharray="`${unit * 1.2} ${unit * 0.8}`"
+        />
       </g>
 
       <polyline
@@ -365,6 +402,16 @@ function onBoardKey(event: KeyboardEvent): void {
   stroke: #fffdf9;
   stroke-width: 0.3em;
   pointer-events: none;
+}
+
+.possible {
+  fill: url('#possible-hatch');
+  stroke: var(--warn);
+}
+
+.hatch {
+  stroke: var(--warn);
+  opacity: 0.55;
 }
 
 .path {

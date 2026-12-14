@@ -121,3 +121,11 @@ const END_REASONS: Readonly<Record<EndReason, string>> = {
 export function endMessage(result: { winner: Winner; reason: EndReason }) {
   return { title: WINNERS[result.winner], reason: END_REASONS[result.reason] }
 }
+
+/** A contagem do assistente de dedução, falando com quem recebe a visão. */
+export function possibleCount(count: number, role: 'fugitive' | 'detective'): string {
+  const stations = `${String(count)} ${count === 1 ? 'estação' : 'estações'}`
+  return role === 'fugitive'
+    ? `Para os detetives, você pode estar em ${stations}`
+    : `Pode estar em ${stations}`
+}

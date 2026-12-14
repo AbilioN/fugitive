@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import GameBoard from '../board/GameBoard.vue'
 import { useRoomStore } from '../stores/room'
+import DeductionBar from './DeductionBar.vue'
 import GameOver from './GameOver.vue'
 import PlayersPanel from './PlayersPanel.vue'
 import TicketsPanel from './TicketsPanel.vue'
@@ -26,6 +27,7 @@ const tab = ref<Tab>('log')
 
     <aside class="side">
       <TurnBanner />
+      <DeductionBar />
       <GameOver />
 
       <div class="panels card">

@@ -57,7 +57,12 @@ function change(field: keyof RoomSettingsDto, event: Event): void {
   if (!settings || !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) {
     return
   }
-  const value = field === 'mapId' ? target.value : Number(target.value)
+  const value =
+    field === 'mapId'
+      ? target.value
+      : field === 'deduction' && target instanceof HTMLInputElement
+        ? target.checked
+        : Number(target.value)
   void store.updateSettings({ ...settings, [field]: value })
 }
 
@@ -221,6 +226,18 @@ async function copyInvite(): Promise<void> {
               />
             </label>
           </div>
+          <label class="check">
+            <input
+              name="deduction"
+              type="checkbox"
+              :checked="room.settings.deduction"
+              @change="change('deduction', $event)"
+            />
+            <span>
+              Assistente de dedução
+              <small class="muted">mostra onde o fugitivo pode estar</small>
+            </span>
+          </label>
           <button
             data-testid="start"
             class="button primary start"
@@ -239,6 +256,8 @@ async function copyInvite(): Promise<void> {
             <dd>{{ room.settings.detectives }}</dd>
             <dt>Policiais</dt>
             <dd>{{ room.settings.police }}</dd>
+            <dt>Assistente de dedução</dt>
+            <dd>{{ room.settings.deduction ? 'Ligado' : 'Desligado' }}</dd>
           </dl>
           <p class="muted">Aguardando {{ host?.nickname ?? 'o anfitrião' }} iniciar a partida.</p>
         </div>
@@ -404,6 +423,26 @@ h3 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  accent-color: var(--accent);
+}
+
+.check small {
+  display: block;
+  font-weight: 400;
 }
 
 .start {

@@ -45,6 +45,8 @@ export const useRoomStore = defineStore('room', () => {
   const doubleMove = ref(false)
   const midway = ref<PlannedMove | null>(null)
   const station = ref<number | null>(null)
+  /** O halo do assistente de dedução aparece no mapa (escolha local de cada aba). */
+  const showPossible = ref(true)
 
   let connection: GameConnection | null = null
   /** O mapa da cidade carregada (ou sendo carregada). */
@@ -63,6 +65,10 @@ export const useRoomStore = defineStore('room', () => {
   )
   const selected = computed(
     () => options.value.find((option) => option.station === station.value) ?? null,
+  )
+  /** Onde o fugitivo pode estar, durante a partida e com o assistente ligado. */
+  const possible = computed(() =>
+    view.value?.status === 'in-progress' ? view.value.possible : null,
   )
 
   async function createRoom(
@@ -225,6 +231,10 @@ export const useRoomStore = defineStore('room', () => {
     await send('game:move', payload)
   }
 
+  function togglePossible(): void {
+    showPossible.value = !showPossible.value
+  }
+
   function dismissError(): void {
     error.value = null
   }
@@ -242,12 +252,14 @@ export const useRoomStore = defineStore('room', () => {
     doubleMove,
     midway,
     station,
+    showPossible,
     view,
     me,
     isHost,
     turnPiece,
     options,
     selected,
+    possible,
     createRoom,
     joinRoom,
     enter,
@@ -262,6 +274,7 @@ export const useRoomStore = defineStore('room', () => {
     toggleDoubleMove,
     cancel: resetPlan,
     chooseTicket,
+    togglePossible,
     dismissError,
   }
 })
