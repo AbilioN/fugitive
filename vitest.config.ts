@@ -16,6 +16,7 @@ export default defineConfig({
         // Pontos de entrada só fazem a composição; são exercitados no E2E.
         'apps/server/src/main.ts',
         'packages/map-tools/src/node/main.ts',
+        'packages/bots/src/node/main.ts',
         'apps/web/src/main.ts',
       ],
       reporter: ['text-summary', 'text', 'html'],

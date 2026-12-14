@@ -1,0 +1,24 @@
+{
+  "name": "@foragido/bots",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "sim": "tsx src/node/main.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "fast-check": "^4.11.0",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@foragido/domain": "workspace:*",
+    "@foragido/map-tools": "workspace:*"
+  }
+}

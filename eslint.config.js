@@ -66,8 +66,8 @@ export default defineConfigWithVueTs(
     ignores: TEST_FILES,
     rules: {
       '@typescript-eslint/no-restricted-imports': onlyImports(
-        ['@foragido/domain'],
-        'A camada de aplicação depende só de @foragido/domain; I/O entra por ports (ADR-0001).',
+        ['@foragido/domain', '@foragido/bots'],
+        'A aplicação depende só de @foragido/domain e @foragido/bots; I/O entra por ports (ADR-0001 e ADR-0008).',
       ),
     },
   },
@@ -101,6 +101,34 @@ export default defineConfigWithVueTs(
       '@typescript-eslint/no-restricted-imports': onlyImports(
         ['@foragido/domain', 'zod', 'node:[a-z_/]+'],
         'A entrada Node do map-tools usa só domain, zod e módulos node: (ADR-0004).',
+      ),
+    },
+  },
+  {
+    name: 'foragido/boundaries/bots',
+    files: ['packages/bots/src/**/*.ts'],
+    ignores: [...TEST_FILES, 'packages/bots/src/node/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': onlyImports(
+        ['@foragido/domain'],
+        'Os bots são puros: só @foragido/domain e aleatoriedade injetada (ADR-0008).',
+      ),
+    },
+  },
+  {
+    name: 'foragido/boundaries/bots-node',
+    files: ['packages/bots/src/node/**/*.ts'],
+    ignores: TEST_FILES,
+    rules: {
+      '@typescript-eslint/no-restricted-imports': onlyImports(
+        [
+          '@foragido/domain',
+          '@foragido/bots',
+          '@foragido/map-tools',
+          '@foragido/map-tools/node',
+          'node:[a-z_/]+',
+        ],
+        'O simulador usa os bots, o domain, o map-tools e módulos node: (ADR-0008).',
       ),
     },
   },
