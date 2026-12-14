@@ -13,21 +13,33 @@ export function possibleLocations(
   events: readonly PublicGameEvent[],
 ): StationId[] {
   let candidates = new Set<StationId>()
+  const detectives = new Map<string, StationId>()
+  const occupied = () => new Set(detectives.values())
   for (const event of events) {
     switch (event.type) {
-      case 'GameStarted': {
-        const occupied = new Set(event.detectives.map((detective) => detective.station))
-        candidates = new Set(graph.startStations.filter((station) => !occupied.has(station)))
+      case 'GameStarted':
+        for (const { id, station } of event.detectives) detectives.set(id, station)
+        candidates = without(new Set(graph.startStations), occupied())
         break
-      }
       case 'FugitiveMoved':
-        candidates = expand(graph, candidates, event.ticket)
+        // O fugitivo não pode parar numa estação ocupada por detetive (regras §5).
+        candidates = without(expand(graph, candidates, event.ticket), occupied())
+        break
+      case 'DetectiveMoved':
+        // Se o detetive tivesse parado no fugitivo, a partida teria acabado na captura.
+        detectives.set(event.detectiveId, event.to)
+        candidates.delete(event.to)
         break
       default:
         break
     }
   }
   return [...candidates].sort((a, b) => a - b)
+}
+
+function without(stations: Set<StationId>, removed: ReadonlySet<StationId>): Set<StationId> {
+  for (const station of removed) stations.delete(station)
+  return stations
 }
 
 /** As estações a um lance com o bilhete `ticket`, a partir de qualquer uma das candidatas. */
