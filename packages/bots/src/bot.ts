@@ -37,8 +37,11 @@ export function botCommand(
   )
 }
 
-/** O fugitivo fácil não usa o preto nem o movimento duplo de propósito, se tiver alternativa. */
-function plain(options: Scored<FugitiveCommand>[]): Scored<FugitiveCommand>[] {
+/**
+ * Os lances simples, sem o preto nem o movimento duplo, se houver algum. O fugitivo fácil e o
+ * lance automático (`autoCommand`) só gastam esses recursos sem alternativa.
+ */
+export function plain(options: Scored<FugitiveCommand>[]): Scored<FugitiveCommand>[] {
   const simple = options.filter(
     ({ option }) => option.type === 'MoveFugitive' && option.move.ticket !== 'black',
   )
