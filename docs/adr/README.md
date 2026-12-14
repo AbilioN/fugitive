@@ -12,6 +12,7 @@ como "substituído por ADR-NNNN".
 | [0004](0004-mapas-validacao-e-editor.md)   | Mapas validados e editor só em desenvolvimento        | aceito |
 | [0005](0005-tempo-real-com-socket-io.md)   | Tempo real com Socket.IO e protocolo validado por Zod | aceito |
 | [0006](0006-salas-sessoes-e-projecoes.md)  | Salas, sessões e projeções por papel                  | aceito |
+| [0007](0007-cliente-web.md)                | Cliente web                                           | aceito |
 
 ## Modelo
 

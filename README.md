@@ -16,6 +16,25 @@ pnpm map:check rio-de-janeiro   # valida uma cidade (ou --all)
 
 O editor visual de mapas fica em http://localhost:5173/editor (só com `pnpm dev`).
 
+### Jogar localmente
+
+1. Rode `pnpm dev` e abra http://localhost:5173.
+2. Crie uma sala com o seu apelido, escolha o mapa e quantos detetives e policiais a partida tem.
+3. Mande o link de convite para os outros jogadores. Para jogar sozinho, abra o link em outra aba:
+   cada aba é um jogador.
+4. Cada jogador escolhe "Fugitivo" ou "Detetive", e o anfitrião inicia a partida.
+5. Na sua vez, toque numa estação acesa e escolha o bilhete.
+
+Recarregar a página mantém a vaga da aba. Uma aba nova oferece "Continuar como…" a última vaga
+usada na sala.
+
+### Testes de ponta a ponta
+
+```sh
+pnpm exec playwright install chromium   # uma vez (no Linux, `--with-deps` instala as bibliotecas)
+pnpm test:e2e                           # sobe servidor e cliente e joga o fluxo feliz
+```
+
 ## Documentação
 
 - [Regras do jogo](docs/regras.md)

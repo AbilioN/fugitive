@@ -32,6 +32,7 @@ Ambiente: Node 24 (`.nvmrc`) e pnpm via corepack (versão fixada em `packageMana
 | `pnpm typecheck`                            | `tsc`/`vue-tsc --noEmit` na raiz e em cada pacote                                                   |
 | `pnpm map:check <cidade\|pasta\|--all>`     | valida pacotes de cidade: erros, avisos e métricas (sai com 1 se houver erro)                       |
 | `pnpm verify`                               | lint + format:check + typecheck + test:coverage + build + `map:check --all` (**é o que a CI roda**) |
+| `pnpm test:e2e`                             | Playwright: sobe servidor (:4100) e web (:5180) e joga o fluxo feliz (job próprio na CI)            |
 | `pnpm --filter @foragido/<pacote> <script>` | roda um script de um pacote só                                                                      |
 
 Antes de dizer que algo está pronto, rode `pnpm verify`.
@@ -53,7 +54,7 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   - a `application` aceita só `@foragido/domain`;
   - o `contracts` aceita só `zod`;
   - o `map-tools` aceita `domain` e `zod`, e só a pasta `src/node/` pode usar `node:`;
-  - o `web` não pode importar `@foragido/map-tools/node`.
+  - o `web` não pode importar `@foragido/map-tools/node` nem `@foragido/application`.
 
   Não afrouxe essas regras sem um ADR.
 
@@ -106,6 +107,32 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   `realtime/hidden-info.contract.test.ts`: duas partidas que só diferem no trajeto secreto têm de
   dar os mesmos bytes aos detetives.
 
+## Cliente (`apps/web`, ADR-0007, Fase 4)
+
+- **Rotas:** `/` (criar sala e entrar por código), `/sala/:code` (lobby → partida → fim, conforme
+  o `room.status`) e `/editor` (só em desenvolvimento).
+- **Puro e testado sem navegador:** `session/seats.ts`, `game/moves.ts`, `board/geometry.ts`,
+  `board/lines.ts`, `board/pan-zoom.ts` e `i18n/pt-BR.ts` (todo texto de bilhete, peça, erro e
+  fim de jogo).
+- **Adapters:** `api/http.ts` (`createHttpApi`) e `api/realtime.ts` (`connectSocket`). Toda
+  resposta e toda mensagem passam pelos schemas do `contracts`, e o `map.json` pelo `loadMap`. Os
+  erros voltam como `Result` com o código do contrato.
+- **Estado:** a store `useRoomStore` (`stores/room.ts`). As dependências entram por
+  `app.provide(SERVICES, …)`, e os testes usam `installServices()`/`mountWithServices()` com os
+  fakes de `src/testing/` (`fakeApi`, `fakeRealtime`, `memoryStorage`, `FakeSocket`, as views de
+  exemplo e `openRoom`).
+- **Sessão por aba, com retomada:** a vaga da aba fica no `sessionStorage`, e a última vaga da sala
+  no `localStorage` (`foragido:seat:<CÓDIGO>`).
+- **Prévia de lances:** `moveOptions` usa o `reachableMoves` do domínio a partir da _view_. O
+  servidor revalida.
+- Em desenvolvimento, o Vite faz proxy de `/rooms`, `/maps`, `/health` e `/socket.io` para
+  `FORAGIDO_SERVER_URL` (padrão `http://127.0.0.1:4000`).
+- O projeto de testes web tem `retry: 2`, porque o happy-dom perde, raramente, um evento com a
+  suíte em paralelo.
+- **E2E:** `e2e/happy-path.spec.ts` usa duas abas do mesmo contexto. O contrato de UI dele
+  (rótulos, `data-testid`, `data-station` e `data-reachable`) é a interface que os componentes
+  precisam manter.
+
 ## Lobby (`packages/domain/src/lobby/`, Fase 3)
 
 - Regras de sala puras: `createRoom`, `joinRoom`, `chooseRole`, `updateSettings`, `setConnected`,
@@ -126,8 +153,9 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
 - **Eventos:** `GameStarted`, `FugitiveMoved` (com `to` secreto), `FugitiveRevealed`,
   `DoubleMoveUsed`, `DetectiveMoved`, `DetectiveSkipped`, `RoundAdvanced` e `GameEnded`.
 - **Policiais** são um `Detective` com `kind: 'police'`.
-- **`MoveValidator`:** `legalMoves` / `validateMove` em `game/legal-moves.ts`. Use-os para
-  destacar movimentos no cliente e nos bots.
+- **`MoveValidator`:** `legalMoves` / `validateMove` em `game/legal-moves.ts`, mais
+  `reachableMoves(graph, mover)`, o núcleo que dispensa um `ActiveGame` e que o cliente usa para a
+  prévia a partir da _view_. Use-os para destacar movimentos no cliente e nos bots.
 - **Value objects:** `StationId` (branded), `TicketType`, `TicketWallet` (imutável), `Move`,
   `TravelLogEntry` e `GameRules`.
 - Os números das regras vivem em `GameRules` (`BASE_RULES`, valores de `docs/regras.md`), nunca
