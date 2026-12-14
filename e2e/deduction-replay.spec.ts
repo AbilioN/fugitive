@@ -28,14 +28,15 @@ test('no fim da partida, o replay refaz os lances um a um', async ({ page }) => 
   const turn = page.getByTestId('turn')
   const myTurn = turn.filter({ hasText: 'Sua vez' })
   const over = page.getByTestId('game-over')
-  // O fugitivo joga o primeiro lance aceso, sem preto nem duplo, até a partida acabar.
+  // O fugitivo joga o primeiro lance da lista e o primeiro bilhete (o preto só vem primeiro quando
+  // é o único: a barca), até a partida acabar.
   for (let moves = 0; moves < 30; moves++) {
     await expect(myTurn.or(over).first()).toBeVisible({ timeout: 15_000 })
     if (await over.isVisible()) break
     const before = await page.getByTestId('fugitive-marker').getAttribute('data-station')
-    await page.locator('[data-reachable="true"]').first().click()
+    await page.getByRole('list', { name: 'Lances possíveis' }).getByRole('button').first().click()
     const picker = page.getByRole('dialog', { name: 'Escolha o bilhete' })
-    await picker.locator('[data-ticket]:not([data-ticket="black"])').first().click()
+    await picker.locator('[data-ticket]').first().click()
     await expect(page.getByTestId('fugitive-marker')).not.toHaveAttribute(
       'data-station',
       before ?? '',
