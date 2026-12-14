@@ -65,7 +65,9 @@ describe('Simulador: uma partida entre bots', () => {
 
 describe('Simulador: várias partidas', () => {
   it('soma as vitórias do fugitivo, os motivos de fim e a duração das partidas', () => {
-    const summary = runSimulation(tiny, hardVsHard, { games: 12, random: seededRandom(3) })
+    const simulated = runSimulation(tiny, hardVsHard, { games: 12, random: seededRandom(3) })
+    if (!simulated.ok) throw new Error(JSON.stringify(simulated.error))
+    const summary = simulated.value
 
     expect(summary.games).toBe(12)
     const reasons = Object.values(summary.reasons).reduce((sum, count) => sum + count, 0)

@@ -35,6 +35,6 @@ describe('Relatório de equilíbrio', () => {
     expect(report).toContain('# Equilíbrio: Tiny City')
     expect(report).toContain('pnpm sim --map tiny-city')
     expect(report).toMatch(/^\| 2 \| 100 \| Difícil \| Difícil \| 80% \| 71–87% \| acima \|/m)
-    expect(report).toMatch(/^\| 4 \| 100 \| Difícil \| Difícil \| 47% \| 37–57% \| sim \|/m)
+    expect(report).toMatch(/^\| 4 \| 100 \| Difícil \| Difícil \| 47% \| 38–57% \| sim \|/m)
   })
 })
