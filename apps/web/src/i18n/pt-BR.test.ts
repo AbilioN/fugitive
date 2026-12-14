@@ -7,10 +7,20 @@ import {
   errorMessage,
   pieceLabel,
   possibleCount,
+  replayMoveText,
   TICKET_LABELS,
 } from './pt-BR'
 
 describe('Textos da interface (pt-BR)', () => {
+  it('cada lance do replay diz quem andou, com que bilhete, de onde e para onde', () => {
+    expect(replayMoveText({ round: 2, piece: 'fugitive', from: 1, to: 2, ticket: 'black' })).toBe(
+      'Fugitivo: Preto, de 1 para 2',
+    )
+    expect(replayMoveText({ round: 2, piece: 'police-1', from: 8, to: 9, ticket: 'bus' })).toBe(
+      'Policial 1: Ônibus, de 8 para 9',
+    )
+  })
+
   it('a contagem do assistente de dedução fala com cada papel, no singular e no plural', () => {
     expect(possibleCount(1, 'detective')).toBe('Pode estar em 1 estação')
     expect(possibleCount(7, 'detective')).toBe('Pode estar em 7 estações')

@@ -222,6 +222,12 @@ describe('Tela da partida: fim de jogo', () => {
     expect(turnText(wrapper)).toContain('Os detetives venceram')
   })
 
+  it('sem replay na visão, não há o botão', async () => {
+    const { wrapper } = await play(ANA, detectiveState(ended), aPlayingRoom({ status: 'finished' }))
+
+    expect(wrapper.find('[data-testid="open-replay"]').exists()).toBe(false)
+  })
+
   it('"Voltar ao início" sai da sala', async () => {
     const { wrapper, router, realtime } = await play(
       ANA,
@@ -235,5 +241,98 @@ describe('Tela da partida: fim de jogo', () => {
       expect(router.currentRoute.value.fullPath).toBe('/')
     })
     expect(realtime.last.closed).toBe(true)
+  })
+})
+
+describe('Tela da partida: replay', () => {
+  const finished = aPlayingRoom({ status: 'finished' })
+  const ended = aDetectiveView({
+    status: 'ended',
+    turn: null,
+    result: { winner: 'detectives', reason: 'captured' },
+    pieces: aDetectiveView().pieces.map((piece) =>
+      piece.id === 'detective-1' ? { ...piece, station: 2 } : piece,
+    ),
+    fugitive: {
+      ...aDetectiveView().fugitive,
+      path: [
+        { round: 0, station: 1 },
+        { round: 1, station: 2 },
+      ],
+    },
+    replay: {
+      start: {
+        fugitive: 1,
+        pieces: [
+          { id: 'detective-1', station: 9 },
+          { id: 'detective-2', station: 12 },
+        ],
+      },
+      moves: [
+        { round: 1, piece: 'fugitive', from: 1, to: 2, ticket: 'taxi' },
+        { round: 1, piece: 'detective-1', from: 9, to: 2, ticket: 'taxi' },
+      ],
+    },
+  })
+
+  const replayText = (wrapper: VueWrapper) => wrapper.get('[data-testid="replay"]').text()
+  const stationOf = (wrapper: VueWrapper, testid: string) =>
+    wrapper.get(`[data-testid="${testid}"]`).attributes('data-station')
+
+  async function opened() {
+    const setup = await play(ANA, detectiveState(ended), finished)
+    await setup.wrapper.get('[data-testid="open-replay"]').trigger('click')
+    return setup
+  }
+
+  it('"Ver replay" volta o tabuleiro para o início da partida', async () => {
+    const { wrapper } = await opened()
+
+    expect(replayText(wrapper)).toContain('Lance 0 de 2')
+    expect(replayText(wrapper)).toContain('Posições de início')
+    expect(stationOf(wrapper, 'replay-fugitive')).toBe('1')
+    expect(stationOf(wrapper, 'piece-detective-1')).toBe('9')
+  })
+
+  it('próximo e anterior andam um lance; o controle deslizante pula', async () => {
+    const { wrapper } = await opened()
+    const replay = () => wrapper.get('[data-testid="replay"]')
+
+    await replay().get('button[aria-label="Próximo lance"]').trigger('click')
+    expect(replayText(wrapper)).toContain('Lance 1 de 2')
+    expect(replayText(wrapper)).toContain('Fugitivo: Táxi, de 1 para 2')
+    expect(stationOf(wrapper, 'replay-fugitive')).toBe('2')
+
+    await replay().get('input[type="range"]').setValue('2')
+    expect(stationOf(wrapper, 'piece-detective-1')).toBe('2')
+
+    await replay().get('button[aria-label="Lance anterior"]').trigger('click')
+    expect(replayText(wrapper)).toContain('Lance 1 de 2')
+    expect(stationOf(wrapper, 'piece-detective-1')).toBe('9')
+  })
+
+  it('"Tocar" avança um lance por vez, sozinho, até o fim', async () => {
+    vi.useFakeTimers()
+    try {
+      const { wrapper } = await opened()
+
+      await wrapper.get('[data-testid="replay"] button[aria-label="Tocar"]').trigger('click')
+      await vi.advanceTimersByTimeAsync(5_000)
+
+      expect(replayText(wrapper)).toContain('Lance 2 de 2')
+      expect(wrapper.find('[data-testid="replay"] button[aria-label="Tocar"]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('"Sair do replay" devolve o tabuleiro ao fim da partida', async () => {
+    const { wrapper } = await opened()
+
+    await wrapper.get('[data-testid="replay"] button[aria-label="Sair do replay"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="replay"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="replay-fugitive"]').exists()).toBe(false)
+    expect(stationOf(wrapper, 'piece-detective-1')).toBe('2')
   })
 })
