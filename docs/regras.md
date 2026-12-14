@@ -111,3 +111,9 @@ teste próprio:
    eles não contam para o número de bilhetes pretos.
 8. **O sorteio das estações iniciais usa uma fonte de aleatoriedade injetada.** O domínio recebe as
    posições sorteadas e só valida que vêm das estações de início, sem repetição.
+9. **Tempo por vez (opcional, Fase 6).** Cada vez tem o tempo da sala: a do fugitivo e a de cada
+   peça perseguidora, uma por uma. A vez começa quando o lance anterior é registrado. Quando o tempo
+   acaba, o servidor joga um lance seguro pela peça da vez. Esse lance segue as regras normais e
+   gasta bilhete como qualquer outro. O lance seguro do fugitivo não gasta o bilhete preto nem o
+   movimento duplo, salvo sem alternativa. O domínio não conhece o relógio: o prazo fica na
+   aplicação (ADR-0009).

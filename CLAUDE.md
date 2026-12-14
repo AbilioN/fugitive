@@ -172,6 +172,38 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
 - **Partida rápida contra bots:** `quickMatchAgainstBots` ("Contra o bot fugitivo" e "Contra bots
   detetives"), tudo numa aba. O E2E é `e2e/bots.spec.ts`.
 
+## Dedução, replay, timer e acessibilidade (ADR-0009, Fase 6a)
+
+- **Configuração da sala:** `RoomSettings` ganhou `deduction` (padrão `true`) e `turnSeconds`
+  (`TURN_SECONDS` = 0, 30, 60 ou 120; padrão 60, em `ROOM_DEFAULTS`). O contrato aplica os padrões
+  a quem não manda os campos.
+- **Projeção:** o `projectGame` recebe o `graph`, o `deduction` e o `timer`.
+  - `possible`: o `possibleLocations` sobre os eventos públicos, nas duas visões.
+  - `replay`: o `replayOf(events)`, só no fim. O contrato do detetive tem um `refine`, como o do
+    `path`.
+  - `timer`: `{ seconds, leftMs }`, relativo ao envio.
+- **Timer:**
+  - O `RoomRecord.turnStartedAt` é gravado a cada `commit`.
+  - Na aplicação, o `turnDeadline(roomCode)` dá `{ version, leftMs }`. O `expireTurn(roomCode,
+version)` só joga se a versão não mudou e o prazo venceu, e joga o `autoCommand` do
+    `@foragido/bots`. Na vez de um bot não há prazo.
+  - No servidor, o `turnTimer` (`apps/server/src/bots/turn-timer.ts`) decora o publisher sobre o
+    bot runner. Os timers dele vêm do `AppConfig.timers`, e os testes usam `manualTimers()` de
+    `src/testing/timers.ts` com o `fixedClock`.
+  - Os testes que comparam bytes (`hidden-info`, `reconnection`) usam relógio fixo, porque o
+    `leftMs` depende do relógio.
+- **Cliente:**
+  - a dedução: o halo `data-possible` no `GameBoard` e o `DeductionBar`, com a contagem e o botão
+    de ocultar (`store.showPossible`);
+  - o replay: o `board/replay.ts` puro (`replayFrame`), o `ReplayControls` e o
+    `store.replay`/`seekReplay`;
+  - a contagem: `game/useCountdown.ts` (`Date.now` e `setInterval`; testes com
+    `vi.useFakeTimers`);
+  - a acessibilidade: o `MoveList` ("Lances possíveis"), o `MapLegend` (`transportLegend`), a
+    região viva `announcer` (`eventAnnouncement`) e a trava de foco no `TicketPicker`.
+- **E2E:** `e2e/deduction-replay.spec.ts` e `e2e/a11y.spec.ts`. Este roda a auditoria do
+  `@axe-core/playwright` (sem violações graves ou críticas) e uma vez jogada só pelo teclado.
+
 ## Lobby (`packages/domain/src/lobby/`, Fase 3)
 
 - Regras de sala puras: `createRoom`, `joinRoom`, `chooseRole`, `updateSettings`, `setConnected`,

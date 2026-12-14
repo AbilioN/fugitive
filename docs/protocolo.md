@@ -33,7 +33,13 @@ que entra e tudo que sai.
 | `POST /rooms`               | `{ nickname, settings }` | `201 { roomCode, playerId, token }`             |
 | `POST /rooms/:code/players` | `{ nickname }`           | `201 { roomCode, playerId, token }`             |
 
-- `settings` é `{ mapId, detectives, police }`: o mapa, de 2 a 5 detetives e de 0 a 3 policiais.
+- `settings` é `{ mapId, detectives, police, deduction, turnSeconds }`:
+  - o mapa, de 2 a 5 detetives e de 0 a 3 policiais;
+  - `deduction` liga o assistente de dedução (padrão `true`);
+  - `turnSeconds` é o tempo por vez: `0` (sem limite), `30`, `60` ou `120` (padrão `60`).
+
+  Os dois últimos campos são opcionais na entrada: quem não os manda recebe os padrões (ADR-0009).
+
 - `nickname` perde os espaços das pontas e tem de 1 a 20 caracteres.
 - Os erros vêm como `{ error: { code, detail? } }`, com estes status:
 
@@ -54,7 +60,7 @@ detail? } }`.
 | Evento                 | Payload                                       | Quem                       |
 | ---------------------- | --------------------------------------------- | -------------------------- |
 | `room:choose-role`     | `{ role: "fugitive" \| "detective" \| null }` | qualquer jogador, no lobby |
-| `room:update-settings` | `{ mapId, detectives, police }`               | o anfitrião, no lobby      |
+| `room:update-settings` | a configuração inteira (`settings`, acima)    | o anfitrião, no lobby      |
 | `room:add-bot`         | `{ role, difficulty }`                        | o anfitrião, no lobby      |
 | `room:remove-bot`      | `{ playerId }`                                | o anfitrião, no lobby      |
 | `room:start`           | `{}`                                          | o anfitrião, no lobby      |
@@ -90,13 +96,35 @@ Os lances são os comandos de jogada do domínio, com `move = { to, ticket }`:
     `fugitive.path` é `null` até o fim da partida, quando o trajeto é revelado a todos.
   - Para os detetives, o `GameStarted` vem sem `fugitiveStation` e o `FugitiveMoved` vem sem `to`.
   - Bilhetes ilimitados (policiais) vêm como `"unlimited"`.
+  - **Extras da Fase 6 (ADR-0009)**, nas duas visões:
+    - `possible`: as estações onde o fugitivo pode estar, calculadas só com os eventos públicos
+      (`possibleLocations`). Vem `null` com o assistente desligado. O fugitivo também recebe o
+      conjunto: ele mostra o que os detetives conseguem deduzir.
+    - `replay`: no fim da partida, `{ start: { fugitive, pieces }, moves }`, com cada lance
+      `{ round, piece, from, to, ticket }` em ordem (`piece` é `"fugitive"` ou o id da peça). Vem
+      `null` antes do fim, e o contrato do detetive recusa um replay com a partida em andamento.
+    - `timer`: `{ seconds, leftMs }`, o tempo da vez e quanto falta, contado a partir do envio.
+      O valor é relativo para o relógio do cliente não importar. Vem `null` sem limite de tempo,
+      na vez de um bot e depois do fim.
+
+### Tempo da vez
+
+Com `turnSeconds` maior que zero, cada vez (do fugitivo ou de uma peça perseguidora) tem esse
+tempo, contado a partir do lance anterior. Quando ele acaba, o servidor joga um **lance seguro**
+pela peça da vez e avisa todos com um `game:state` comum:
+
+- o fugitivo foge do alcance dos detetives, sem gastar o bilhete preto nem o movimento duplo, a
+  menos que não haja outro lance;
+- uma peça perseguidora joga o lance do bot difícil, só com o que os detetives sabem.
+
+A vez de um bot não tem tempo: o bot joga sozinho.
 
 ## Códigos de erro
 
-| Grupo     | Códigos                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Protocolo | `bad-request`, `unauthorized`, `internal`                                                                                                                                                                                                                                                                                                                                                   |
-| Sala      | `room-not-found`, `invalid-session`, `map-not-found`, `invalid-nickname`, `nickname-taken`, `room-full`, `room-not-in-lobby`, `player-not-in-room`, `not-host`, `not-ready` (detalhe `no-fugitive`, `player-without-role` ou `no-detective`), `role-unavailable` (detalhe: o papel), `invalid-settings` (detalhe `map`, `detectives` ou `police`), `not-a-bot`, `not-enough-start-stations` |
-| Partida   | `no-game`, `not-your-piece`, `not-your-turn`, `illegal-move` (detalhe `no-connection`, `wrong-ticket`, `station-occupied` ou `no-ticket`), `double-move-unavailable` (detalhe `no-cards` ou `round-limit`), `game-over`, `game-not-started`, `game-already-started`, `invalid-rules`, `invalid-setup`, `conflict`                                                                           |
+| Grupo     | Códigos                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Protocolo | `bad-request`, `unauthorized`, `internal`                                                                                                                                                                                                                                                                                                                                                            |
+| Sala      | `room-not-found`, `invalid-session`, `map-not-found`, `invalid-nickname`, `nickname-taken`, `room-full`, `room-not-in-lobby`, `player-not-in-room`, `not-host`, `not-ready` (detalhe `no-fugitive`, `player-without-role` ou `no-detective`), `role-unavailable` (detalhe: o papel), `invalid-settings` (detalhe `map`, `detectives`, `police` ou `timer`), `not-a-bot`, `not-enough-start-stations` |
+| Partida   | `no-game`, `not-your-piece`, `not-your-turn`, `illegal-move` (detalhe `no-connection`, `wrong-ticket`, `station-occupied` ou `no-ticket`), `double-move-unavailable` (detalhe `no-cards` ou `round-limit`), `game-over`, `game-not-started`, `game-already-started`, `invalid-rules`, `invalid-setup`, `conflict`                                                                                    |
 
 O texto mostrado ao jogador fica no cliente, para a i18n.

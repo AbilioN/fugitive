@@ -43,6 +43,21 @@ sabem.
 Com `pnpm dev`, a **Partida rápida** também tem "Contra o bot fugitivo" (você joga com os
 detetives) e "Contra bots detetives" (você é o fugitivo), tudo numa aba só.
 
+### Na partida
+
+- **Tempo por vez:** por padrão, cada vez tem 60 segundos, com a contagem na faixa da vez. Quando o
+  tempo acaba, o servidor joga um lance seguro por você. No lobby, o anfitrião escolhe "Sem limite",
+  30, 60 ou 120 segundos.
+- **Assistente de dedução:** o mapa marca, com um halo hachurado, as estações onde o fugitivo pode
+  estar, só com o que é público. O fugitivo vê o mesmo halo, e assim sabe o que os detetives
+  conseguem deduzir. O botão "Ocultar" esconde o halo nesta aba, e o anfitrião pode desligar o
+  assistente no lobby.
+- **Replay:** no fim da partida, "Ver replay" refaz a partida lance a lance no mapa, com o trajeto
+  real do fugitivo.
+- **Teclado e leitor de tela:** na sua vez, a lista "Lances possíveis" oferece cada estação com os
+  bilhetes, como alternativa ao mapa. Os lances dos outros são lidos pelo leitor de tela, e a
+  legenda mostra o padrão de linha de cada transporte.
+
 ### Simulador e equilíbrio
 
 ```sh
@@ -58,7 +73,7 @@ repete. O relatório atual está em [docs/equilibrio.md](docs/equilibrio.md).
 
 ```sh
 pnpm exec playwright install chromium   # uma vez (no Linux, `--with-deps` instala as bibliotecas)
-pnpm test:e2e                           # sobe servidor e cliente e joga o fluxo feliz e contra o bot
+pnpm test:e2e                           # sobe servidor e cliente: fluxo feliz, bots, replay e acessibilidade
 ```
 
 ## Documentação
