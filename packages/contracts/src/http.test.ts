@@ -44,7 +44,7 @@ describe('HTTP: salas', () => {
   it('criar sala pede apelido e configuração', () => {
     expect(CreateRoomRequestSchema.parse({ nickname: ' Ana ', settings })).toEqual({
       nickname: 'Ana',
-      settings,
+      settings: { ...settings, deduction: true, turnSeconds: 60 },
     })
     expect(ok(CreateRoomRequestSchema, { nickname: 'Ana' })).toBe(false)
     expect(ok(CreateRoomRequestSchema, { nickname: 'Ana', settings, admin: true })).toBe(false)

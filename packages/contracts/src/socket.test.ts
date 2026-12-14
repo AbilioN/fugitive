@@ -51,6 +51,22 @@ describe('Socket: pedidos do cliente', () => {
     expect(ok(UpdateSettingsPayloadSchema, { mapId: 'rio-de-janeiro' })).toBe(false)
   })
 
+  it('a configuração traz o assistente de dedução e o tempo por vez, com padrões', () => {
+    const base = { mapId: 'rio-de-janeiro', detectives: 4, police: 0 }
+
+    expect(UpdateSettingsPayloadSchema.parse(base)).toEqual({
+      ...base,
+      deduction: true,
+      turnSeconds: 60,
+    })
+    expect(ok(UpdateSettingsPayloadSchema, { ...base, deduction: false, turnSeconds: 0 })).toBe(
+      true,
+    )
+    expect(ok(UpdateSettingsPayloadSchema, { ...base, deduction: 'sim' })).toBe(false)
+    expect(ok(UpdateSettingsPayloadSchema, { ...base, turnSeconds: 601 })).toBe(false)
+    expect(ok(UpdateSettingsPayloadSchema, { ...base, turnSeconds: 1.5 })).toBe(false)
+  })
+
   it('adicionar um bot leva o papel e a dificuldade', () => {
     expect(ok(AddBotPayloadSchema, { role: 'fugitive', difficulty: 'hard' })).toBe(true)
     expect(ok(AddBotPayloadSchema, { role: 'detective', difficulty: 'easy' })).toBe(true)
