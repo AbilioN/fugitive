@@ -190,12 +190,28 @@ describe('Visão da sala', () => {
         hostId: 'p1',
         settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
         players: [
-          { id: 'p1', nickname: 'Ana', role: 'detective', connected: true },
-          { id: 'p2', nickname: 'Bia', role: null, connected: false },
+          { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+          { id: 'p2', nickname: 'Bia', role: null, connected: false, bot: null },
         ],
         status: 'lobby',
         assignment: null,
       }),
     ).toBe(true)
+  })
+
+  it('marca os bots com a dificuldade, e quem joga de verdade com null', () => {
+    const room = (bot: unknown) => ({
+      code: 'ABC234',
+      hostId: 'p1',
+      settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
+      players: [{ id: 'b1', nickname: 'Bot 1', role: 'fugitive', connected: false, bot }],
+      status: 'lobby',
+      assignment: null,
+    })
+
+    for (const bot of ['easy', 'medium', 'hard', null])
+      expect(ok(RoomViewSchema, room(bot))).toBe(true)
+    expect(ok(RoomViewSchema, room('genio'))).toBe(false)
+    expect(ok(RoomViewSchema, room(undefined))).toBe(false)
   })
 })

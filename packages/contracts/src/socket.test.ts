@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { ErrorCodeSchema } from './common'
 import {
   AckSchema,
+  AddBotPayloadSchema,
   ChooseRolePayloadSchema,
   CLIENT_EVENTS,
   HandshakeAuthSchema,
   MovePayloadSchema,
+  RemoveBotPayloadSchema,
   SERVER_EVENTS,
   StartPayloadSchema,
   UpdateSettingsPayloadSchema,
@@ -24,6 +27,8 @@ describe('Socket: conexão', () => {
     expect(CLIENT_EVENTS).toEqual({
       chooseRole: 'room:choose-role',
       updateSettings: 'room:update-settings',
+      addBot: 'room:add-bot',
+      removeBot: 'room:remove-bot',
       start: 'room:start',
       move: 'game:move',
     })
@@ -44,6 +49,24 @@ describe('Socket: pedidos do cliente', () => {
       ok(UpdateSettingsPayloadSchema, { mapId: 'rio-de-janeiro', detectives: 4, police: 0 }),
     ).toBe(true)
     expect(ok(UpdateSettingsPayloadSchema, { mapId: 'rio-de-janeiro' })).toBe(false)
+  })
+
+  it('adicionar um bot leva o papel e a dificuldade', () => {
+    expect(ok(AddBotPayloadSchema, { role: 'fugitive', difficulty: 'hard' })).toBe(true)
+    expect(ok(AddBotPayloadSchema, { role: 'detective', difficulty: 'easy' })).toBe(true)
+    expect(ok(AddBotPayloadSchema, { role: null, difficulty: 'hard' })).toBe(false)
+    expect(ok(AddBotPayloadSchema, { role: 'detective', difficulty: 'genio' })).toBe(false)
+    expect(ok(AddBotPayloadSchema, { role: 'detective' })).toBe(false)
+  })
+
+  it('tirar um bot leva o id dele', () => {
+    expect(ok(RemoveBotPayloadSchema, { playerId: 'b1' })).toBe(true)
+    expect(ok(RemoveBotPayloadSchema, { playerId: '' })).toBe(false)
+    expect(ok(RemoveBotPayloadSchema, {})).toBe(false)
+  })
+
+  it('tirar quem não é bot tem código próprio', () => {
+    expect(ErrorCodeSchema.safeParse('not-a-bot').success).toBe(true)
   })
 
   it('iniciar não leva nada', () => {
