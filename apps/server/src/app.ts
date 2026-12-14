@@ -1,5 +1,6 @@
 import {
   createApplication,
+  type Application,
   type Clock,
   type IdGenerator,
   type RandomSource,
@@ -27,7 +28,11 @@ export interface AppConfig {
   readonly clock?: Clock
   readonly random?: RandomSource
   readonly ids?: IdGenerator
+  /** De quanto em quanto tempo remover as salas ociosas (ms). 0 desliga. Padrão: 1 minuto. */
+  readonly sweepIntervalMs?: number
 }
+
+const DEFAULT_SWEEP_INTERVAL_MS = 60_000
 
 /**
  * Monta o servidor sem abrir porta: HTTP (Fastify) e tempo real (Socket.IO), sobre a aplicação
@@ -60,6 +65,27 @@ export function buildApp(config: AppConfig = {}): FastifyInstance {
   registerMapRoutes(app, mapFiles)
   registerRoomRoutes(app, application)
   attachRealtime(app, application, hub)
+  scheduleSweep(app, application, config.sweepIntervalMs ?? DEFAULT_SWEEP_INTERVAL_MS)
 
   return app
+}
+
+/** Remove periodicamente as salas ociosas (ADR-0006), para a memória não crescer sem limite. */
+function scheduleSweep(app: FastifyInstance, application: Application, intervalMs: number): void {
+  if (intervalMs <= 0) return
+  const timer = setInterval(() => {
+    application.expireIdleRooms().then(
+      (removed) => {
+        if (removed.length > 0) app.log.info({ removed }, 'salas ociosas removidas')
+      },
+      (error: unknown) => {
+        app.log.error({ err: error }, 'falha ao remover salas ociosas')
+      },
+    )
+  }, intervalMs)
+  timer.unref()
+  app.addHook('onClose', (_instance, done) => {
+    clearInterval(timer)
+    done()
+  })
 }

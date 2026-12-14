@@ -26,7 +26,7 @@ describe('Varredura de salas ociosas', () => {
 
     clock.advance(ROOM_IDLE_TIMEOUT_MS)
 
-    await eventually(async () => {
+    const gone = await eventually(async () => {
       const response = await app.inject({
         method: 'POST',
         url: `/rooms/${roomCode}/players`,
@@ -34,5 +34,6 @@ describe('Varredura de salas ociosas', () => {
       })
       return response.statusCode === 404
     })
+    expect(gone).toBe(true)
   })
 })
