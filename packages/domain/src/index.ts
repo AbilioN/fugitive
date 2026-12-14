@@ -1,5 +1,6 @@
-// @foragido/domain — Gameplay: regras puras, sem framework, I/O ou relógio (ADR-0001).
-// Aggregate `Game` com event sourcing no padrão decider (ADR-0003).
+// @foragido/domain — regras puras, sem framework, I/O ou relógio (ADR-0001).
+// Gameplay: aggregate `Game` com event sourcing no padrão decider (ADR-0003).
+// Lobby: regras de sala (ADR-0006).
 
 export * from './shared/result'
 export * from './shared/station-id'
@@ -18,3 +19,5 @@ export type * from './game/state'
 export * from './game/game'
 export * from './game/legal-moves'
 export * from './game/setup'
+
+export * from './lobby/room'
