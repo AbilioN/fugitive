@@ -60,8 +60,12 @@ async function start(): Promise<void> {
 <style scoped>
 .quick {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.6rem;
   border-style: dashed;
+}
+
+.quick p {
+  margin: 0;
 }
 
 .small {
