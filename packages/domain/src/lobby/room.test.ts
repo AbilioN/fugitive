@@ -12,10 +12,12 @@ import {
   isRoomCode,
   joinRoom,
   removeBot,
+  ROOM_DEFAULTS,
   ROOM_LIMITS,
   roomRules,
   setConnected,
   startRoom,
+  TURN_SECONDS,
   updateSettings,
   type NewRoom,
   type PlayerRole,
@@ -25,7 +27,7 @@ import {
 const newRoom = (changes: Partial<NewRoom> = {}): NewRoom => ({
   code: 'ABC234',
   host: { id: 'p1', nickname: 'Ana' },
-  settings: { mapId: 'tiny-city', detectives: 3, police: 0 },
+  settings: { mapId: 'tiny-city', detectives: 3, police: 0, deduction: true, turnSeconds: 60 },
   ...changes,
 })
 
@@ -83,7 +85,7 @@ describe('Criar sala', () => {
     expect(created()).toEqual({
       code: 'ABC234',
       hostId: 'p1',
-      settings: { mapId: 'tiny-city', detectives: 3, police: 0 },
+      settings: { mapId: 'tiny-city', detectives: 3, police: 0, deduction: true, turnSeconds: 60 },
       players: [{ id: 'p1', nickname: 'Ana', role: null, connected: false, bot: null }],
       status: 'lobby',
       gameId: null,
@@ -109,12 +111,32 @@ describe('Criar sala', () => {
     const { min, max } = BASE_RULES.detectives
     for (const detectives of [min - 1, max + 1, 2.5]) {
       expect(
-        createRoom(newRoom({ settings: { mapId: 'tiny-city', detectives, police: 0 } })),
+        createRoom(
+          newRoom({
+            settings: {
+              mapId: 'tiny-city',
+              detectives,
+              police: 0,
+              deduction: true,
+              turnSeconds: 60,
+            },
+          }),
+        ),
       ).toEqual({ ok: false, error: { type: 'InvalidSettings', problem: 'detectives' } })
     }
     for (const detectives of [min, max]) {
       expect(
-        createRoom(newRoom({ settings: { mapId: 'tiny-city', detectives, police: 0 } })).ok,
+        createRoom(
+          newRoom({
+            settings: {
+              mapId: 'tiny-city',
+              detectives,
+              police: 0,
+              deduction: true,
+              turnSeconds: 60,
+            },
+          }),
+        ).ok,
       ).toBe(true)
     }
   })
@@ -122,18 +144,42 @@ describe('Criar sala', () => {
   it(`aceita de 0 a ${String(ROOM_LIMITS.maxPolice)} policiais`, () => {
     for (const police of [-1, ROOM_LIMITS.maxPolice + 1, 0.5]) {
       expect(
-        createRoom(newRoom({ settings: { mapId: 'tiny-city', detectives: 2, police } })),
+        createRoom(
+          newRoom({
+            settings: {
+              mapId: 'tiny-city',
+              detectives: 2,
+              police,
+              deduction: true,
+              turnSeconds: 60,
+            },
+          }),
+        ),
       ).toEqual({ ok: false, error: { type: 'InvalidSettings', problem: 'police' } })
     }
     expect(
       createRoom(
-        newRoom({ settings: { mapId: 'tiny-city', detectives: 2, police: ROOM_LIMITS.maxPolice } }),
+        newRoom({
+          settings: {
+            mapId: 'tiny-city',
+            detectives: 2,
+            police: ROOM_LIMITS.maxPolice,
+            deduction: true,
+            turnSeconds: 60,
+          },
+        }),
       ).ok,
     ).toBe(true)
   })
 
   it('exige um mapa', () => {
-    expect(createRoom(newRoom({ settings: { mapId: '', detectives: 2, police: 0 } }))).toEqual({
+    expect(
+      createRoom(
+        newRoom({
+          settings: { mapId: '', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
+        }),
+      ),
+    ).toEqual({
       ok: false,
       error: { type: 'InvalidSettings', problem: 'map' },
     })
@@ -165,7 +211,9 @@ describe('Entrar na sala', () => {
   })
 
   it('cabem 1 fugitivo e no máximo um jogador por peça de detetive', () => {
-    let room = created({ settings: { mapId: 'tiny-city', detectives: 2, police: 0 } })
+    let room = created({
+      settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
+    })
     for (const [id, nickname] of [
       ['p2', 'Bia'],
       ['p3', 'Caio'],
@@ -224,7 +272,15 @@ describe('Escolher papel', () => {
 
   it('não há mais jogadores-detetive do que peças de detetive', () => {
     let room = withPlayers(
-      created({ settings: { mapId: 'tiny-city', detectives: 2, police: 0 } }),
+      created({
+        settings: {
+          mapId: 'tiny-city',
+          detectives: 2,
+          police: 0,
+          deduction: true,
+          turnSeconds: 60,
+        },
+      }),
       'Bia',
       'Caio',
     )
@@ -257,7 +313,13 @@ describe('Escolher papel', () => {
 })
 
 describe('Configurar a sala', () => {
-  const rio = { mapId: 'rio-de-janeiro', detectives: 4, police: 1 }
+  const rio = {
+    mapId: 'rio-de-janeiro',
+    detectives: 4,
+    police: 1,
+    deduction: true,
+    turnSeconds: 60,
+  }
 
   it('o anfitrião troca o mapa e o número de detetives e de policiais', () => {
     const result = updateSettings(created(), 'p1', rio)
@@ -298,6 +360,29 @@ describe('Configurar a sala', () => {
     })
   })
 
+  it('o tempo por vez é sem limite, 30, 60 ou 120 segundos', () => {
+    expect(TURN_SECONDS).toEqual([0, 30, 60, 120])
+    for (const turnSeconds of TURN_SECONDS) {
+      expect(updateSettings(created(), 'p1', { ...rio, turnSeconds }).ok).toBe(true)
+    }
+    for (const turnSeconds of [45, -30, 600]) {
+      expect(updateSettings(created(), 'p1', { ...rio, turnSeconds })).toEqual({
+        ok: false,
+        error: { type: 'InvalidSettings', problem: 'timer' },
+      })
+    }
+  })
+
+  it('o anfitrião liga e desliga o assistente de dedução', () => {
+    const result = updateSettings(created(), 'p1', { ...rio, deduction: false })
+
+    expect(result.ok && result.value.settings.deduction).toBe(false)
+  })
+
+  it('por padrão, a sala tem o assistente de dedução e 60 segundos por vez', () => {
+    expect(ROOM_DEFAULTS).toEqual({ deduction: true, turnSeconds: 60 })
+  })
+
   it('a configuração não muda depois do início', () => {
     expect(updateSettings({ ...created(), status: 'playing' }, 'p1', rio)).toEqual({
       ok: false,
@@ -336,7 +421,15 @@ describe('Iniciar a partida', () => {
   /** Ana (anfitriã) e Caio são detetives, Bia é o fugitivo: 3 detetives e 1 policial. */
   function ready(): Room {
     let room = withPlayers(
-      created({ settings: { mapId: 'tiny-city', detectives: 3, police: 1 } }),
+      created({
+        settings: {
+          mapId: 'tiny-city',
+          detectives: 3,
+          police: 1,
+          deduction: true,
+          turnSeconds: 60,
+        },
+      }),
       'Bia',
       'Caio',
     )
@@ -365,7 +458,15 @@ describe('Iniciar a partida', () => {
 
   it('com um só jogador-detetive, ele controla todas as peças (regras §2)', () => {
     let room = withPlayers(
-      created({ settings: { mapId: 'tiny-city', detectives: 5, police: 0 } }),
+      created({
+        settings: {
+          mapId: 'tiny-city',
+          detectives: 5,
+          police: 0,
+          deduction: true,
+          turnSeconds: 60,
+        },
+      }),
       'Bia',
     )
     room = choose(room, 'p1', 'fugitive')
@@ -419,7 +520,9 @@ describe('Iniciar a partida', () => {
   })
 
   it('a partida usa as regras base, com os policiais da sala no modo policial', () => {
-    expect(roomRules({ mapId: 'tiny-city', detectives: 3, police: 2 })).toEqual({
+    expect(
+      roomRules({ mapId: 'tiny-city', detectives: 3, police: 2, deduction: true, turnSeconds: 60 }),
+    ).toEqual({
       ...BASE_RULES,
       maxPolice: 2,
     })
@@ -496,7 +599,9 @@ describe('Bots na sala', () => {
     })
 
     // 2 peças de detetive: cabem o fugitivo e 2 jogadores-detetive.
-    let small = created({ settings: { mapId: 'tiny-city', detectives: 2, police: 0 } })
+    let small = created({
+      settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
+    })
     small = withBot(withBot(small, hardDetective('b1')), hardDetective('b2'))
     expect(addBot(small, 'p1', { id: 'b3', role: 'fugitive', difficulty: 'hard' })).toEqual({
       ok: false,
