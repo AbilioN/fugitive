@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import type { MapSummary, RoomSettingsDto } from '@foragido/contracts'
-import { BASE_RULES, BOT_DIFFICULTIES, ROOM_LIMITS, type BotDifficulty } from '@foragido/domain'
+import {
+  BASE_RULES,
+  BOT_DIFFICULTIES,
+  ROOM_LIMITS,
+  TURN_SECONDS,
+  type BotDifficulty,
+} from '@foragido/domain'
 import { computed, onMounted, ref, watch } from 'vue'
-import { BOT_DIFFICULTY_LABELS, botBadge } from '../i18n/pt-BR'
+import { BOT_DIFFICULTY_LABELS, botBadge, turnSecondsLabel } from '../i18n/pt-BR'
 import { useServices } from '../services'
 import { useRoomStore } from '../stores/room'
 
@@ -226,6 +232,18 @@ async function copyInvite(): Promise<void> {
               />
             </label>
           </div>
+          <label class="field">
+            <span>Tempo por vez</span>
+            <select
+              name="turn-seconds"
+              :value="room.settings.turnSeconds"
+              @change="change('turnSeconds', $event)"
+            >
+              <option v-for="seconds in TURN_SECONDS" :key="seconds" :value="seconds">
+                {{ turnSecondsLabel(seconds) }}
+              </option>
+            </select>
+          </label>
           <label class="check">
             <input
               name="deduction"
@@ -256,6 +274,8 @@ async function copyInvite(): Promise<void> {
             <dd>{{ room.settings.detectives }}</dd>
             <dt>Policiais</dt>
             <dd>{{ room.settings.police }}</dd>
+            <dt>Tempo por vez</dt>
+            <dd>{{ turnSecondsLabel(room.settings.turnSeconds) }}</dd>
             <dt>Assistente de dedução</dt>
             <dd>{{ room.settings.deduction ? 'Ligado' : 'Desligado' }}</dd>
           </dl>

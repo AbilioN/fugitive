@@ -135,3 +135,17 @@ export function replayMoveText(move: ReplayDto['moves'][number]): string {
   const who = move.piece === 'fugitive' ? 'Fugitivo' : pieceLabel(move.piece)
   return `${who}: ${TICKET_LABELS[move.ticket]}, de ${String(move.from)} para ${String(move.to)}`
 }
+
+/** O relógio da vez, em minutos e segundos ("0:42"), arredondando para cima. */
+export function formatClock(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1_000))
+  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+/** O rótulo de cada escolha de tempo por vez. */
+export function turnSecondsLabel(seconds: number): string {
+  return seconds === 0 ? 'Sem limite' : `${String(seconds)} s`
+}
+
+/** O aviso ao leitor de tela quando a vez do jogador está acabando. */
+export const COUNTDOWN_ALERT = 'Faltam 10 segundos para a sua vez acabar.'

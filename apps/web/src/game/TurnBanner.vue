@@ -1,11 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { endMessage, pieceLabel } from '../i18n/pt-BR'
+import { COUNTDOWN_ALERT, endMessage, formatClock, pieceLabel } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
 import { canDoubleMove } from './moves'
+import { useCountdown } from './useCountdown'
+
+/** A partir de quanto tempo (ms) a contagem fica em destaque e avisa quem está jogando. */
+const URGENT_MS = 10_000
 
 const store = useRoomStore()
 const view = computed(() => store.view)
+const { remaining } = useCountdown(computed(() => view.value?.timer))
+const urgent = computed(() => remaining.value !== null && remaining.value <= URGENT_MS)
+/** Só quem está jogando a vez é avisado, uma vez, quando ela está acabando. */
+const alert = computed(() => (urgent.value && store.turnPiece ? COUNTDOWN_ALERT : ''))
 
 const nickname = (playerId: string | undefined) =>
   store.room?.players.find((player) => player.id === playerId)?.nickname
@@ -49,7 +57,20 @@ const showDouble = computed(() => store.turnPiece?.kind === 'fugitive')
 
 <template>
   <div class="banner" :class="{ mine: turn.mine }">
-    <p data-testid="turn" class="turn" aria-live="polite">{{ turn.text }}</p>
+    <div class="top">
+      <p data-testid="turn" class="turn" aria-live="polite">{{ turn.text }}</p>
+      <p
+        v-if="remaining !== null"
+        data-testid="countdown"
+        class="clock"
+        :class="{ urgent }"
+        role="timer"
+        aria-label="Tempo da vez"
+      >
+        {{ formatClock(remaining) }}
+      </p>
+    </div>
+    <p data-testid="countdown-alert" class="visually-hidden" aria-live="assertive">{{ alert }}</p>
     <p v-if="hint" class="hint">{{ hint }}</p>
     <p v-if="view" data-testid="round" class="round">
       <span>Rodada {{ view.round }} de {{ view.maxRounds }}</span>
@@ -87,6 +108,28 @@ const showDouble = computed(() => store.turnPiece?.kind === 'fugitive')
 .banner.mine {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.clock {
+  flex: none;
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--paper-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.clock.urgent {
+  background: var(--warn);
+  color: #fff;
 }
 
 .turn {
