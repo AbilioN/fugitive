@@ -68,6 +68,8 @@ const gameViewBase = {
   turn: TurnSchema,
   pieces: z.array(PieceViewSchema),
   log: z.array(LogEntrySchema),
+  /** Onde o fugitivo pode estar, pelo que é público; `null` com o assistente desligado. */
+  possible: z.array(StationIdSchema).nullable(),
   result: GameResultSchema.nullable(),
   controlledPieces: z.array(z.string()),
 }

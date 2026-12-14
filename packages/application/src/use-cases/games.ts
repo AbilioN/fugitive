@@ -184,11 +184,15 @@ export function gameUseCases(ctx: Context) {
       const { room } = record.value
       if (room.gameId === null || room.assignment === null) return err({ type: 'NoGame' })
       const events = await ctx.games.load(room.gameId)
+      const graph = await ctx.maps.graph(room.settings.mapId)
+      if (!graph) return err({ type: 'MapNotFound' })
       const view = projectGame({
         gameId: room.gameId,
         events,
         assignment: room.assignment,
         playerId: session.playerId,
+        graph,
+        deduction: room.settings.deduction,
       })
       const recent = from === undefined ? [] : events.slice(from)
       return ok(

@@ -69,6 +69,8 @@ const shared = {
     },
   ],
   log: [],
+  // Antes do primeiro lance: os inícios possíveis do mapa, fora os dos detetives.
+  possible: [1, 3, 4, 5, 7, 8, 10, 11, 13, 15, 16, 17, 18, 19, 21, 23],
   result: null,
 } as const satisfies Partial<FugitiveViewDto>
 
@@ -83,6 +85,7 @@ export function aFugitiveView(overrides: Partial<FugitiveViewDto> = {}): Fugitiv
     ...shared,
     revealRounds: [...shared.revealRounds],
     pieces: [...shared.pieces],
+    possible: [...shared.possible],
     log: [],
     role: 'fugitive',
     controlledPieces: [],
@@ -96,6 +99,7 @@ export function aDetectiveView(overrides: Partial<DetectiveViewDto> = {}): Detec
     ...shared,
     revealRounds: [...shared.revealRounds],
     pieces: [...shared.pieces],
+    possible: [...shared.possible],
     log: [],
     role: 'detective',
     controlledPieces: ['detective-1', 'detective-2'],

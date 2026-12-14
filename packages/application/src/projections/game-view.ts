@@ -1,7 +1,9 @@
 import {
+  possibleLocations,
   replay,
   toPublicEvent,
   type Assignment,
+  type CityGraph,
   type DetectiveKind,
   type EndReason,
   type GameEvent,
@@ -69,6 +71,11 @@ interface GameViewBase {
   /** Detetives e policiais, na ordem de jogo. */
   readonly pieces: readonly PieceView[]
   readonly log: readonly LogEntryView[]
+  /**
+   * Assistente de dedução (ADR-0009): onde o fugitivo pode estar, calculado só com os eventos
+   * públicos. `null` com o assistente desligado.
+   */
+  readonly possible: readonly StationId[] | null
   readonly result: GameResultView | null
   /** Peças perseguidoras que quem recebe a visão controla. */
   readonly controlledPieces: readonly string[]
@@ -100,6 +107,9 @@ export interface GameProjectionInput {
   readonly assignment: Assignment
   /** Quem vai receber a visão. Só o jogador do fugitivo recebe a `FugitiveView`. */
   readonly playerId: string
+  readonly graph: CityGraph
+  /** O assistente de dedução da sala está ligado. */
+  readonly deduction: boolean
 }
 
 export function projectGame({
@@ -107,6 +117,8 @@ export function projectGame({
   events,
   assignment,
   playerId,
+  graph,
+  deduction,
 }: GameProjectionInput): GameView {
   const state = replay(events)
   if (state.status === 'not-started') {
@@ -139,6 +151,7 @@ export function projectGame({
       ticket: entry.ticket,
       revealedAt: entry.revealedAt ?? null,
     })),
+    possible: deduction ? possibleLocations(graph, events.map(toPublicEvent)) : null,
     result: ended ? { winner: state.winner, reason: state.reason } : null,
     controlledPieces: assignment.pieces
       .filter((piece) => piece.controller === playerId)

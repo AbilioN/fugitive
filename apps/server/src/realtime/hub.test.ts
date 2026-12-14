@@ -45,7 +45,14 @@ const roomView = {
 const leakyApplication = {
   roomView: () => Promise.resolve(ok(roomView)),
   gameUpdate: (): Promise<{ ok: true; value: GameUpdate }> => {
-    const view = projectGame({ gameId: 'game-1', events, assignment, playerId: 'p2' })
+    const view = projectGame({
+      gameId: 'game-1',
+      events,
+      assignment,
+      playerId: 'p2',
+      graph: tinyCity(),
+      deduction: true,
+    })
     if (view.role !== 'fugitive') throw new Error('esperava a visão do fugitivo')
     return Promise.resolve(ok({ version: events.length, view, events: [] }))
   },
