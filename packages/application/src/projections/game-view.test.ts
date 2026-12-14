@@ -2,7 +2,9 @@ import {
   BASE_RULES,
   gameDecider,
   initialState,
+  possibleLocations,
   stationId,
+  toPublicEvent,
   type ActiveGame,
   type Assignment,
   type FinishedGame,
@@ -75,8 +77,8 @@ function captured() {
   ) as { state: FinishedGame; events: GameEvent[] }
 }
 
-const view = (events: GameEvent[], playerId: string) =>
-  projectGame({ gameId: 'game-1', events, assignment, playerId })
+const view = (events: GameEvent[], playerId: string, deduction = true) =>
+  projectGame({ gameId: 'game-1', events, assignment, playerId, graph: tinyCity(), deduction })
 
 describe('Visão do detetive (informação oculta)', () => {
   it('mostra as peças, o diário e a carteira do fugitivo, mas não onde ele está', () => {
@@ -113,6 +115,7 @@ describe('Visão do detetive (informação oculta)', () => {
         lastRevealed: null,
         path: null,
       },
+      possible: [1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24],
       result: null,
       controlledPieces: ['detective-1', 'police-1'],
     })
@@ -179,6 +182,27 @@ describe('Visão do fugitivo', () => {
     for (const playerId of ['p1', 'p2']) {
       const projected = view(afterRoundOne().events, playerId)
       expect(JSON.parse(JSON.stringify(projected))).toEqual(projected)
+    }
+  })
+})
+
+describe('Assistente de dedução', () => {
+  it('os dois papéis veem onde o fugitivo pode estar, calculado só com o que é público', () => {
+    const { events } = afterRoundOne()
+    const expected = possibleLocations(tinyCity(), events.map(toPublicEvent))
+
+    expect(view(events, 'p1').possible).toEqual(expected)
+    expect(view(events, 'p2').possible).toEqual(expected)
+    expect(expected).toContain(2)
+  })
+
+  it('depois de uma aparição, o fugitivo só pode estar na estação revelada', () => {
+    expect(view(afterReveal().events, 'p1').possible).toEqual([9])
+  })
+
+  it('com o assistente desligado, ninguém recebe as posições possíveis', () => {
+    for (const playerId of ['p1', 'p2']) {
+      expect(view(afterRoundOne().events, playerId, false).possible).toBeNull()
     }
   })
 })
