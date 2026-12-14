@@ -189,6 +189,54 @@ describe('Lobby', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain('fugitivo')
   })
 
+  it('os bots aparecem com o selo da dificuldade no lugar da presença', async () => {
+    const room = aRoom({
+      players: [
+        { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+        { id: 'b1', nickname: 'Bot 1', role: 'fugitive', connected: false, bot: 'hard' },
+      ],
+    })
+    const { wrapper } = await open({ room })
+
+    const bot = wrapper.findAll('[data-testid="players"] li')[1]
+    expect(bot?.text()).toContain('Bot 1')
+    expect(bot?.text()).toContain('bot · difícil')
+    expect(bot?.text()).not.toContain('offline')
+  })
+
+  it('o anfitrião adiciona um bot com papel e dificuldade, e tira um bot', async () => {
+    const room = aRoom({
+      players: [
+        { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+        { id: 'b1', nickname: 'Bot 1', role: 'detective', connected: false, bot: 'easy' },
+      ],
+    })
+    const { wrapper, realtime } = await open({ room })
+    const form = wrapper.get('[aria-label="Adicionar bot"]')
+
+    await form.get('select[name="bot-role"]').setValue('fugitive')
+    await form.get('select[name="bot-difficulty"]').setValue('medium')
+    await form.get('button').trigger('click')
+    await wrapper.get('button[aria-label="Tirar Bot 1"]').trigger('click')
+
+    expect(realtime.last.requests).toEqual([
+      { event: 'room:add-bot', payload: { role: 'fugitive', difficulty: 'medium' } },
+      { event: 'room:remove-bot', payload: { playerId: 'b1' } },
+    ])
+  })
+
+  it('o bot sugerido é difícil e fica com o papel que falta', async () => {
+    const { wrapper } = await open({
+      room: aRoom({
+        players: [{ id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null }],
+      }),
+    })
+    const form = wrapper.get('[aria-label="Adicionar bot"]')
+
+    expect(form.get<HTMLSelectElement>('select[name="bot-role"]').element.value).toBe('fugitive')
+    expect(form.get<HTMLSelectElement>('select[name="bot-difficulty"]').element.value).toBe('hard')
+  })
+
   it('quem não é anfitrião vê as configurações, mas espera o início', async () => {
     const { wrapper } = await open({
       seat: { ...ANA, playerId: 'p2', nickname: 'Bia' },
@@ -197,6 +245,7 @@ describe('Lobby', () => {
 
     expect(wrapper.find('[data-testid="start"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="settings"] input').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Adicionar bot"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Aguardando Ana iniciar')
   })
 })

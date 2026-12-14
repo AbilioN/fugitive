@@ -1,6 +1,13 @@
 import { ERROR_CODES } from '@foragido/contracts'
 import { describe, expect, it } from 'vitest'
-import { endMessage, errorMessage, pieceLabel, TICKET_LABELS } from './pt-BR'
+import {
+  BOT_DIFFICULTY_LABELS,
+  botBadge,
+  endMessage,
+  errorMessage,
+  pieceLabel,
+  TICKET_LABELS,
+} from './pt-BR'
 
 describe('Textos da interface (pt-BR)', () => {
   it('todo código de erro do contrato tem uma mensagem para o jogador', () => {
@@ -25,6 +32,12 @@ describe('Textos da interface (pt-BR)', () => {
     expect(pieceLabel('detective-1')).toBe('Detetive 1')
     expect(pieceLabel('police-2')).toBe('Policial 2')
     expect(pieceLabel('outra')).toBe('outra')
+  })
+
+  it('as dificuldades dos bots têm nome, e o selo do bot diz a dificuldade', () => {
+    expect(BOT_DIFFICULTY_LABELS).toEqual({ easy: 'Fácil', medium: 'Médio', hard: 'Difícil' })
+    expect(botBadge('hard')).toBe('bot · difícil')
+    expect(botBadge('easy')).toBe('bot · fácil')
   })
 
   it('os bilhetes têm nome', () => {

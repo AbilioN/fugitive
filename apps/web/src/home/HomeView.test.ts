@@ -126,6 +126,42 @@ describe('Tela inicial: partida rápida (desenvolvimento)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
+  it('contra o bot fugitivo: monta a partida com a dificuldade escolhida e leva esta aba à sala', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const { wrapper, realtime, router } = await openHome()
+    await quickMatchButton(wrapper)
+
+    await wrapper.get('select[name="bot-difficulty"]').setValue('easy')
+    await wrapper.get('[data-testid="quick-match-bot-fugitive"]').trigger('click')
+    await flushPromises()
+
+    expect(realtime.last.requests).toContainEqual({
+      event: 'room:add-bot',
+      payload: { role: 'fugitive', difficulty: 'easy' },
+    })
+    expect(open).not.toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
+    })
+  })
+
+  it('contra bots detetives: o jogador é o fugitivo, e os bots já começam difíceis', async () => {
+    const { wrapper, realtime } = await openHome()
+    await quickMatchButton(wrapper)
+
+    expect(wrapper.get('[data-testid="quick-match-bot-detectives"]').text()).toBe(
+      'Contra bots detetives',
+    )
+    await wrapper.get('[data-testid="quick-match-bot-detectives"]').trigger('click')
+    await flushPromises()
+
+    expect(realtime.last.requests).toEqual([
+      { event: 'room:choose-role', payload: { role: 'fugitive' } },
+      { event: 'room:add-bot', payload: { role: 'detective', difficulty: 'hard' } },
+      { event: 'room:start', payload: {} },
+    ])
+  })
+
   it('no build de produção, não existe', async () => {
     vi.stubEnv('DEV', false)
 

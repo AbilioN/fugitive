@@ -161,6 +161,18 @@ describe('Store da sala: lobby', () => {
     ])
   })
 
+  it('adicionar e tirar bots vão como pedidos pelo socket', async () => {
+    const { store, realtime } = await connectedAs()
+
+    await store.addBot('fugitive', 'medium')
+    await store.removeBot('b1')
+
+    expect(realtime.last.requests).toEqual([
+      { event: 'room:add-bot', payload: { role: 'fugitive', difficulty: 'medium' } },
+      { event: 'room:remove-bot', payload: { playerId: 'b1' } },
+    ])
+  })
+
   it('uma recusa do servidor vira o erro mostrado ao jogador, até ele dispensar', async () => {
     const { store, realtime } = await connectedAs()
     realtime.refuseNext({ code: 'not-ready', detail: 'no-fugitive' })

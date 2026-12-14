@@ -173,6 +173,32 @@ describe('Tela da partida: painéis', () => {
   })
 })
 
+describe('Tela da partida: bots', () => {
+  /** Ana controla os detetives; o fugitivo é o Bot 1, difícil. */
+  const againstBot = aPlayingRoom({
+    players: [
+      { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+      { id: 'p2', nickname: 'Bot 1', role: 'fugitive', connected: false, bot: 'hard' },
+    ],
+  })
+
+  it('o painel de jogadores mostra o bot com o selo, e não como alguém que caiu', async () => {
+    const { wrapper } = await play(ANA, detectiveState(), againstBot)
+
+    await wrapper.get('[role="tab"][aria-controls="panel-players"]').trigger('click')
+    const bot = wrapper.findAll('[data-testid="game-players"] li')[1]
+    expect(bot?.text()).toContain('Bot 1')
+    expect(bot?.text()).toContain('bot · difícil')
+    expect(bot?.text()).not.toContain('offline')
+  })
+
+  it('a faixa diz que o bot está jogando a vez do fugitivo', async () => {
+    const { wrapper } = await play(ANA, detectiveState(), againstBot)
+
+    expect(turnText(wrapper)).toBe('Vez do fugitivo (Bot 1)')
+  })
+})
+
 describe('Tela da partida: fim de jogo', () => {
   const ended = aDetectiveView({
     status: 'ended',
