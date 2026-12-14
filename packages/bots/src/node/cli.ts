@@ -10,7 +10,7 @@ import {
 } from '@foragido/bots'
 import { BASE_RULES, BOT_DIFFICULTIES, type BotDifficulty } from '@foragido/domain'
 import { loadMapDir, type MapPackage } from '@foragido/map-tools/node'
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -36,6 +36,8 @@ const USAGE = [
 ]
 
 const FIXTURES = '__fixtures__'
+/** A seção escrita à mão no fim do relatório, que sobrevive quando ele é gerado de novo. */
+const READING_HEADING = '## Leitura'
 
 interface Options {
   readonly map: string
@@ -92,7 +94,9 @@ export async function runSim(args: readonly string[], io: SimIo): Promise<number
   if (options.report) {
     const path = resolve(io.cwd, options.report)
     await mkdir(dirname(path), { recursive: true })
-    await writeFile(path, report(city, args, summaries))
+    const reading = await handWrittenReading(path)
+    const generated = report(city, args, summaries)
+    await writeFile(path, reading ? `${generated}\n${reading}` : generated)
     io.out(`Relatório em ${options.report}`)
   }
   return 0
@@ -104,6 +108,18 @@ function report(city: MapPackage, args: readonly string[], summaries: readonly S
     command: ['pnpm sim', ...args].join(' '),
     summaries,
   })
+}
+
+/** A seção de leitura do relatório que já existe em `path`, do título até o fim. */
+async function handWrittenReading(path: string): Promise<string | null> {
+  let existing: string
+  try {
+    existing = await readFile(path, 'utf8')
+  } catch {
+    return null
+  }
+  const start = existing.search(new RegExp(`^${READING_HEADING}$`, 'm'))
+  return start < 0 ? null : existing.slice(start)
 }
 
 function parseOptions(args: readonly string[]): Options | null {
