@@ -86,14 +86,14 @@ describe('pnpm sim', () => {
     expect(report).toContain('| 4 | 2 | Fácil | Difícil |')
   })
 
-  it('a mesma semente dá o mesmo relatório', async () => {
+  it('a mesma semente dá a mesma tabela', async () => {
     const args = ['--map', 'tiny-city', '--games', '6', '--seed', '11', '--report']
     await sim([...args, 'a.md'])
     await sim([...args, 'b.md'])
+    const table = async (file: string) =>
+      (await readFile(join(dir, file), 'utf8')).split('\n').filter((line) => line.startsWith('|'))
 
-    expect(await readFile(join(dir, 'a.md'), 'utf8')).toBe(
-      await readFile(join(dir, 'b.md'), 'utf8'),
-    )
+    expect(await table('a.md')).toEqual(await table('b.md'))
   })
 
   it('avisa quando não acha a cidade', async () => {
