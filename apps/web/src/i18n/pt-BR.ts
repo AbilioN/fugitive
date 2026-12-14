@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@foragido/contracts'
+import type { ErrorCode, ReplayDto } from '@foragido/contracts'
 import type { BotDifficulty, EndReason, TicketType, Winner } from '@foragido/domain'
 import type { ClientError } from '../api/http'
 
@@ -128,4 +128,10 @@ export function possibleCount(count: number, role: 'fugitive' | 'detective'): st
   return role === 'fugitive'
     ? `Para os detetives, você pode estar em ${stations}`
     : `Pode estar em ${stations}`
+}
+
+/** Um lance do replay: quem andou, com que bilhete, de onde e para onde. */
+export function replayMoveText(move: ReplayDto['moves'][number]): string {
+  const who = move.piece === 'fugitive' ? 'Fugitivo' : pieceLabel(move.piece)
+  return `${who}: ${TICKET_LABELS[move.ticket]}, de ${String(move.from)} para ${String(move.to)}`
 }

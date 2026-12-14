@@ -32,23 +32,40 @@ const PIECE_COLORS = ['--piece-1', '--piece-2', '--piece-3', '--piece-4', '--pie
 
 const pieces = computed(() =>
   (view.value?.pieces ?? []).flatMap((piece, index) => {
-    const at = position.value.get(piece.station)
+    // No replay, cada peça fica onde estava no lance escolhido.
+    const station = store.replay?.pieces.get(piece.id) ?? piece.station
+    const at = position.value.get(station)
     if (!at) return []
     const color =
       piece.kind === 'police'
         ? 'var(--piece-police)'
         : `var(${PIECE_COLORS[index % PIECE_COLORS.length] ?? '--piece-1'})`
     const mine = view.value?.controlledPieces.includes(piece.id) ?? false
-    return [{ ...piece, at, color, mine, short: pieceShortLabel(piece.id) }]
+    return [{ ...piece, station, at, color, mine, short: pieceShortLabel(piece.id) }]
   }),
 )
 
-/** Só o próprio fugitivo vê onde está. */
+/** Só o próprio fugitivo vê onde está; no replay, todos veem onde ele estava. */
 const fugitive = computed(() => {
+  const frame = store.replay
+  if (frame) {
+    const at = position.value.get(frame.fugitive)
+    return at ? { station: frame.fugitive, at, testid: 'replay-fugitive', title: 'Fugitivo' } : null
+  }
   const current = view.value
   if (current?.role !== 'fugitive') return null
   const at = position.value.get(current.fugitive.station)
-  return at ? { station: current.fugitive.station, at } : null
+  return at
+    ? { station: current.fugitive.station, at, testid: 'fugitive-marker', title: 'Você está aqui' }
+    : null
+})
+
+/** O último lance do replay, como uma seta de onde a peça saiu até onde chegou. */
+const lastMove = computed(() => {
+  const last = store.replay?.last
+  const from = last ? position.value.get(last.from) : undefined
+  const to = last ? position.value.get(last.to) : undefined
+  return last && from && to ? { from, to, fugitive: last.piece === 'fugitive' } : null
 })
 
 /** Para os detetives: a última aparição, durante a partida. */
@@ -78,10 +95,11 @@ const midway = computed(() => {
   return leg && at ? { station: leg.to, at } : null
 })
 
-/** O trajeto real: o fugitivo vê o próprio; os detetives, só no fim. */
+/** O trajeto real: o fugitivo vê o próprio; os detetives, só no fim; no replay, até o lance. */
 const path = computed(() => {
-  const steps = view.value?.fugitive.path ?? []
-  const points = steps.flatMap((step) => position.value.get(step.station) ?? [])
+  const stations =
+    store.replay?.trail ?? (view.value?.fugitive.path ?? []).map((step) => step.station)
+  const points = stations.flatMap((station) => position.value.get(station) ?? [])
   return points.length > 1 ? points.map((point) => `${point.x},${point.y}`).join(' ') : null
 })
 
@@ -297,6 +315,19 @@ function onBoardKey(event: KeyboardEvent): void {
           <text text-anchor="middle" dy="0.35em" :font-size="radius * 1.05">{{ piece.short }}</text>
         </g>
 
+        <line
+          v-if="lastMove"
+          data-testid="replay-last"
+          class="last-move"
+          :class="{ fugitive: lastMove.fugitive }"
+          :x1="lastMove.from.x"
+          :y1="lastMove.from.y"
+          :x2="lastMove.to.x"
+          :y2="lastMove.to.y"
+          :stroke-width="unit * 1.4"
+          :stroke-dasharray="`${unit * 0.5} ${unit * 1.5}`"
+        />
+
         <g
           v-if="midway"
           class="fugitive ghost"
@@ -314,12 +345,12 @@ function onBoardKey(event: KeyboardEvent): void {
 
         <g
           v-if="fugitive"
-          data-testid="fugitive-marker"
+          :data-testid="fugitive.testid"
           class="fugitive"
           :data-station="fugitive.station"
           :transform="`translate(${fugitive.at.x} ${fugitive.at.y})`"
         >
-          <title>Você está aqui</title>
+          <title>{{ fugitive.title }}</title>
           <rect
             :x="-radius * 1.2"
             :y="-radius * 1.2"
@@ -422,8 +453,23 @@ function onBoardKey(event: KeyboardEvent): void {
   opacity: 0.85;
 }
 
+.piece,
+.fugitive {
+  transition: transform 0.35s ease-in-out;
+}
+
 .piece rect {
   stroke: #fff;
+}
+
+.last-move {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.last-move.fugitive {
+  stroke: var(--warn);
 }
 
 .piece.mine rect {

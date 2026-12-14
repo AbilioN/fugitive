@@ -5,6 +5,7 @@ import { useRoomStore } from '../stores/room'
 import DeductionBar from './DeductionBar.vue'
 import GameOver from './GameOver.vue'
 import PlayersPanel from './PlayersPanel.vue'
+import ReplayControls from './ReplayControls.vue'
 import TicketsPanel from './TicketsPanel.vue'
 import TravelLog from './TravelLog.vue'
 import TurnBanner from './TurnBanner.vue'
@@ -29,6 +30,7 @@ const tab = ref<Tab>('log')
       <TurnBanner />
       <DeductionBar />
       <GameOver />
+      <ReplayControls />
 
       <div class="panels card">
         <div class="tabs" role="tablist" aria-label="Painéis da partida">

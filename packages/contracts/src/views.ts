@@ -230,6 +230,7 @@ export const RoomViewSchema = z.strictObject({
 
 export type FugitiveViewDto = z.infer<typeof FugitiveViewSchema>
 export type DetectiveViewDto = z.infer<typeof DetectiveViewSchema>
+export type ReplayDto = z.infer<typeof ReplaySchema>
 export type FugitiveEventDto = z.infer<typeof FugitiveEventSchema>
 export type DetectiveEventDto = z.infer<typeof DetectiveEventSchema>
 export type FugitiveGameState = z.infer<typeof FugitiveGameStateSchema>

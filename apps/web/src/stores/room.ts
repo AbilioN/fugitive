@@ -10,6 +10,7 @@ import { ok, type Result, type TicketType } from '@foragido/domain'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { City, ClientError } from '../api/http'
+import { replayFrame } from '../board/replay'
 import type {
   ConnectionStatus,
   GameConnection,
@@ -47,6 +48,8 @@ export const useRoomStore = defineStore('room', () => {
   const station = ref<number | null>(null)
   /** O halo do assistente de dedução aparece no mapa (escolha local de cada aba). */
   const showPossible = ref(true)
+  /** O lance mostrado no replay do fim de jogo; `null` fora do replay. */
+  const replayStep = ref<number | null>(null)
 
   let connection: GameConnection | null = null
   /** O mapa da cidade carregada (ou sendo carregada). */
@@ -66,6 +69,11 @@ export const useRoomStore = defineStore('room', () => {
   const selected = computed(
     () => options.value.find((option) => option.station === station.value) ?? null,
   )
+  /** O tabuleiro no lance escolhido do replay, quando ele está aberto. */
+  const replay = computed(() => {
+    const full = view.value?.replay
+    return full && replayStep.value !== null ? replayFrame(full, replayStep.value) : null
+  })
   /** Onde o fugitivo pode estar, durante a partida e com o assistente ligado. */
   const possible = computed(() =>
     view.value?.status === 'in-progress' ? view.value.possible : null,
@@ -165,6 +173,7 @@ export const useRoomStore = defineStore('room', () => {
     city.value = null
     cityMapId = null
     error.value = null
+    replayStep.value = null
     resetPlan()
   }
 
@@ -231,6 +240,19 @@ export const useRoomStore = defineStore('room', () => {
     await send('game:move', payload)
   }
 
+  function openReplay(): void {
+    if (view.value?.replay) replayStep.value = 0
+  }
+
+  function seekReplay(step: number): void {
+    const full = view.value?.replay
+    if (full && replayStep.value !== null) replayStep.value = replayFrame(full, step).step
+  }
+
+  function closeReplay(): void {
+    replayStep.value = null
+  }
+
   function togglePossible(): void {
     showPossible.value = !showPossible.value
   }
@@ -254,6 +276,7 @@ export const useRoomStore = defineStore('room', () => {
     station,
     showPossible,
     view,
+    replay,
     me,
     isHost,
     turnPiece,
@@ -275,6 +298,9 @@ export const useRoomStore = defineStore('room', () => {
     cancel: resetPlan,
     chooseTicket,
     togglePossible,
+    openReplay,
+    seekReplay,
+    closeReplay,
     dismissError,
   }
 })

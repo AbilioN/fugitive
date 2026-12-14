@@ -25,7 +25,18 @@ async function goHome(): Promise<void> {
     <h2>{{ message.title }}</h2>
     <p>{{ message.reason }}</p>
     <p class="muted">O trajeto do fugitivo está no mapa e no diário.</p>
-    <button class="button primary" type="button" @click="goHome">Voltar ao início</button>
+    <div class="actions">
+      <button class="button primary" type="button" @click="goHome">Voltar ao início</button>
+      <button
+        v-if="store.view?.replay && !store.replay"
+        data-testid="open-replay"
+        class="button"
+        type="button"
+        @click="store.openReplay()"
+      >
+        Ver replay
+      </button>
+    </div>
   </section>
 </template>
 
@@ -52,8 +63,10 @@ async function goHome(): Promise<void> {
   font-size: 0.85rem;
 }
 
-.over .button {
-  justify-self: start;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.4rem;
 }
 </style>
