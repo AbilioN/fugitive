@@ -396,3 +396,79 @@ describe('Tela da partida: tempo da vez', () => {
     expect(wrapper.find('[data-testid="countdown"]').exists()).toBe(false)
   })
 })
+
+describe('Tela da partida: acessibilidade', () => {
+  const moveButtons = (wrapper: VueWrapper) =>
+    wrapper.findAll('ul[aria-label="Lances possíveis"] button')
+
+  it('na vez do jogador, a lista de lances possíveis oferece cada estação com os bilhetes', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+
+    expect(moveButtons(wrapper).map((button) => button.text())).toEqual([
+      'Estação 2: Táxi ou Preto',
+      'Estação 3: Ônibus ou Preto',
+      'Estação 7: Táxi ou Preto',
+    ])
+  })
+
+  it('fora da vez, não há lista de lances', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+
+    expect(moveButtons(wrapper)).toHaveLength(0)
+  })
+
+  it('um lance da lista abre a escolha do bilhete; Escape fecha e devolve o foco ao lance', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+    const first = moveButtons(wrapper)[0]
+    ;(first?.element as HTMLElement).focus()
+
+    await first?.trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('data-ticket')).toBe('taxi')
+
+    await wrapper.get('[role="dialog"]').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(moveButtons(wrapper)[0]?.element)
+  })
+
+  it('na janela de bilhetes, o Tab circula sem sair dela', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+    await moveButtons(wrapper)[0]?.trigger('click')
+    await flushPromises()
+    const dialog = wrapper.get('[role="dialog"]')
+    const buttons = dialog.findAll('button')
+    const last = buttons.at(-1)?.element as HTMLElement
+    const first = buttons[0]?.element as HTMLElement
+
+    last.focus()
+    await dialog.trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+    await dialog.trigger('keydown', { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+  })
+
+  it('o aviso ao leitor de tela lê os lances novos', async () => {
+    const { wrapper, realtime } = await play(ANA, detectiveState())
+
+    realtime.last.handlers.game({
+      version: 3,
+      view: aDetectiveView({ turn: { actor: 'detective', pieceId: 'detective-2' } }),
+      events: [
+        { type: 'FugitiveMoved', round: 1, ticket: 'bus' },
+        { type: 'DetectiveMoved', detectiveId: 'detective-1', ticket: 'taxi', from: 9, to: 10 },
+      ],
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="announcer"]').text()).toBe(
+      'O fugitivo andou de ônibus. Detetive 1 foi de táxi para a estação 10.',
+    )
+  })
+
+  it('o painel aberto recebe foco, para rolar pelo teclado', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+
+    expect(wrapper.get('[role="tabpanel"]').attributes('tabindex')).toBe('0')
+  })
+})

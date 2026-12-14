@@ -165,6 +165,29 @@ describe('Tabuleiro: assistente de dedução', () => {
   })
 })
 
+describe('Tabuleiro: acessibilidade', () => {
+  it('as estações alcançáveis são botões; as outras, imagens com o nome', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+
+    expect(wrapper.get('[data-testid="station-2"]').attributes('role')).toBe('button')
+    const other = wrapper.get('[data-testid="station-5"]')
+    expect(other.attributes('role')).toBe('img')
+    expect(other.attributes('aria-label')).toBe('Estação 5')
+  })
+
+  it('a legenda mostra cada transporte com a amostra da linha e o bilhete', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+
+    const items = wrapper.findAll('[data-testid="legend"] li')
+    expect(items).toHaveLength(4)
+    expect(items[0]?.text()).toContain('Táxi')
+    expect(items[0]?.text()).toContain('bilhete de táxi')
+    expect(items[3]?.text()).toContain('Balsa')
+    expect(items[3]?.text()).toContain('só com o bilhete preto')
+    expect(items[0]?.find('svg line').attributes('stroke')).toBe('#4C9BE8')
+  })
+})
+
 describe('Tabuleiro: o lance', () => {
   it('na vez do jogador, as estações alcançáveis acendem nas cores dos transportes', async () => {
     const { wrapper } = await play(BIA, fugitiveState())

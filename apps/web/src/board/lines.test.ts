@@ -1,6 +1,6 @@
 import type { MapFile } from '@foragido/map-tools'
 import { describe, expect, it } from 'vitest'
-import { connectionLines, drawingUnit } from './lines'
+import { connectionLines, drawingUnit, transportLegend } from './lines'
 
 // Caracterização: o desenho das conexões saiu do EditorCanvas para ser usado também no tabuleiro.
 
@@ -55,6 +55,41 @@ describe('Desenho das conexões do mapa', () => {
     expect(taxi).toMatchObject({ color: '#111111', dash: undefined, double: false, width: 2.2 })
     expect(metro).toMatchObject({ color: '#222222', double: true, width: 3.6 })
     expect(bus).toMatchObject({ color: '#333333', dash: '6 4' })
+  })
+
+  it('a legenda traz cada transporte com o mesmo padrão de linha do mapa, numa escala própria', () => {
+    expect(transportLegend(map.transports, 2)).toEqual([
+      {
+        id: 'taxi',
+        label: 'Táxi',
+        ticket: 'taxi',
+        specialOnly: false,
+        color: '#111111',
+        width: 2.2,
+        dash: undefined,
+        double: false,
+      },
+      {
+        id: 'metro',
+        label: 'Metrô',
+        ticket: 'metro',
+        specialOnly: false,
+        color: '#222222',
+        width: 3.6,
+        dash: undefined,
+        double: true,
+      },
+      {
+        id: 'bus',
+        label: 'Ônibus',
+        ticket: 'bus',
+        specialOnly: false,
+        color: '#333333',
+        width: 2.2,
+        dash: '6 4',
+        double: false,
+      },
+    ])
   })
 
   it('ignora conexões para estações que não existem', () => {

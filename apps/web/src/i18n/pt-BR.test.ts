@@ -8,12 +8,59 @@ import {
   pieceLabel,
   possibleCount,
   replayMoveText,
+  eventAnnouncement,
   formatClock,
+  legendTicket,
+  moveOptionText,
   TICKET_LABELS,
   turnSecondsLabel,
 } from './pt-BR'
 
 describe('Textos da interface (pt-BR)', () => {
+  const station = (id: number) => (id === 1 ? '1, Farol' : String(id))
+
+  it('cada evento da partida vira uma frase para o leitor de tela', () => {
+    expect(eventAnnouncement({ type: 'FugitiveMoved', round: 2, ticket: 'black' }, station)).toBe(
+      'O fugitivo andou com o bilhete preto.',
+    )
+    expect(eventAnnouncement({ type: 'FugitiveRevealed', round: 3, station: 1 }, station)).toBe(
+      'O fugitivo foi visto na estação 1, Farol.',
+    )
+    expect(
+      eventAnnouncement(
+        { type: 'DetectiveMoved', detectiveId: 'detective-2', ticket: 'bus', from: 4, to: 9 },
+        station,
+      ),
+    ).toBe('Detetive 2 foi de ônibus para a estação 9.')
+    expect(
+      eventAnnouncement({ type: 'DetectiveSkipped', detectiveId: 'police-1', round: 4 }, station),
+    ).toBe('Policial 1 não tinha lance e passou a vez.')
+    expect(eventAnnouncement({ type: 'DoubleMoveUsed', round: 4 }, station)).toBe(
+      'O fugitivo usou um movimento duplo.',
+    )
+    expect(eventAnnouncement({ type: 'RoundAdvanced', round: 5 }, station)).toBe(
+      'Começou a rodada 5.',
+    )
+    expect(
+      eventAnnouncement(
+        { type: 'GameEnded', winner: 'fugitive', reason: 'fugitive-escaped' },
+        station,
+      ),
+    ).toBe('O fugitivo venceu! O fugitivo escapou até a última rodada.')
+  })
+
+  it('cada lance possível diz a estação e os bilhetes que levam até ela', () => {
+    expect(moveOptionText(2, undefined, ['taxi', 'black'])).toBe('Estação 2: Táxi ou Preto')
+    expect(moveOptionText(1, 'Farol', ['taxi', 'bus', 'black'])).toBe(
+      'Estação 1, Farol: Táxi, Ônibus ou Preto',
+    )
+  })
+
+  it('a legenda diz que bilhete cada transporte pede', () => {
+    expect(legendTicket({ ticket: 'bus', specialOnly: false })).toBe('bilhete de ônibus')
+    expect(legendTicket({ ticket: 'black', specialOnly: true })).toBe('só com o bilhete preto')
+  })
+
   it('o relógio da vez mostra minutos e segundos, arredondando para cima', () => {
     expect(formatClock(60_000)).toBe('1:00')
     expect(formatClock(42_000)).toBe('0:42')
