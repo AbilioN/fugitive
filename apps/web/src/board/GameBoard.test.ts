@@ -2,7 +2,13 @@ import type { GameState } from '@foragido/contracts'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANA, BIA, openRoom } from '../testing/room'
-import { aDetectiveView, aPlayingRoom, detectiveState, fugitiveState } from '../testing/views'
+import {
+  aDetectiveView,
+  aFugitiveView,
+  aPlayingRoom,
+  detectiveState,
+  fugitiveState,
+} from '../testing/views'
 
 let mounted: VueWrapper | undefined
 beforeEach(() => {
@@ -100,6 +106,62 @@ describe('Tabuleiro: o mapa', () => {
     expect(
       wrapper.get('[data-testid="fugitive-path"]').attributes('points')?.split(' '),
     ).toHaveLength(3)
+  })
+})
+
+describe('Tabuleiro: assistente de dedução', () => {
+  const possible = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-possible="true"]').map((halo) => Number(halo.attributes('data-station')))
+
+  it('os detetives veem, no mapa, as estações onde o fugitivo pode estar', async () => {
+    const view = aDetectiveView({ possible: [3, 7, 8] })
+    const { wrapper } = await play(ANA, detectiveState(view))
+
+    expect(possible(wrapper)).toEqual([3, 7, 8])
+    expect(wrapper.get('[data-testid="possible-count"]').text()).toContain(
+      'Pode estar em 3 estações',
+    )
+  })
+
+  it('o fugitivo vê o que os detetives conseguem deduzir dele', async () => {
+    const view = aFugitiveView({ possible: [1, 3] })
+    const { wrapper } = await play(BIA, fugitiveState(view))
+
+    expect(possible(wrapper)).toEqual([1, 3])
+    expect(wrapper.get('[data-testid="possible-count"]').text()).toContain(
+      'Para os detetives, você pode estar em 2 estações',
+    )
+  })
+
+  it('o botão oculta e mostra as posições possíveis', async () => {
+    const { wrapper } = await play(ANA, detectiveState(aDetectiveView({ possible: [3, 7] })))
+
+    await wrapper.get('button[aria-label="Ocultar as posições possíveis"]').trigger('click')
+    expect(possible(wrapper)).toEqual([])
+    expect(wrapper.get('[data-testid="possible-count"]').text()).toContain('2 estações')
+
+    await wrapper.get('button[aria-label="Mostrar as posições possíveis"]').trigger('click')
+    expect(possible(wrapper)).toEqual([3, 7])
+  })
+
+  it('sem o assistente, não há halo nem contagem', async () => {
+    const { wrapper } = await play(ANA, detectiveState(aDetectiveView({ possible: null })))
+
+    expect(possible(wrapper)).toEqual([])
+    expect(wrapper.find('[data-testid="possible-count"]').exists()).toBe(false)
+  })
+
+  it('no fim da partida, o halo dá lugar ao trajeto real', async () => {
+    const view = aDetectiveView({
+      status: 'ended',
+      turn: null,
+      possible: [2],
+      result: { winner: 'detectives', reason: 'captured' },
+    })
+    const { wrapper } = await play(ANA, detectiveState(view))
+
+    expect(possible(wrapper)).toEqual([])
+    expect(wrapper.find('[data-testid="possible-count"]').exists()).toBe(false)
   })
 })
 

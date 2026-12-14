@@ -184,6 +184,28 @@ describe('Lobby', () => {
     ])
   })
 
+  it('o anfitrião liga e desliga o assistente de dedução', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+    await flushPromises()
+
+    const deduction = wrapper.get('[data-testid="settings"] input[name="deduction"]')
+    expect((deduction.element as HTMLInputElement).checked).toBe(true)
+    await deduction.setValue(false)
+
+    expect(realtime.last.requests).toEqual([
+      {
+        event: 'room:update-settings',
+        payload: {
+          mapId: 'tiny-city',
+          detectives: 2,
+          police: 0,
+          deduction: false,
+          turnSeconds: 60,
+        },
+      },
+    ])
+  })
+
   it('só o anfitrião inicia; uma recusa aparece para ele', async () => {
     const { wrapper, realtime } = await open({ room: aRoom() })
     realtime.refuseNext({ code: 'not-ready', detail: 'no-fugitive' })
@@ -253,5 +275,6 @@ describe('Lobby', () => {
     expect(wrapper.find('[data-testid="settings"] input').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Adicionar bot"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Aguardando Ana iniciar')
+    expect(wrapper.get('[data-testid="settings"]').text()).toContain('Assistente de deduçãoLigado')
   })
 })

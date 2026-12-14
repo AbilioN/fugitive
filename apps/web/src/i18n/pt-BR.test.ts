@@ -6,10 +6,18 @@ import {
   endMessage,
   errorMessage,
   pieceLabel,
+  possibleCount,
   TICKET_LABELS,
 } from './pt-BR'
 
 describe('Textos da interface (pt-BR)', () => {
+  it('a contagem do assistente de dedução fala com cada papel, no singular e no plural', () => {
+    expect(possibleCount(1, 'detective')).toBe('Pode estar em 1 estação')
+    expect(possibleCount(7, 'detective')).toBe('Pode estar em 7 estações')
+    expect(possibleCount(1, 'fugitive')).toBe('Para os detetives, você pode estar em 1 estação')
+    expect(possibleCount(4, 'fugitive')).toBe('Para os detetives, você pode estar em 4 estações')
+  })
+
   it('todo código de erro do contrato tem uma mensagem para o jogador', () => {
     for (const code of ERROR_CODES) {
       expect(errorMessage({ code }), code).not.toBe('')
