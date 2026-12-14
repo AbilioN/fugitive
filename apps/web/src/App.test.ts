@@ -1,29 +1,31 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMemoryHistory } from 'vue-router'
 import App from './App.vue'
-import { createAppRouter } from './router'
-
-async function mountAt(path: string) {
-  const router = createAppRouter(createMemoryHistory())
-  await router.push(path)
-  await router.isReady()
-  return mount(App, { global: { plugins: [router, createPinia()] } })
-}
+import { mountWithServices } from './testing/mount'
 
 describe('App', () => {
   it('mostra a tela inicial com o nome do jogo na rota /', async () => {
-    const wrapper = await mountAt('/')
+    const { wrapper } = await mountWithServices(App)
+    await flushPromises()
 
     expect(wrapper.get('h1').text()).toBe('Foragido')
+    wrapper.unmount()
+  })
+
+  it('a rota /sala/:código abre a sala', async () => {
+    const { wrapper } = await mountWithServices(App, { path: '/sala/ABC234' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="room"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('em desenvolvimento, a rota /editor abre o editor de mapas', async () => {
-    const wrapper = await mountAt('/editor')
+    const { wrapper } = await mountWithServices(App, { path: '/editor' })
     await flushPromises()
 
     expect(wrapper.find('[data-testid="map-editor"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 })
 
@@ -39,6 +41,6 @@ describe('Build de produção', () => {
 
     const { routes } = await import('./router')
 
-    expect(routes.map((route) => route.path)).toEqual(['/'])
+    expect(routes.map((route) => route.path)).toEqual(['/', '/sala/:code'])
   })
 })

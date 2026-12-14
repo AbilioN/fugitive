@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory, type RouterHistory, type RouteRecordRaw } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import HomeView from '../home/HomeView.vue'
 
 /** Rotas só de desenvolvimento: no build de produção a condição vira `false` e o editor some. */
 const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
