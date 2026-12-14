@@ -57,6 +57,9 @@ export interface Room {
 
 export type RoomError =
   | { readonly type: 'InvalidNickname' }
+  | { readonly type: 'NicknameTaken' }
+  | { readonly type: 'RoomFull' }
+  | { readonly type: 'RoomNotInLobby' }
   | { readonly type: 'InvalidSettings'; readonly problem: 'map' | 'detectives' | 'police' }
 
 export interface NewRoom {
@@ -93,6 +96,34 @@ export function createRoom({ code, host, settings }: NewRoom): Result<Room, Room
     gameId: null,
     assignment: null,
   })
+}
+
+export interface JoiningPlayer {
+  readonly id: string
+  readonly nickname: string
+}
+
+/** Cabem o fugitivo e um jogador por peça de detetive. Depois do início, só reconexão. */
+export function joinRoom(room: Room, player: JoiningPlayer): Result<Room, RoomError> {
+  if (room.status !== 'lobby') return err({ type: 'RoomNotInLobby' })
+  const nickname = validNickname(player.nickname)
+  if (!nickname.ok) return nickname
+  const taken = nickname.value.toLocaleLowerCase('pt-BR')
+  if (room.players.some((other) => other.nickname.toLocaleLowerCase('pt-BR') === taken)) {
+    return err({ type: 'NicknameTaken' })
+  }
+  if (room.players.length >= maxPlayers(room.settings)) return err({ type: 'RoomFull' })
+  return ok({
+    ...room,
+    players: [
+      ...room.players,
+      { id: player.id, nickname: nickname.value, role: null, connected: false },
+    ],
+  })
+}
+
+function maxPlayers(settings: RoomSettings): number {
+  return 1 + settings.detectives
 }
 
 function validNickname(raw: string): Result<string, RoomError> {
