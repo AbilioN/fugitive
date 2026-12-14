@@ -8,10 +8,27 @@ import {
   pieceLabel,
   possibleCount,
   replayMoveText,
+  formatClock,
   TICKET_LABELS,
+  turnSecondsLabel,
 } from './pt-BR'
 
 describe('Textos da interface (pt-BR)', () => {
+  it('o relógio da vez mostra minutos e segundos, arredondando para cima', () => {
+    expect(formatClock(60_000)).toBe('1:00')
+    expect(formatClock(42_000)).toBe('0:42')
+    expect(formatClock(41_001)).toBe('0:42')
+    expect(formatClock(5_000)).toBe('0:05')
+    expect(formatClock(0)).toBe('0:00')
+    expect(formatClock(120_000)).toBe('2:00')
+  })
+
+  it('o tempo por vez tem um rótulo para cada escolha', () => {
+    expect(turnSecondsLabel(0)).toBe('Sem limite')
+    expect(turnSecondsLabel(30)).toBe('30 s')
+    expect(turnSecondsLabel(120)).toBe('120 s')
+  })
+
   it('cada lance do replay diz quem andou, com que bilhete, de onde e para onde', () => {
     expect(replayMoveText({ round: 2, piece: 'fugitive', from: 1, to: 2, ticket: 'black' })).toBe(
       'Fugitivo: Preto, de 1 para 2',

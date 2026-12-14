@@ -336,3 +336,63 @@ describe('Tela da partida: replay', () => {
     expect(stationOf(wrapper, 'piece-detective-1')).toBe('2')
   })
 })
+
+describe('Tela da partida: tempo da vez', () => {
+  const clock = (wrapper: VueWrapper) => wrapper.get('[data-testid="countdown"]').text()
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('a faixa mostra quanto falta da vez, contando para baixo', async () => {
+    const view = aDetectiveView({ timer: { seconds: 60, leftMs: 42_000 } })
+    const { wrapper } = await play(ANA, detectiveState(view))
+
+    expect(clock(wrapper)).toBe('0:42')
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(clock(wrapper)).toBe('0:37')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(clock(wrapper)).toBe('0:00')
+  })
+
+  it('cada estado novo da partida recomeça a contagem com o tempo do servidor', async () => {
+    const view = aDetectiveView({ timer: { seconds: 60, leftMs: 20_000 } })
+    const { wrapper, realtime } = await play(ANA, detectiveState(view))
+    await vi.advanceTimersByTimeAsync(10_000)
+
+    realtime.last.handlers.game(
+      detectiveState(aDetectiveView({ timer: { seconds: 60, leftMs: 60_000 } }), 2),
+    )
+    await flushPromises()
+
+    expect(clock(wrapper)).toBe('1:00')
+  })
+
+  it('nos últimos 10 segundos da sua vez, a faixa avisa, também ao leitor de tela', async () => {
+    const view = aFugitiveView({ timer: { seconds: 30, leftMs: 12_000 } })
+    const { wrapper } = await play(BIA, fugitiveState(view))
+    const alert = () => wrapper.get('[data-testid="countdown-alert"]').text()
+
+    expect(alert()).toBe('')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(alert()).toBe('Faltam 10 segundos para a sua vez acabar.')
+    expect(wrapper.get('[data-testid="countdown"]').classes()).toContain('urgent')
+  })
+
+  it('na vez de outra pessoa, a contagem não avisa ao leitor de tela', async () => {
+    const view = aDetectiveView({ timer: { seconds: 30, leftMs: 5_000 } })
+    const { wrapper } = await play(ANA, detectiveState(view))
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(wrapper.get('[data-testid="countdown-alert"]').text()).toBe('')
+  })
+
+  it('sem limite de tempo, não há contagem', async () => {
+    const { wrapper } = await play(ANA, detectiveState(aDetectiveView({ timer: null })))
+
+    expect(wrapper.find('[data-testid="countdown"]').exists()).toBe(false)
+  })
+})

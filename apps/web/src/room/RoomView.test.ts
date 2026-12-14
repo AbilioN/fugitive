@@ -206,6 +206,28 @@ describe('Lobby', () => {
     ])
   })
 
+  it('o anfitrião escolhe o tempo por vez, de sem limite a 120 segundos', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+    await flushPromises()
+
+    const select = wrapper.get('[data-testid="settings"] select[name="turn-seconds"]')
+    expect(select.findAll('option').map((option) => option.text())).toEqual([
+      'Sem limite',
+      '30 s',
+      '60 s',
+      '120 s',
+    ])
+    expect((select.element as HTMLSelectElement).value).toBe('60')
+    await select.setValue('30')
+
+    expect(realtime.last.requests).toEqual([
+      {
+        event: 'room:update-settings',
+        payload: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 30 },
+      },
+    ])
+  })
+
   it('só o anfitrião inicia; uma recusa aparece para ele', async () => {
     const { wrapper, realtime } = await open({ room: aRoom() })
     realtime.refuseNext({ code: 'not-ready', detail: 'no-fugitive' })
@@ -276,5 +298,6 @@ describe('Lobby', () => {
     expect(wrapper.find('[aria-label="Adicionar bot"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Aguardando Ana iniciar')
     expect(wrapper.get('[data-testid="settings"]').text()).toContain('Assistente de deduçãoLigado')
+    expect(wrapper.get('[data-testid="settings"]').text()).toContain('Tempo por vez60 s')
   })
 })
