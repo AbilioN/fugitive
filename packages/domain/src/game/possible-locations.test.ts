@@ -3,7 +3,7 @@ import { BASE_RULES } from '../rules/game-rules'
 import { stationId } from '../shared/station-id'
 import { aGraph } from '../testing/graph-builder'
 import type { TicketType } from '../tickets/ticket'
-import { possibleLocations } from './possible-locations'
+import { nextPossibleLocations, possibleLocations } from './possible-locations'
 import type { PublicGameEvent } from './public-events'
 
 //  1 —táxi— 2 —táxi— 3 ~barca~ 6
@@ -127,5 +127,14 @@ describe('Posições possíveis do fugitivo: aparições, movimento duplo e capt
         reason: 'captured',
       }),
     ).toEqual([2])
+  })
+})
+
+describe('Posições possíveis do fugitivo: um lance a partir de um conjunto conhecido', () => {
+  it('expande pelas conexões do bilhete e tira as estações ocupadas por detetives', () => {
+    const known = [stationId(1), stationId(3)]
+
+    expect(nextPossibleLocations(graph, known, 'taxi', new Set())).toEqual([2])
+    expect(nextPossibleLocations(graph, known, 'black', new Set([stationId(6)]))).toEqual([2, 4])
   })
 })
