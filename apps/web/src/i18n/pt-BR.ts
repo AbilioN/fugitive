@@ -1,0 +1,104 @@
+import type { ErrorCode } from '@foragido/contracts'
+import type { EndReason, TicketType, Winner } from '@foragido/domain'
+import type { ClientError } from '../api/http'
+
+// Textos da interface em pt-BR. Ficam juntos aqui para a i18n da Fase 6 (en).
+
+export const TICKET_LABELS: Readonly<Record<TicketType, string>> = {
+  taxi: 'Táxi',
+  bus: 'Ônibus',
+  metro: 'Metrô',
+  black: 'Preto',
+}
+
+const PIECE_KINDS: Readonly<Record<string, string>> = { detective: 'Detetive', police: 'Policial' }
+
+/** `detective-1` → "Detetive 1", `police-2` → "Policial 2". */
+export function pieceLabel(pieceId: string): string {
+  const match = /^(detective|police)-(\d+)$/.exec(pieceId)
+  const kind = match?.[1]
+  return kind ? `${PIECE_KINDS[kind] ?? kind} ${match[2] ?? ''}` : pieceId
+}
+
+const ERRORS: Readonly<Record<ErrorCode | 'network' | 'bad-response', string>> = {
+  'bad-request': 'O pedido não foi entendido pelo servidor.',
+  unauthorized: 'Sua sessão nesta sala não vale mais.',
+  internal: 'O servidor teve um problema. Tente de novo.',
+  'room-not-found': 'Sala não encontrada. Confira o código.',
+  'invalid-session': 'Sua sessão nesta sala não vale mais. A sala pode ter expirado.',
+  'map-not-found': 'Esse mapa não está disponível.',
+  'not-your-piece': 'Essa peça não é sua.',
+  'no-game': 'A partida ainda não começou.',
+  conflict: 'Outro lance chegou antes. Confira o tabuleiro.',
+  'not-enough-start-stations': 'O mapa não tem estações de início para todas as peças.',
+  'invalid-nickname': 'O apelido precisa ter de 1 a 20 caracteres.',
+  'nickname-taken': 'Já há alguém com esse apelido na sala.',
+  'room-full': 'A sala está cheia.',
+  'room-not-in-lobby': 'A partida desta sala já começou.',
+  'player-not-in-room': 'Você não está nesta sala.',
+  'not-host': 'Só o anfitrião pode fazer isso.',
+  'not-ready': 'A sala ainda não está pronta para começar.',
+  'role-unavailable': 'Esse papel não está disponível.',
+  'invalid-settings': 'Configuração inválida.',
+  'invalid-rules': 'As regras da partida são inválidas.',
+  'invalid-setup': 'A preparação da partida é inválida.',
+  'illegal-move': 'Lance inválido.',
+  'game-already-started': 'A partida já começou.',
+  'game-not-started': 'A partida ainda não começou.',
+  'game-over': 'A partida já terminou.',
+  'not-your-turn': 'Não é a sua vez.',
+  'double-move-unavailable': 'O movimento duplo não está disponível.',
+  network: 'Sem conexão com o servidor. Tentando de novo…',
+  'bad-response': 'O servidor respondeu algo inesperado. Recarregue a página.',
+}
+
+const DETAILS: Readonly<Partial<Record<ErrorCode, Readonly<Record<string, string>>>>> = {
+  'illegal-move': {
+    'no-connection': 'Não há ligação até essa estação.',
+    'wrong-ticket': 'Esse bilhete não serve para essa ligação.',
+    'station-occupied': 'Essa estação está ocupada.',
+    'no-ticket': 'Você não tem esse bilhete.',
+  },
+  'not-ready': {
+    'no-fugitive': 'Falta alguém escolher ser o fugitivo.',
+    'player-without-role': 'Todos os jogadores precisam escolher um papel.',
+    'no-detective': 'Falta alguém escolher ser detetive.',
+  },
+  'role-unavailable': {
+    fugitive: 'Já há um fugitivo na sala.',
+    detective: 'Todas as vagas de detetive já foram ocupadas.',
+  },
+  'invalid-settings': {
+    map: 'Esse mapa não está disponível.',
+    detectives: 'O número de detetives deve ir de 2 a 5 e caber os jogadores da sala.',
+    police: 'O número de policiais deve ir de 0 a 3.',
+  },
+  'double-move-unavailable': {
+    'no-cards': 'Você não tem mais movimentos duplos.',
+    'round-limit': 'Não há rodadas suficientes para um movimento duplo.',
+  },
+}
+
+export function errorMessage(error: ClientError): string {
+  if (error.code !== 'network' && error.code !== 'bad-response' && 'detail' in error) {
+    const detail = error.detail === undefined ? undefined : DETAILS[error.code]?.[error.detail]
+    if (detail) return detail
+  }
+  return ERRORS[error.code]
+}
+
+const WINNERS: Readonly<Record<Winner, string>> = {
+  fugitive: 'O fugitivo venceu',
+  detectives: 'Os detetives venceram',
+}
+
+const END_REASONS: Readonly<Record<EndReason, string>> = {
+  captured: 'O fugitivo foi capturado.',
+  'fugitive-trapped': 'O fugitivo ficou sem saída.',
+  'fugitive-escaped': 'O fugitivo escapou até a última rodada.',
+  'detectives-stuck': 'Os detetives ficaram sem lances.',
+}
+
+export function endMessage(result: { winner: Winner; reason: EndReason }) {
+  return { title: WINNERS[result.winner], reason: END_REASONS[result.reason] }
+}
