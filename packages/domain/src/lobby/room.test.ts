@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { BASE_RULES } from '../rules/game-rules'
 import { seededRandom } from '../testing/random'
 import {
+  chooseRole,
   createRoom,
   generateRoomCode,
   isRoomCode,
   joinRoom,
   ROOM_LIMITS,
   type NewRoom,
+  type PlayerRole,
   type Room,
 } from './room'
 
@@ -23,6 +25,26 @@ function created(changes: Partial<NewRoom> = {}): Room {
   if (!result.ok) throw new Error(JSON.stringify(result.error))
   return result.value
 }
+
+/** Junta jogadores à sala, com ids p2, p3… na ordem dos apelidos. */
+function withPlayers(room: Room, ...nicknames: string[]): Room {
+  return nicknames.reduce((current, nickname) => {
+    const joined = joinRoom(current, {
+      id: `p${String(current.players.length + 1)}`,
+      nickname,
+    })
+    if (!joined.ok) throw new Error(JSON.stringify(joined.error))
+    return joined.value
+  }, room)
+}
+
+function choose(room: Room, playerId: string, role: PlayerRole | null): Room {
+  const result = chooseRole(room, playerId, role)
+  if (!result.ok) throw new Error(JSON.stringify(result.error))
+  return result.value
+}
+
+const roles = (room: Room) => room.players.map((player) => player.role)
 
 describe('Código da sala', () => {
   it('tem 6 caracteres, sem letras e números que se confundem (I, O, 0 e 1)', () => {
@@ -152,6 +174,73 @@ describe('Entrar na sala', () => {
 
   it('depois do início, ninguém novo entra (só quem já estava pode reconectar)', () => {
     expect(joinRoom({ ...created(), status: 'playing' }, { id: 'p2', nickname: 'Bia' })).toEqual({
+      ok: false,
+      error: { type: 'RoomNotInLobby' },
+    })
+  })
+})
+
+describe('Escolher papel', () => {
+  it('cada jogador escolhe ser o fugitivo ou detetive', () => {
+    let room = withPlayers(created(), 'Bia', 'Caio')
+    room = choose(room, 'p1', 'detective')
+    room = choose(room, 'p2', 'fugitive')
+    room = choose(room, 'p3', 'detective')
+
+    expect(roles(room)).toEqual(['detective', 'fugitive', 'detective'])
+  })
+
+  it('só existe um fugitivo', () => {
+    const room = choose(withPlayers(created(), 'Bia'), 'p1', 'fugitive')
+
+    expect(chooseRole(room, 'p2', 'fugitive')).toEqual({
+      ok: false,
+      error: { type: 'RoleUnavailable', role: 'fugitive' },
+    })
+  })
+
+  it('quem era o fugitivo pode virar detetive, e o papel fica livre para outro', () => {
+    let room = choose(withPlayers(created(), 'Bia'), 'p1', 'fugitive')
+    room = choose(room, 'p1', 'detective')
+    room = choose(room, 'p2', 'fugitive')
+
+    expect(roles(room)).toEqual(['detective', 'fugitive'])
+  })
+
+  it('escolher de novo o mesmo papel não muda nada', () => {
+    const room = choose(created(), 'p1', 'fugitive')
+
+    expect(chooseRole(room, 'p1', 'fugitive')).toEqual({ ok: true, value: room })
+  })
+
+  it('não há mais jogadores-detetive do que peças de detetive', () => {
+    let room = withPlayers(
+      created({ settings: { mapId: 'tiny-city', detectives: 2, police: 0 } }),
+      'Bia',
+      'Caio',
+    )
+    room = choose(room, 'p1', 'detective')
+    room = choose(room, 'p2', 'detective')
+
+    expect(chooseRole(room, 'p3', 'detective')).toEqual({
+      ok: false,
+      error: { type: 'RoleUnavailable', role: 'detective' },
+    })
+  })
+
+  it('o jogador pode voltar a ficar sem papel', () => {
+    expect(roles(choose(choose(created(), 'p1', 'fugitive'), 'p1', null))).toEqual([null])
+  })
+
+  it('só vale para quem está na sala', () => {
+    expect(chooseRole(created(), 'p9', 'fugitive')).toEqual({
+      ok: false,
+      error: { type: 'PlayerNotInRoom' },
+    })
+  })
+
+  it('os papéis não mudam depois do início', () => {
+    expect(chooseRole({ ...created(), status: 'playing' }, 'p1', 'fugitive')).toEqual({
       ok: false,
       error: { type: 'RoomNotInLobby' },
     })
