@@ -1,10 +1,5 @@
 import { drawValues, scriptedRandom } from '@foragido/application/testing'
-import {
-  DetectiveGameStateSchema,
-  FugitiveGameStateSchema,
-  type DetectiveGameState,
-  type FugitiveGameState,
-} from '@foragido/contracts'
+import { DetectiveGameStateSchema, FugitiveGameStateSchema } from '@foragido/contracts'
 import { tinyCity } from '@foragido/domain/testing'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { eventually, startServer, type TestClient, type TestServer } from '../testing/realtime'
@@ -43,9 +38,9 @@ async function started() {
 }
 
 const detectiveState = (client: TestClient) =>
-  DetectiveGameStateSchema.parse(client.latest('game:state')) as DetectiveGameState
+  DetectiveGameStateSchema.parse(client.latest('game:state'))
 const fugitiveState = (client: TestClient) =>
-  FugitiveGameStateSchema.parse(client.latest('game:state')) as FugitiveGameState
+  FugitiveGameStateSchema.parse(client.latest('game:state'))
 
 describe('Pedidos de lobby', () => {
   it('escolher papel responde no ack, e a sala inteira vê', async () => {
