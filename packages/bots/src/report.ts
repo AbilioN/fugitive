@@ -48,7 +48,7 @@ export function summaryRow(summary: Summary): string {
     String(reasons['fugitive-trapped']),
     String(reasons['fugitive-escaped']),
     String(reasons['detectives-stuck']),
-    summary.averageRounds.toFixed(1),
+    summary.averageRounds.toFixed(1).replace('.', ','),
   ]
   return `| ${cells.join(' | ')} |`
 }
