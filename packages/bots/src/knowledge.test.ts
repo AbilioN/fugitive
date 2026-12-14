@@ -16,8 +16,14 @@ import { detectiveKnowledge } from './knowledge'
 const graph = tinyCity()
 const game = gameDecider(graph)
 
-/** Começa com o fugitivo em `start` e os detetives em 9 e 16, e faz o fugitivo andar de táxi. */
-function afterFugitiveTaxi(start: number): { state: ActiveGame; events: GameEvent[] } {
+/**
+ * Começa com o fugitivo em `start` e os detetives em 9 e 16, e faz o fugitivo andar de táxi
+ * (para uma estação diferente de `avoid`, se houver).
+ */
+function afterFugitiveTaxi(
+  start: number,
+  avoid?: number,
+): { state: ActiveGame; events: GameEvent[] } {
   const begin: GameCommand = {
     type: 'StartGame',
     rules: BASE_RULES,
@@ -29,7 +35,7 @@ function afterFugitiveTaxi(start: number): { state: ActiveGame; events: GameEven
   }
   const started = play(game, game.initialState, begin)
   const taxi = legalMoves(graph, asActive(started.state), { role: 'fugitive' }).find(
-    (move) => move.ticket === 'taxi',
+    (move) => move.ticket === 'taxi' && move.to !== avoid,
   )
   if (!taxi) throw new Error(`sem táxi a partir de ${String(start)}`)
   const moved = play(game, started.state, { type: 'MoveFugitive', move: taxi })
@@ -58,7 +64,7 @@ describe('O que os bots detetives sabem da partida', () => {
 
   it('o bot detetive não trapaceia: partidas que só diferem no trajeto secreto dão o mesmo conhecimento', () => {
     const first = afterFugitiveTaxi(1)
-    const second = afterFugitiveTaxi(3)
+    const second = afterFugitiveTaxi(3, first.state.fugitive.station)
     expect(first.state.fugitive.station).not.toBe(second.state.fugitive.station)
 
     expect(detectiveKnowledge(graph, first.state, first.events)).toEqual(
