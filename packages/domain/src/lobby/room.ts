@@ -60,6 +60,8 @@ export type RoomError =
   | { readonly type: 'NicknameTaken' }
   | { readonly type: 'RoomFull' }
   | { readonly type: 'RoomNotInLobby' }
+  | { readonly type: 'PlayerNotInRoom' }
+  | { readonly type: 'RoleUnavailable'; readonly role: PlayerRole }
   | { readonly type: 'InvalidSettings'; readonly problem: 'map' | 'detectives' | 'police' }
 
 export interface NewRoom {
@@ -120,6 +122,34 @@ export function joinRoom(room: Room, player: JoiningPlayer): Result<Room, RoomEr
       { id: player.id, nickname: nickname.value, role: null, connected: false },
     ],
   })
+}
+
+/** Um fugitivo só, e no máximo um jogador-detetive por peça de detetive. `null` tira o papel. */
+export function chooseRole(
+  room: Room,
+  playerId: string,
+  role: PlayerRole | null,
+): Result<Room, RoomError> {
+  if (room.status !== 'lobby') return err({ type: 'RoomNotInLobby' })
+  if (!room.players.some((player) => player.id === playerId)) {
+    return err({ type: 'PlayerNotInRoom' })
+  }
+  const others = room.players.filter((player) => player.id !== playerId)
+  const taken = others.filter((player) => player.role === role).length
+  if (role === 'fugitive' && taken > 0) return err({ type: 'RoleUnavailable', role })
+  if (role === 'detective' && taken >= room.settings.detectives) {
+    return err({ type: 'RoleUnavailable', role })
+  }
+  return ok(updatePlayer(room, playerId, { role }))
+}
+
+function updatePlayer(room: Room, playerId: string, changes: Partial<RoomPlayer>): Room {
+  return {
+    ...room,
+    players: room.players.map((player) =>
+      player.id === playerId ? { ...player, ...changes } : player,
+    ),
+  }
 }
 
 function maxPlayers(settings: RoomSettings): number {
