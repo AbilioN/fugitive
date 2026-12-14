@@ -13,6 +13,7 @@ como "substituído por ADR-NNNN".
 | [0005](0005-tempo-real-com-socket-io.md)   | Tempo real com Socket.IO e protocolo validado por Zod | aceito |
 | [0006](0006-salas-sessoes-e-projecoes.md)  | Salas, sessões e projeções por papel                  | aceito |
 | [0007](0007-cliente-web.md)                | Cliente web                                           | aceito |
+| [0008](0008-bots-e-simulador.md)           | Bots e simulador                                      | aceito |
 
 ## Modelo
 
