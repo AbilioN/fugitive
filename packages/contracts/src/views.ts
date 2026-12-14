@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  BotDifficultySchema,
   CountSchema,
   PieceKindSchema,
   PlayerRoleSchema,
@@ -186,6 +187,8 @@ export const RoomViewSchema = z.strictObject({
       nickname: z.string(),
       role: PlayerRoleSchema.nullable(),
       connected: z.boolean(),
+      /** A dificuldade, se for um bot do servidor; `null` para quem joga de verdade. */
+      bot: BotDifficultySchema.nullable(),
     }),
   ),
   status: z.enum(['lobby', 'playing', 'finished']),

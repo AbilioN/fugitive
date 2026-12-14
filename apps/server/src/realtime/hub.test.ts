@@ -34,8 +34,8 @@ const roomView = {
   hostId: 'p1',
   settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
   players: [
-    { id: 'p1', nickname: 'Ana', role: 'detective' as const, connected: true },
-    { id: 'p2', nickname: 'Bia', role: 'fugitive' as const, connected: true },
+    { id: 'p1', nickname: 'Ana', role: 'detective' as const, connected: true, bot: null },
+    { id: 'p2', nickname: 'Bia', role: 'fugitive' as const, connected: true, bot: null },
   ],
   status: 'playing' as const,
   assignment,

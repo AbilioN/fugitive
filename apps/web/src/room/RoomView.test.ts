@@ -122,8 +122,8 @@ describe('Lobby', () => {
   it('lista os jogadores com papel, presença e quem é o anfitrião', async () => {
     const room = aRoom({
       players: [
-        { id: 'p1', nickname: 'Ana', role: 'detective', connected: true },
-        { id: 'p2', nickname: 'Bia', role: null, connected: false },
+        { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+        { id: 'p2', nickname: 'Bia', role: null, connected: false, bot: null },
       ],
     })
     const { wrapper } = await open({ room })

@@ -46,6 +46,7 @@ const ERRORS: Readonly<Record<ErrorCode | 'network' | 'bad-response', string>> =
   'not-ready': 'A sala ainda não está pronta para começar.',
   'role-unavailable': 'Esse papel não está disponível.',
   'invalid-settings': 'Configuração inválida.',
+  'not-a-bot': 'Só dá para tirar bots da sala.',
   'invalid-rules': 'As regras da partida são inválidas.',
   'invalid-setup': 'A preparação da partida é inválida.',
   'illegal-move': 'Lance inválido.',

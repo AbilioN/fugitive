@@ -34,9 +34,9 @@ async function play(seat: typeof ANA, game: GameState, room: RoomViewDto = aPlay
 /** Três jogadores: Ana e Carla dividem os detetives, Bia é o fugitivo. */
 const threePlayers = aPlayingRoom({
   players: [
-    { id: 'p1', nickname: 'Ana', role: 'detective', connected: true },
-    { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: true },
-    { id: 'p3', nickname: 'Carla', role: 'detective', connected: false },
+    { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+    { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: true, bot: null },
+    { id: 'p3', nickname: 'Carla', role: 'detective', connected: false, bot: null },
   ],
   assignment: {
     fugitive: 'p2',

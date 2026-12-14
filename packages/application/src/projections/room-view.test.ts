@@ -28,8 +28,8 @@ describe('Visão da sala', () => {
       hostId: 'p1',
       settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
       players: [
-        { id: 'p1', nickname: 'Ana', role: 'detective', connected: false },
-        { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: false },
+        { id: 'p1', nickname: 'Ana', role: 'detective', connected: false, bot: null },
+        { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: false, bot: null },
       ],
       status: 'playing',
       assignment: {

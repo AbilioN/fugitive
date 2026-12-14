@@ -73,8 +73,8 @@ describe('Lobby', () => {
         hostId: host.playerId,
         settings,
         players: [
-          { id: host.playerId, nickname: 'Ana', role: null, connected: false },
-          { id: guest.playerId, nickname: 'Bia', role: null, connected: false },
+          { id: host.playerId, nickname: 'Ana', role: null, connected: false, bot: null },
+          { id: guest.playerId, nickname: 'Bia', role: null, connected: false, bot: null },
         ],
         status: 'lobby',
         assignment: null,

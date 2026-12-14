@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  BotDifficultySchema,
   ErrorPayloadSchema,
   PlayerRoleSchema,
   RoomSettingsSchema,
@@ -18,6 +19,8 @@ export const HandshakeAuthSchema = z.strictObject({ token: z.string().min(1) })
 export const CLIENT_EVENTS = {
   chooseRole: 'room:choose-role',
   updateSettings: 'room:update-settings',
+  addBot: 'room:add-bot',
+  removeBot: 'room:remove-bot',
   start: 'room:start',
   move: 'game:move',
 } as const
@@ -30,6 +33,14 @@ export const SERVER_EVENTS = {
 export const ChooseRolePayloadSchema = z.strictObject({ role: PlayerRoleSchema.nullable() })
 
 export const UpdateSettingsPayloadSchema = RoomSettingsSchema
+
+/** Só o anfitrião, no lobby: um bot do servidor entra com papel e dificuldade. */
+export const AddBotPayloadSchema = z.strictObject({
+  role: PlayerRoleSchema,
+  difficulty: BotDifficultySchema,
+})
+
+export const RemoveBotPayloadSchema = z.strictObject({ playerId: z.string().min(1) })
 
 export const StartPayloadSchema = z.strictObject({})
 
@@ -50,6 +61,8 @@ export const AckSchema = z.discriminatedUnion('ok', [
 export type HandshakeAuth = z.infer<typeof HandshakeAuthSchema>
 export type ChooseRolePayload = z.infer<typeof ChooseRolePayloadSchema>
 export type UpdateSettingsPayload = z.infer<typeof UpdateSettingsPayloadSchema>
+export type AddBotPayload = z.infer<typeof AddBotPayloadSchema>
+export type RemoveBotPayload = z.infer<typeof RemoveBotPayloadSchema>
 export type StartPayload = z.infer<typeof StartPayloadSchema>
 export type MovePayload = z.infer<typeof MovePayloadSchema>
 export type Ack = z.infer<typeof AckSchema>
@@ -60,6 +73,8 @@ type Request<Payload> = (payload: Payload, ack: (response: Ack) => void) => void
 export interface ClientToServerEvents {
   'room:choose-role': Request<ChooseRolePayload>
   'room:update-settings': Request<UpdateSettingsPayload>
+  'room:add-bot': Request<AddBotPayload>
+  'room:remove-bot': Request<RemoveBotPayload>
   'room:start': Request<StartPayload>
   'game:move': Request<MovePayload>
 }

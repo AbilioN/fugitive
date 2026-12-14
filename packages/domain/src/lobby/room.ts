@@ -23,7 +23,10 @@ export interface RoomPlayer {
   readonly nickname: string
   /** `null` enquanto o jogador não escolheu papel. */
   readonly role: PlayerRole | null
+  /** Bots nunca se conectam: não seguram a sala viva. */
   readonly connected: boolean
+  /** A dificuldade, se for um bot do servidor; `null` para quem joga de verdade. */
+  readonly bot: BotDifficulty | null
 }
 
 export interface RoomSettings {
@@ -67,6 +70,7 @@ export type RoomError =
   | { readonly type: 'RoomNotInLobby' }
   | { readonly type: 'PlayerNotInRoom' }
   | { readonly type: 'NotHost' }
+  | { readonly type: 'NotABot' }
   | {
       readonly type: 'NotReady'
       readonly problem: 'no-fugitive' | 'player-without-role' | 'no-detective'
@@ -103,7 +107,7 @@ export function createRoom({ code, host, settings }: NewRoom): Result<Room, Room
     code,
     hostId: host.id,
     settings,
-    players: [{ id: host.id, nickname: nickname.value, role: null, connected: false }],
+    players: [{ id: host.id, nickname: nickname.value, role: null, connected: false, bot: null }],
     status: 'lobby',
     gameId: null,
     assignment: null,
@@ -129,7 +133,7 @@ export function joinRoom(room: Room, player: JoiningPlayer): Result<Room, RoomEr
     ...room,
     players: [
       ...room.players,
-      { id: player.id, nickname: nickname.value, role: null, connected: false },
+      { id: player.id, nickname: nickname.value, role: null, connected: false, bot: null },
     ],
   })
 }
@@ -145,12 +149,55 @@ export function chooseRole(
     return err({ type: 'PlayerNotInRoom' })
   }
   const others = room.players.filter((player) => player.id !== playerId)
-  const taken = others.filter((player) => player.role === role).length
-  if (role === 'fugitive' && taken > 0) return err({ type: 'RoleUnavailable', role })
-  if (role === 'detective' && taken >= room.settings.detectives) {
+  if (role !== null && !roleAvailable(room.settings, others, role)) {
     return err({ type: 'RoleUnavailable', role })
   }
   return ok(updatePlayer(room, playerId, { role }))
+}
+
+export interface NewBot {
+  readonly id: string
+  readonly role: PlayerRole
+  readonly difficulty: BotDifficulty
+}
+
+/**
+ * O anfitrião põe um bot do servidor na sala, já com papel (ADR-0008). Ele ocupa a vaga como um
+ * jogador e se chama "Bot N", com o menor N que ninguém usa.
+ */
+export function addBot(room: Room, playerId: string, bot: NewBot): Result<Room, RoomError> {
+  if (room.status !== 'lobby') return err({ type: 'RoomNotInLobby' })
+  if (room.hostId !== playerId) return err({ type: 'NotHost' })
+  if (room.players.length >= maxPlayers(room.settings)) return err({ type: 'RoomFull' })
+  if (!roleAvailable(room.settings, room.players, bot.role)) {
+    return err({ type: 'RoleUnavailable', role: bot.role })
+  }
+  const taken = new Set(room.players.map((player) => player.nickname.toLocaleLowerCase('pt-BR')))
+  let number = 1
+  while (taken.has(`bot ${String(number)}`)) number += 1
+  return ok({
+    ...room,
+    players: [
+      ...room.players,
+      {
+        id: bot.id,
+        nickname: `Bot ${String(number)}`,
+        role: bot.role,
+        connected: false,
+        bot: bot.difficulty,
+      },
+    ],
+  })
+}
+
+/** O anfitrião tira um bot da sala, no lobby. Quem joga de verdade sai sozinho. */
+export function removeBot(room: Room, playerId: string, botId: string): Result<Room, RoomError> {
+  if (room.status !== 'lobby') return err({ type: 'RoomNotInLobby' })
+  if (room.hostId !== playerId) return err({ type: 'NotHost' })
+  const bot = room.players.find((player) => player.id === botId)
+  if (!bot) return err({ type: 'PlayerNotInRoom' })
+  if (bot.bot === null) return err({ type: 'NotABot' })
+  return ok({ ...room, players: room.players.filter((player) => player.id !== botId) })
 }
 
 /** O anfitrião configura a sala no lobby, desde que os jogadores presentes continuem cabendo. */
@@ -225,6 +272,17 @@ export function controls(room: Room, playerId: string, actor: Actor): boolean {
   )
 }
 
+/** A dificuldade do bot que controla a peça na partida da sala; `null` se for uma pessoa. */
+export function botControlling(room: Room, actor: Actor): BotDifficulty | null {
+  const { assignment } = room
+  if (!assignment) return null
+  const controller =
+    actor.role === 'fugitive'
+      ? assignment.fugitive
+      : assignment.pieces.find((piece) => piece.pieceId === actor.id)?.controller
+  return room.players.find((player) => player.id === controller)?.bot ?? null
+}
+
 /** A partida da sala acabou. As peças continuam registradas, para o fim de jogo e o replay. */
 export function finishRoom(room: Room): Room {
   return { ...room, status: 'finished' }
@@ -237,6 +295,16 @@ function updatePlayer(room: Room, playerId: string, changes: Partial<RoomPlayer>
       player.id === playerId ? { ...player, ...changes } : player,
     ),
   }
+}
+
+/** Um fugitivo só, e no máximo um jogador-detetive por peça de detetive. */
+function roleAvailable(
+  settings: RoomSettings,
+  others: readonly RoomPlayer[],
+  role: PlayerRole,
+): boolean {
+  const taken = others.filter((player) => player.role === role).length
+  return role === 'fugitive' ? taken === 0 : taken < settings.detectives
 }
 
 function maxPlayers(settings: RoomSettings): number {

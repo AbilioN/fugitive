@@ -25,8 +25,8 @@ export function aRoom(overrides: Partial<RoomViewDto> = {}): RoomViewDto {
     hostId: 'p1',
     settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
     players: [
-      { id: 'p1', nickname: 'Ana', role: 'detective', connected: true },
-      { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: true },
+      { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
+      { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: true, bot: null },
     ],
     status: 'lobby',
     assignment: null,

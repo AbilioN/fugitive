@@ -16,6 +16,7 @@ const CODES: Record<AppError['type'], ErrorCode> = {
   RoomNotInLobby: 'room-not-in-lobby',
   PlayerNotInRoom: 'player-not-in-room',
   NotHost: 'not-host',
+  NotABot: 'not-a-bot',
   NotReady: 'not-ready',
   RoleUnavailable: 'role-unavailable',
   InvalidSettings: 'invalid-settings',

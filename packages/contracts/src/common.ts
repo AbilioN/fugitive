@@ -26,6 +26,9 @@ export const PlayerRoleSchema = z.enum(['fugitive', 'detective'])
 
 export const PieceKindSchema = z.enum(['detective', 'police'])
 
+/** A dificuldade de um bot do servidor (ADR-0008). Igual ao domínio. */
+export const BotDifficultySchema = z.enum(['easy', 'medium', 'hard'])
+
 export const RoomSettingsSchema = z.strictObject({
   mapId: MapIdSchema,
   detectives: CountSchema.max(10),
@@ -56,6 +59,7 @@ export const ERROR_CODES = [
   'not-ready',
   'role-unavailable',
   'invalid-settings',
+  'not-a-bot',
   // Partida
   'invalid-rules',
   'invalid-setup',
@@ -76,5 +80,6 @@ export const ErrorPayloadSchema = z.strictObject({
 })
 
 export type RoomSettingsDto = z.infer<typeof RoomSettingsSchema>
+export type BotDifficultyDto = z.infer<typeof BotDifficultySchema>
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>
 export type ErrorPayload = z.infer<typeof ErrorPayloadSchema>
