@@ -32,6 +32,7 @@ const detectiveView = {
     path: null,
   },
   possible: [2, 3, 8],
+  replay: null,
   result: null,
   controlledPieces: ['detective-1', 'police-1'],
 }
@@ -115,6 +116,34 @@ describe('Visão do detetive (o contrato é estrito)', () => {
     expect(ok(DetectiveViewSchema, { ...detectiveView, possible: [0] })).toBe(false)
     expect(ok(FugitiveViewSchema, { ...fugitiveView, possible: null })).toBe(true)
     expect(ok(DetectiveViewSchema, { ...detectiveView, possible: undefined })).toBe(false)
+  })
+
+  it('recusa o replay antes do fim da partida', () => {
+    const replay = {
+      start: { fugitive: 1, pieces: [{ id: 'detective-1', station: 8 }] },
+      moves: [
+        { round: 1, piece: 'fugitive', from: 1, to: 2, ticket: 'taxi' },
+        { round: 1, piece: 'detective-1', from: 8, to: 2, ticket: 'taxi' },
+      ],
+    }
+    const ended = {
+      ...detectiveView,
+      status: 'ended',
+      turn: null,
+      result: { winner: 'detectives', reason: 'captured' },
+    }
+
+    expect(ok(DetectiveViewSchema, { ...detectiveView, replay })).toBe(false)
+    expect(ok(DetectiveViewSchema, { ...ended, replay })).toBe(true)
+    expect(ok(FugitiveViewSchema, { ...fugitiveView, ...ended, role: 'fugitive', replay })).toBe(
+      true,
+    )
+    expect(
+      ok(DetectiveViewSchema, {
+        ...ended,
+        replay: { ...replay, moves: [{ ...replay.moves[0], secret: true }] },
+      }),
+    ).toBe(false)
   })
 
   it('recusa qualquer campo a mais, em qualquer nível', () => {
