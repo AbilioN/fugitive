@@ -51,7 +51,9 @@ test('dois jogadores criam a sala, jogam e os detetives veem a primeira apari√ß√
   await join.getByRole('button', { name: 'Entrar na sala' }).click()
   await bia.getByRole('button', { name: 'Fugitivo' }).click()
 
-  await expect(ana.getByTestId('players')).toContainText('Bia')
+  await expect(
+    ana.getByTestId('players').getByRole('listitem').filter({ hasText: 'Bia' }),
+  ).toContainText('Fugitivo')
   await ana.getByRole('button', { name: 'Iniciar partida' }).click()
 
   for (let round = 1; round <= 2; round++) {
