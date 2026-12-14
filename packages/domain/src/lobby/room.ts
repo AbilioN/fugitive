@@ -1,0 +1,117 @@
+import type { RandomSource } from '../game/setup'
+import type { DetectiveKind } from '../game/state'
+import { BASE_RULES } from '../rules/game-rules'
+import { err, ok, type Result } from '../shared/result'
+
+/** Limites da sala que não são regras do jogo (essas ficam em `GameRules`). */
+export const ROOM_LIMITS = {
+  nickname: { min: 1, max: 20 },
+  code: { length: 6, alphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' },
+  /** Policiais extras do modo policial (regras §10). */
+  maxPolice: 3,
+} as const
+
+export type PlayerRole = 'fugitive' | 'detective'
+
+export interface RoomPlayer {
+  readonly id: string
+  readonly nickname: string
+  /** `null` enquanto o jogador não escolheu papel. */
+  readonly role: PlayerRole | null
+  readonly connected: boolean
+}
+
+export interface RoomSettings {
+  readonly mapId: string
+  /** Peças de detetive da partida (2 a 5). */
+  readonly detectives: number
+  /** Policiais do modo policial. 0 desliga o modo. */
+  readonly police: number
+}
+
+/** Uma peça perseguidora e o jogador que a controla. */
+export interface PieceAssignment {
+  readonly pieceId: string
+  readonly kind: DetectiveKind
+  readonly controller: string
+}
+
+/** Quem controla cada peça, fixado no início da partida. */
+export interface Assignment {
+  readonly fugitive: string
+  readonly pieces: readonly PieceAssignment[]
+}
+
+export type RoomStatus = 'lobby' | 'playing' | 'finished'
+
+export interface Room {
+  readonly code: string
+  readonly hostId: string
+  readonly settings: RoomSettings
+  /** Em ordem de entrada. */
+  readonly players: readonly RoomPlayer[]
+  readonly status: RoomStatus
+  readonly gameId: string | null
+  readonly assignment: Assignment | null
+}
+
+export type RoomError =
+  | { readonly type: 'InvalidNickname' }
+  | { readonly type: 'InvalidSettings'; readonly problem: 'map' | 'detectives' | 'police' }
+
+export interface NewRoom {
+  readonly code: string
+  readonly host: { readonly id: string; readonly nickname: string }
+  readonly settings: RoomSettings
+}
+
+/** Sorteia um código de convite, sem caracteres que se confundem (I, O, 0 e 1). */
+export function generateRoomCode(random: RandomSource): string {
+  const { alphabet, length } = ROOM_LIMITS.code
+  return Array.from({ length }, () => alphabet[Math.floor(random() * alphabet.length)]).join('')
+}
+
+const ROOM_CODE_PATTERN = new RegExp(
+  `^[${ROOM_LIMITS.code.alphabet}]{${String(ROOM_LIMITS.code.length)}}$`,
+)
+
+export function isRoomCode(value: string): boolean {
+  return ROOM_CODE_PATTERN.test(value)
+}
+
+export function createRoom({ code, host, settings }: NewRoom): Result<Room, RoomError> {
+  const nickname = validNickname(host.nickname)
+  if (!nickname.ok) return nickname
+  const valid = validSettings(settings)
+  if (!valid.ok) return valid
+  return ok({
+    code,
+    hostId: host.id,
+    settings,
+    players: [{ id: host.id, nickname: nickname.value, role: null, connected: false }],
+    status: 'lobby',
+    gameId: null,
+    assignment: null,
+  })
+}
+
+function validNickname(raw: string): Result<string, RoomError> {
+  const nickname = raw.trim()
+  const { min, max } = ROOM_LIMITS.nickname
+  if (nickname.length < min || nickname.length > max) return err({ type: 'InvalidNickname' })
+  return ok(nickname)
+}
+
+function validSettings(settings: RoomSettings): Result<RoomSettings, RoomError> {
+  const invalid = (problem: 'map' | 'detectives' | 'police') =>
+    err<RoomError>({ type: 'InvalidSettings', problem })
+  const { min, max } = BASE_RULES.detectives
+  if (settings.mapId === '') return invalid('map')
+  if (!isCountBetween(settings.detectives, min, max)) return invalid('detectives')
+  if (!isCountBetween(settings.police, 0, ROOM_LIMITS.maxPolice)) return invalid('police')
+  return ok(settings)
+}
+
+function isCountBetween(value: number, min: number, max: number): boolean {
+  return Number.isInteger(value) && value >= min && value <= max
+}
