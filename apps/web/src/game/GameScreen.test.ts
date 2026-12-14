@@ -63,7 +63,12 @@ describe('Tela da partida: a vez', () => {
   it('na vez de uma peça do jogador, a faixa diz qual; na de outro, diz de quem é', async () => {
     const mine = { actor: 'detective', pieceId: 'detective-1' } as const
     const theirs = { actor: 'detective', pieceId: 'detective-2' } as const
-    const view = aDetectiveView({ controlledPieces: ['detective-1'] })
+    const view = aDetectiveView({
+      controlledPieces: ['detective-1'],
+      pieces: aDetectiveView().pieces.map((piece) =>
+        piece.id === 'detective-2' ? { ...piece, controller: 'p3' } : piece,
+      ),
+    })
 
     const own = await play(ANA, detectiveState({ ...view, turn: mine }), threePlayers)
     expect(turnText(own.wrapper)).toContain('Sua vez: Detetive 1')
