@@ -8,6 +8,7 @@ import {
   isRoomCode,
   joinRoom,
   ROOM_LIMITS,
+  updateSettings,
   type NewRoom,
   type PlayerRole,
   type Room,
@@ -241,6 +242,56 @@ describe('Escolher papel', () => {
 
   it('os papéis não mudam depois do início', () => {
     expect(chooseRole({ ...created(), status: 'playing' }, 'p1', 'fugitive')).toEqual({
+      ok: false,
+      error: { type: 'RoomNotInLobby' },
+    })
+  })
+})
+
+describe('Configurar a sala', () => {
+  const rio = { mapId: 'rio-de-janeiro', detectives: 4, police: 1 }
+
+  it('o anfitrião troca o mapa e o número de detetives e de policiais', () => {
+    const result = updateSettings(created(), 'p1', rio)
+
+    expect(result.ok && result.value.settings).toEqual(rio)
+  })
+
+  it('só o anfitrião configura', () => {
+    expect(updateSettings(withPlayers(created(), 'Bia'), 'p2', rio)).toEqual({
+      ok: false,
+      error: { type: 'NotHost' },
+    })
+  })
+
+  it('as configurações passam pelas mesmas checagens da criação', () => {
+    expect(updateSettings(created(), 'p1', { ...rio, police: -1 })).toEqual({
+      ok: false,
+      error: { type: 'InvalidSettings', problem: 'police' },
+    })
+  })
+
+  it('não dá para deixar menos peças de detetive do que jogadores na sala', () => {
+    const room = withPlayers(created(), 'Bia', 'Caio', 'Davi')
+
+    expect(updateSettings(room, 'p1', { ...rio, detectives: 2 })).toEqual({
+      ok: false,
+      error: { type: 'InvalidSettings', problem: 'detectives' },
+    })
+  })
+
+  it('nem menos peças de detetive do que jogadores-detetive', () => {
+    let room = withPlayers(created(), 'Bia', 'Caio')
+    for (const id of ['p1', 'p2', 'p3']) room = choose(room, id, 'detective')
+
+    expect(updateSettings(room, 'p1', { ...rio, detectives: 2 })).toEqual({
+      ok: false,
+      error: { type: 'InvalidSettings', problem: 'detectives' },
+    })
+  })
+
+  it('a configuração não muda depois do início', () => {
+    expect(updateSettings({ ...created(), status: 'playing' }, 'p1', rio)).toEqual({
       ok: false,
       error: { type: 'RoomNotInLobby' },
     })
