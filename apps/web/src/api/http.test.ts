@@ -28,7 +28,7 @@ describe('API HTTP do cliente', () => {
     expect(url).toBe('/rooms')
     expect(init?.method).toBe('POST')
     expect(new Headers(init?.headers).get('content-type')).toBe('application/json')
-    expect(JSON.parse(String(init?.body))).toEqual({ nickname: 'Ana', settings })
+    expect(JSON.parse(init?.body as string)).toEqual({ nickname: 'Ana', settings })
   })
 
   it('entra na sala pelo código, que vai em maiúsculas', async () => {
