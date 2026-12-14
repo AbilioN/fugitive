@@ -30,32 +30,32 @@ export function describeRoomRepositoryContract(name: string, create: () => RoomR
       expect(await rooms.get('ABC234')).toBeUndefined()
     })
 
-    it('guarda e devolve a sala com o instante em que ficou ociosa', async () => {
-      const record = { room: aRoom('ABC234'), idleSince: 10 }
+    it('guarda e devolve a sala com o instante em que ficou ociosa e o início da vez', async () => {
+      const record = { room: aRoom('ABC234'), idleSince: 10, turnStartedAt: 7 }
       await rooms.save(record)
 
       expect(await rooms.get('ABC234')).toEqual(record)
     })
 
     it('salvar de novo substitui a versão anterior', async () => {
-      await rooms.save({ room: aRoom('ABC234'), idleSince: 10 })
-      await rooms.save({ room: aRoom('ABC234'), idleSince: null })
+      await rooms.save({ room: aRoom('ABC234'), idleSince: 10, turnStartedAt: null })
+      await rooms.save({ room: aRoom('ABC234'), idleSince: null, turnStartedAt: null })
 
       expect((await rooms.get('ABC234'))?.idleSince).toBeNull()
     })
 
     it('apaga a sala', async () => {
-      await rooms.save({ room: aRoom('ABC234'), idleSince: 10 })
+      await rooms.save({ room: aRoom('ABC234'), idleSince: 10, turnStartedAt: null })
       await rooms.delete('ABC234')
 
       expect(await rooms.get('ABC234')).toBeUndefined()
     })
 
     it('lista as salas sem conexão desde o instante de corte ou antes', async () => {
-      await rooms.save({ room: aRoom('AAAAAA'), idleSince: 5 })
-      await rooms.save({ room: aRoom('BBBBBB'), idleSince: 10 })
-      await rooms.save({ room: aRoom('CCCCCC'), idleSince: 11 })
-      await rooms.save({ room: aRoom('DDDDDD'), idleSince: null })
+      await rooms.save({ room: aRoom('AAAAAA'), idleSince: 5, turnStartedAt: null })
+      await rooms.save({ room: aRoom('BBBBBB'), idleSince: 10, turnStartedAt: null })
+      await rooms.save({ room: aRoom('CCCCCC'), idleSince: 11, turnStartedAt: null })
+      await rooms.save({ room: aRoom('DDDDDD'), idleSince: null, turnStartedAt: null })
 
       expect((await rooms.listIdle(10)).sort()).toEqual(['AAAAAA', 'BBBBBB'])
     })

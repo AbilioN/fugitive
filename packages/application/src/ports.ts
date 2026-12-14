@@ -9,6 +9,8 @@ export interface RoomRecord {
   readonly room: Room
   /** Instante (ms) em que a última conexão caiu, ou `null` se há alguém conectado. */
   readonly idleSince: number | null
+  /** Instante (ms) em que a vez atual da partida começou, ou `null` fora da partida (ADR-0009). */
+  readonly turnStartedAt: number | null
 }
 
 export interface RoomRepository {

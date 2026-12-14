@@ -88,7 +88,11 @@ export function roomUseCases(ctx: Context) {
           if (!room.ok) return room
           const map = await requireMap(ctx, settings.mapId)
           if (!map.ok) return map
-          await ctx.rooms.save({ room: room.value, idleSince: ctx.clock.now() })
+          await ctx.rooms.save({
+            room: room.value,
+            idleSince: ctx.clock.now(),
+            turnStartedAt: null,
+          })
           return ok(await openSession(code, hostId))
         })
         if (created) return created
@@ -111,19 +115,23 @@ export function roomUseCases(ctx: Context) {
 
     /** O jogador abriu uma conexão de tempo real: está presente, e a sala não está ociosa. */
     connect({ roomCode, playerId }: Session): Promise<Result<undefined, AppError>> {
-      return changeRoom(roomCode, ({ room }) => {
-        const next = setConnected(room, playerId, true)
-        return next.ok ? ok({ room: next.value, idleSince: null }) : next
+      return changeRoom(roomCode, (record) => {
+        const next = setConnected(record.room, playerId, true)
+        return next.ok ? ok({ ...record, room: next.value, idleSince: null }) : next
       })
     },
 
     /** A última conexão do jogador caiu. Sem ninguém conectado, a sala fica ociosa. */
     disconnect({ roomCode, playerId }: Session): Promise<Result<undefined, AppError>> {
-      return changeRoom(roomCode, ({ room, idleSince }) => {
-        const next = setConnected(room, playerId, false)
+      return changeRoom(roomCode, (record) => {
+        const next = setConnected(record.room, playerId, false)
         if (!next.ok) return next
         const anyone = next.value.players.some((player) => player.connected)
-        return ok({ room: next.value, idleSince: anyone ? idleSince : ctx.clock.now() })
+        return ok({
+          ...record,
+          room: next.value,
+          idleSince: anyone ? record.idleSince : ctx.clock.now(),
+        })
       })
     },
 

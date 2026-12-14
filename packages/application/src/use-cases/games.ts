@@ -1,4 +1,4 @@
-import { botCommand } from '@foragido/bots'
+import { autoCommand, botCommand } from '@foragido/bots'
 import {
   botControlling,
   controls,
@@ -11,10 +11,12 @@ import {
   replay,
   roomRules,
   startRoom,
+  type ActiveGame,
   type Actor,
   type Assignment,
   type DoubleMoveFugitive,
   type GameEvent,
+  type GameState,
   type MoveDetective,
   type MoveFugitive,
   type Result,
@@ -30,6 +32,7 @@ import {
   type DetectiveEvent,
   type DetectiveView,
   type FugitiveView,
+  type TimerView,
 } from '../projections/game-view'
 import { loadRoom, type Context } from './context'
 
@@ -49,10 +52,36 @@ export type GameUpdate =
       readonly events: readonly DetectiveEvent[]
     }
 
+/** O prazo da vez atual: a versão da partida em que ele vale e quanto ainda falta (ms). */
+export interface TurnDeadline {
+  readonly version: number
+  readonly leftMs: number
+}
+
+/** A peça da vez, como o lobby a entende para saber quem a controla. */
+function turnActor(state: ActiveGame): Actor {
+  const piece = state.turn.actor === 'detectives' ? state.detectives[state.turn.index] : undefined
+  return piece ? { role: 'detective', id: piece.id } : { role: 'fugitive' }
+}
+
 export function gameUseCases(ctx: Context) {
   /**
-   * Grava os eventos novos sobre a versão lida, salva a sala se ela mudou (início ou fim da
-   * partida) e avisa os jogadores.
+   * O tempo da vez (ADR-0009): só com limite na sala, durante a partida e na vez de quem não é
+   * bot (o bot joga sozinho).
+   */
+  function timerOf(record: RoomRecord, state: GameState): TimerView | null {
+    const seconds = record.room.settings.turnSeconds
+    if (seconds <= 0 || record.turnStartedAt === null || state.status !== 'in-progress') {
+      return null
+    }
+    if (botControlling(record.room, turnActor(state)) !== null) return null
+    const leftMs = Math.max(0, record.turnStartedAt + seconds * 1_000 - ctx.clock.now())
+    return { seconds, leftMs: Math.ceil(leftMs) }
+  }
+
+  /**
+   * Grava os eventos novos sobre a versão lida, salva a sala com o início da nova vez e avisa os
+   * jogadores. A sala só é anunciada se ela mudou (início ou fim da partida).
    */
   async function commit(
     roomCode: string,
@@ -66,10 +95,8 @@ export function gameUseCases(ctx: Context) {
     if (!appended.ok) return appended
     const ended = events.some((event) => event.type === 'GameEnded')
     const next = ended ? finishRoom(room) : room
-    if (next !== record.room) {
-      await ctx.rooms.save({ ...record, room: next })
-      ctx.publisher.publish({ type: 'RoomChanged', roomCode })
-    }
+    await ctx.rooms.save({ ...record, room: next, turnStartedAt: ended ? null : ctx.clock.now() })
+    if (next !== record.room) ctx.publisher.publish({ type: 'RoomChanged', roomCode })
     ctx.publisher.publish({ type: 'GameChanged', roomCode, from: version })
     return ok(undefined)
   }
@@ -153,10 +180,7 @@ export function gameUseCases(ctx: Context) {
         const events = await ctx.games.load(room.gameId)
         const state = replay(events)
         if (state.status !== 'in-progress') return ok(false)
-        const piece =
-          state.turn.actor === 'detectives' ? state.detectives[state.turn.index] : undefined
-        const actor: Actor = piece ? { role: 'detective', id: piece.id } : { role: 'fugitive' }
-        const difficulty = botControlling(room, actor)
+        const difficulty = botControlling(room, turnActor(state))
         if (difficulty === null) return ok(false)
 
         const command = botCommand(graph, state, events, difficulty, ctx.random)
@@ -167,6 +191,49 @@ export function gameUseCases(ctx: Context) {
           record.value,
           room,
           room.gameId,
+          events.length,
+          decision.value,
+        )
+        return committed.ok ? ok(true) : committed
+      })
+    },
+
+    /** O prazo da vez atual, ou `null` se não há prazo (sem limite, vez de bot ou sem partida). */
+    async turnDeadline(roomCode: string): Promise<TurnDeadline | null> {
+      const record = await ctx.rooms.get(roomCode)
+      if (record?.room.status !== 'playing' || record.room.gameId === null) return null
+      const events = await ctx.games.load(record.room.gameId)
+      const timer = timerOf(record, replay(events))
+      return timer ? { version: events.length, leftMs: timer.leftMs } : null
+    },
+
+    /**
+     * O tempo da vez acabou (ADR-0009): se a partida ainda está na versão agendada e o prazo
+     * passou, o servidor joga um lance seguro pela peça da vez (`autoCommand`) e devolve `true`.
+     */
+    expireTurn(roomCode: string, version: number): Promise<Result<boolean, AppError>> {
+      return ctx.lock.run(roomCode, async () => {
+        const record = await ctx.rooms.get(roomCode)
+        const gameId = record?.room.status === 'playing' ? record.room.gameId : null
+        if (!record || gameId === null) return ok(false)
+        const { room } = record
+        const events = await ctx.games.load(gameId)
+        if (events.length !== version) return ok(false)
+        const state = replay(events)
+        if (state.status !== 'in-progress' || timerOf(record, state)?.leftMs !== 0) return ok(false)
+        const graph = await ctx.maps.graph(room.settings.mapId)
+        if (!graph) return err({ type: 'MapNotFound' })
+
+        const decision = gameDecider(graph).decide(
+          state,
+          autoCommand(graph, state, events, ctx.random),
+        )
+        if (!decision.ok) return decision
+        const committed = await commit(
+          roomCode,
+          record,
+          room,
+          gameId,
           events.length,
           decision.value,
         )
@@ -193,6 +260,7 @@ export function gameUseCases(ctx: Context) {
         playerId: session.playerId,
         graph,
         deduction: room.settings.deduction,
+        timer: timerOf(record.value, replay(events)),
       })
       const recent = from === undefined ? [] : events.slice(from)
       return ok(

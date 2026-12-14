@@ -1,4 +1,4 @@
-import { drawValues, scriptedRandom } from '@foragido/application/testing'
+import { drawValues, fixedClock, scriptedRandom } from '@foragido/application/testing'
 import { tinyCity } from '@foragido/domain/testing'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { eventually, startServer, type TestServer } from '../testing/realtime'
@@ -9,7 +9,8 @@ let server: TestServer
 let random: ReturnType<typeof scriptedRandom>
 beforeEach(async () => {
   random = scriptedRandom()
-  server = await startServer({ random })
+  // Relógio fixo: o tempo restante da vez vai na visão e não pode mudar entre a queda e a volta.
+  server = await startServer({ random, clock: fixedClock(1_000) })
 })
 afterEach(async () => {
   await server.close()

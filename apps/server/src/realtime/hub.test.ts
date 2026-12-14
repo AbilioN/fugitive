@@ -52,6 +52,7 @@ const leakyApplication = {
       playerId: 'p2',
       graph: tinyCity(),
       deduction: true,
+      timer: null,
     })
     if (view.role !== 'fugitive') throw new Error('esperava a visão do fugitivo')
     return Promise.resolve(ok({ version: events.length, view, events: [] }))

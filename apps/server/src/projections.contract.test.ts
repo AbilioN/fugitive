@@ -98,7 +98,8 @@ describe('Projeções × contrato', () => {
       if (events.some((event) => event.type === 'DoubleMoveUsed')) doubles++
       for (let length = 1; length <= events.length; length++) {
         const prefix = events.slice(0, length)
-        const input = { gameId: 'g', events: prefix, assignment, graph, deduction: true }
+        const timer = { seconds: 60, leftMs: 12_345 }
+        const input = { gameId: 'g', events: prefix, assignment, graph, deduction: true, timer }
         const asFugitive = projectGame({ ...input, playerId: 'fugitivo' })
         const asDetective = projectGame({ ...input, playerId: 'detetive' })
         expect(FugitiveViewSchema.safeParse(asFugitive).error).toBeUndefined()

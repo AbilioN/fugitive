@@ -90,6 +90,11 @@ const gameViewBase = {
   possible: z.array(StationIdSchema).nullable(),
   /** Todos os lances, inclusive os do fugitivo; só no fim da partida. */
   replay: ReplaySchema.nullable(),
+  /**
+   * O tempo da vez (ADR-0009): o total em segundos e quanto falta, relativo ao envio, para o
+   * relógio do cliente não importar. `null` sem limite, na vez de um bot e no fim.
+   */
+  timer: z.strictObject({ seconds: CountSchema, leftMs: CountSchema }).nullable(),
   result: GameResultSchema.nullable(),
   controlledPieces: z.array(z.string()),
 }

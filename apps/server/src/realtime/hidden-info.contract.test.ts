@@ -1,4 +1,9 @@
-import { drawValues, scriptedRandom, sequentialIds } from '@foragido/application/testing'
+import {
+  drawValues,
+  fixedClock,
+  scriptedRandom,
+  sequentialIds,
+} from '@foragido/application/testing'
 import {
   AckSchema,
   DetectiveGameStateSchema,
@@ -46,7 +51,9 @@ const DETECTIVE_ROUNDS: readonly (readonly [MovePayload, MovePayload])[] = [
  */
 async function playAndRecordDetective(secretPath: readonly number[]): Promise<Frame[]> {
   const random = scriptedRandom()
-  const server = await startServer({ random, ids: sequentialIds() })
+  // O tempo restante da vez vai na visão. Ele depende do relógio, não do segredo, então as duas
+  // partidas usam o mesmo relógio fixo para os bytes poderem ser comparados (ADR-0009).
+  const server = await startServer({ random, ids: sequentialIds(), clock: fixedClock(1_000) })
   servers.push(server)
 
   const host = await server.createRoom('Ana', settings)

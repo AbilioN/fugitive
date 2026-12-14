@@ -65,6 +65,12 @@ export interface ReplayView {
   readonly moves: readonly ReplayMove[]
 }
 
+/** O tempo da vez: o total e quanto ainda falta, em ms, contado do envio (ADR-0009). */
+export interface TimerView {
+  readonly seconds: number
+  readonly leftMs: number
+}
+
 export interface GameResultView {
   readonly winner: Winner
   readonly reason: EndReason
@@ -96,6 +102,8 @@ interface GameViewBase {
   readonly possible: readonly StationId[] | null
   /** O replay, só no fim da partida: ele mostra os lances do fugitivo. */
   readonly replay: ReplayView | null
+  /** O tempo da vez; `null` sem limite, na vez de um bot e no fim. */
+  readonly timer: TimerView | null
   readonly result: GameResultView | null
   /** Peças perseguidoras que quem recebe a visão controla. */
   readonly controlledPieces: readonly string[]
@@ -130,6 +138,8 @@ export interface GameProjectionInput {
   readonly graph: CityGraph
   /** O assistente de dedução da sala está ligado. */
   readonly deduction: boolean
+  /** O tempo da vez, que a aplicação calcula com o relógio. Só vai durante a partida. */
+  readonly timer: TimerView | null
 }
 
 export function projectGame({
@@ -139,6 +149,7 @@ export function projectGame({
   playerId,
   graph,
   deduction,
+  timer,
 }: GameProjectionInput): GameView {
   const state = replay(events)
   if (state.status === 'not-started') {
@@ -173,6 +184,7 @@ export function projectGame({
     })),
     possible: deduction ? possibleLocations(graph, events.map(toPublicEvent)) : null,
     replay: ended ? replayOf(events) : null,
+    timer: ended ? null : timer,
     result: ended ? { winner: state.winner, reason: state.reason } : null,
     controlledPieces: assignment.pieces
       .filter((piece) => piece.controller === playerId)

@@ -72,6 +72,8 @@ const shared = {
   // Antes do primeiro lance: os inícios possíveis do mapa, fora os dos detetives.
   possible: [1, 3, 4, 5, 7, 8, 10, 11, 13, 15, 16, 17, 18, 19, 21, 23],
   replay: null,
+  // Sem contagem nos exemplos: os testes do tempo da vez põem a sua.
+  timer: null,
   result: null,
 } as const satisfies Partial<FugitiveViewDto>
 
