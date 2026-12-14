@@ -7,7 +7,7 @@ import type {
 } from '@foragido/contracts'
 import { ok, type Result, type TicketType } from '@foragido/domain'
 import { defineStore } from 'pinia'
-import { computed, inject, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { City, ClientError } from '../api/http'
 import type {
   ConnectionStatus,
@@ -16,7 +16,7 @@ import type {
   RequestPayload,
 } from '../api/realtime'
 import { canDoubleMove, moveOptions, myTurn, type PlannedMove } from '../game/moves'
-import { SERVICES } from '../services'
+import { useServices } from '../services'
 import type { Seat } from '../session/seats'
 
 /** O que a tela da sala precisa fazer ao abrir: esperar a conexão ou pedir o apelido. */
@@ -27,9 +27,7 @@ export type EnterOutcome = 'connecting' | 'needs-seat'
  * o papel dele) e o lance em andamento. O servidor é a fonte da verdade; aqui só se pré-visualiza.
  */
 export const useRoomStore = defineStore('room', () => {
-  const services = inject(SERVICES)
-  if (!services) throw new Error('Os serviços do cliente não foram instalados (app.provide).')
-  const { api, connect, seats } = services
+  const { api, connect, seats } = useServices()
 
   const code = ref<string | null>(null)
   const seat = ref<Seat | null>(null)

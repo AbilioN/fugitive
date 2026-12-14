@@ -8,6 +8,7 @@ const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: HomeView },
+  { path: '/sala/:code', name: 'room', component: () => import('../room/RoomView.vue') },
   ...devRoutes,
 ]
 

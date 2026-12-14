@@ -1,5 +1,5 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithServices } from '../testing/mount'
 import HomeView from './HomeView.vue'
 
@@ -39,7 +39,9 @@ describe('Tela inicial', () => {
       nickname: 'Ana',
       settings: { mapId: 'rio-de-janeiro', detectives: 3, police: 1 },
     })
-    expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
+    })
   })
 
   it('uma recusa ao criar a sala aparece no formulário', async () => {
@@ -71,8 +73,9 @@ describe('Tela inicial', () => {
 
     await form.get('input[name="code"]').setValue(' abc234 ')
     await form.trigger('submit')
-    await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
+    })
   })
 })
