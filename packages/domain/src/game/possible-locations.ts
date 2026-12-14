@@ -13,6 +13,7 @@ export function possibleLocations(
   events: readonly PublicGameEvent[],
 ): StationId[] {
   let candidates = new Set<StationId>()
+  let lastLanding: StationId | null = null
   const detectives = new Map<string, StationId>()
   const occupied = () => new Set(detectives.values())
   for (const event of events) {
@@ -25,10 +26,18 @@ export function possibleLocations(
         // O fugitivo não pode parar numa estação ocupada por detetive (regras §5).
         candidates = without(expand(graph, candidates, event.ticket), occupied())
         break
+      case 'FugitiveRevealed':
+        candidates = new Set([event.station])
+        break
       case 'DetectiveMoved':
         // Se o detetive tivesse parado no fugitivo, a partida teria acabado na captura.
         detectives.set(event.detectiveId, event.to)
         candidates.delete(event.to)
+        lastLanding = event.to
+        break
+      case 'GameEnded':
+        // A captura acontece quando um detetive para na estação do fugitivo.
+        if (event.reason === 'captured' && lastLanding !== null) candidates = new Set([lastLanding])
         break
       default:
         break
