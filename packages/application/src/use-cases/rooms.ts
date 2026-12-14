@@ -1,15 +1,21 @@
 import {
+  chooseRole,
   createRoom,
   err,
   generateRoomCode,
   joinRoom,
   ok,
   setConnected,
+  updateSettings,
+  type PlayerRole,
   type Result,
+  type Room,
+  type RoomError,
   type RoomSettings,
 } from '@foragido/domain'
 import type { AppError } from '../errors'
 import type { RoomRecord, Session } from '../ports'
+import { projectRoom, type RoomView } from '../projections/room-view'
 import { loadRoom, requireMap, type Context } from './context'
 
 /** Quantas vezes tentar um código de sala livre antes de desistir (32⁶ códigos possíveis). */
@@ -52,6 +58,14 @@ export function roomUseCases(ctx: Context) {
       return ok(undefined)
     })
   }
+
+  /** Uma mudança de lobby: só a sala muda, o estado de ociosidade fica como está. */
+  const lobbyChange =
+    (change: (room: Room) => Result<Room, RoomError>) =>
+    (record: RoomRecord): Result<RoomRecord, AppError> => {
+      const next = change(record.room)
+      return next.ok ? ok({ ...record, room: next.value }) : next
+    }
 
   return {
     /** Cria a sala com o anfitrião. Ela nasce ociosa: ninguém conectou pelo tempo real ainda. */
@@ -103,6 +117,33 @@ export function roomUseCases(ctx: Context) {
         const anyone = next.value.players.some((player) => player.connected)
         return ok({ room: next.value, idleSince: anyone ? idleSince : ctx.clock.now() })
       })
+    },
+
+    chooseRole(
+      { roomCode, playerId }: Session,
+      role: PlayerRole | null,
+    ): Promise<Result<undefined, AppError>> {
+      return changeRoom(
+        roomCode,
+        lobbyChange((room) => chooseRole(room, playerId, role)),
+      )
+    },
+
+    async updateSettings(
+      { roomCode, playerId }: Session,
+      settings: RoomSettings,
+    ): Promise<Result<undefined, AppError>> {
+      const map = await requireMap(ctx, settings.mapId)
+      if (!map.ok) return map
+      return changeRoom(
+        roomCode,
+        lobbyChange((room) => updateSettings(room, playerId, settings)),
+      )
+    },
+
+    async roomView({ roomCode }: Session): Promise<Result<RoomView, AppError>> {
+      const record = await loadRoom(ctx, roomCode)
+      return record.ok ? ok(projectRoom(record.value.room)) : record
     },
 
     async authenticate(token: string): Promise<Result<Session, AppError>> {
