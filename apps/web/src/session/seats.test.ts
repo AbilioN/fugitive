@@ -38,6 +38,17 @@ describe('Vaga do jogador no navegador (sessão por aba, com retomada)', () => {
     expect(first.last('ABC234')).toEqual(bia)
   })
 
+  it('uma vaga oferecida fica para outra aba retomar, sem mudar a vaga desta aba', () => {
+    const browser = memoryStorage()
+    const seats = createSeats(memoryStorage(), browser)
+    seats.remember(ana)
+
+    seats.offer(bia)
+
+    expect(seats.current('ABC234')).toEqual(ana)
+    expect(createSeats(memoryStorage(), browser).last('ABC234')).toEqual(bia)
+  })
+
   it('cada sala tem a sua vaga, e o código vale em maiúsculas ou minúsculas', () => {
     const seats = createSeats(memoryStorage(), memoryStorage())
 
