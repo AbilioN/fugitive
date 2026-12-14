@@ -15,7 +15,8 @@ export interface IllegalMoveError {
   readonly reason: 'no-connection' | 'wrong-ticket' | 'station-occupied' | 'no-ticket'
 }
 
-interface Mover {
+/** O que basta saber de uma peça para listar os lances dela. */
+export interface Mover {
   readonly station: StationId
   readonly wallet: TicketWallet
   readonly isFugitive: boolean
@@ -26,7 +27,14 @@ interface Mover {
 /** MoveValidator: todos os movimentos que a peça pode fazer agora (docs/regras.md §5 e §6). */
 export function legalMoves(graph: CityGraph, state: ActiveGame, actor: Actor): Move[] {
   const mover = moverFor(state, actor)
-  if (!mover) return []
+  return mover ? reachableMoves(graph, mover) : []
+}
+
+/**
+ * Os lances de uma peça a partir só do que se sabe dela. O cliente usa para pré-visualizar os
+ * lances a partir da sua visão da partida, e o servidor revalida tudo.
+ */
+export function reachableMoves(graph: CityGraph, mover: Mover): Move[] {
   const moves: Move[] = []
   const add = (move: Move) => {
     if (!moves.some((m) => m.to === move.to && m.ticket === move.ticket)) moves.push(move)
