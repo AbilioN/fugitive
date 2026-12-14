@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BASE_RULES } from '../rules/game-rules'
 import { seededRandom } from '../testing/random'
 import {
+  addBot,
+  botControlling,
   chooseRole,
   controls,
   createRoom,
@@ -9,6 +11,7 @@ import {
   generateRoomCode,
   isRoomCode,
   joinRoom,
+  removeBot,
   ROOM_LIMITS,
   roomRules,
   setConnected,
@@ -81,7 +84,7 @@ describe('Criar sala', () => {
       code: 'ABC234',
       hostId: 'p1',
       settings: { mapId: 'tiny-city', detectives: 3, police: 0 },
-      players: [{ id: 'p1', nickname: 'Ana', role: null, connected: false }],
+      players: [{ id: 'p1', nickname: 'Ana', role: null, connected: false, bot: null }],
       status: 'lobby',
       gameId: null,
       assignment: null,
@@ -142,8 +145,8 @@ describe('Entrar na sala', () => {
     const result = joinRoom(created(), { id: 'p2', nickname: ' Bia ' })
 
     expect(result.ok && result.value.players).toEqual([
-      { id: 'p1', nickname: 'Ana', role: null, connected: false },
-      { id: 'p2', nickname: 'Bia', role: null, connected: false },
+      { id: 'p1', nickname: 'Ana', role: null, connected: false, bot: null },
+      { id: 'p2', nickname: 'Bia', role: null, connected: false, bot: null },
     ])
   })
 
@@ -441,5 +444,126 @@ describe('Iniciar a partida', () => {
     const room = started()
 
     expect(finishRoom(room)).toEqual({ ...room, status: 'finished' })
+  })
+})
+
+describe('Bots na sala', () => {
+  type NewBot = Parameters<typeof addBot>[2]
+
+  function withBot(room: Room, bot: NewBot, hostId = 'p1'): Room {
+    const result = addBot(room, hostId, bot)
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+    return result.value
+  }
+
+  const hardDetective = (id: string): NewBot => ({ id, role: 'detective', difficulty: 'hard' })
+
+  it('o anfitrião adiciona um bot com papel e dificuldade, e ele se chama "Bot 1"', () => {
+    const room = withBot(created(), { id: 'b1', role: 'fugitive', difficulty: 'medium' })
+
+    expect(room.players.at(-1)).toEqual({
+      id: 'b1',
+      nickname: 'Bot 1',
+      role: 'fugitive',
+      connected: false,
+      bot: 'medium',
+    })
+  })
+
+  it('o bot se chama "Bot N", com o menor N que nenhum jogador usa', () => {
+    let room = withPlayers(created(), 'bot 2')
+    room = withBot(room, hardDetective('b1'))
+    room = withBot(room, { id: 'b2', role: 'fugitive', difficulty: 'easy' })
+
+    expect(room.players.map((player) => player.nickname)).toEqual([
+      'Ana',
+      'bot 2',
+      'Bot 1',
+      'Bot 3',
+    ])
+
+    const removed = removeBot(room, 'p1', 'b1')
+    expect(removed.ok).toBe(true)
+    if (!removed.ok) return
+    expect(withBot(removed.value, hardDetective('b3')).players.at(-1)?.nickname).toBe('Bot 1')
+  })
+
+  it('o bot ocupa uma vaga de papel e de sala como qualquer jogador', () => {
+    const withFugitive = choose(created(), 'p1', 'fugitive')
+    expect(addBot(withFugitive, 'p1', { id: 'b1', role: 'fugitive', difficulty: 'hard' })).toEqual({
+      ok: false,
+      error: { type: 'RoleUnavailable', role: 'fugitive' },
+    })
+
+    // 2 peças de detetive: cabem o fugitivo e 2 jogadores-detetive.
+    let small = created({ settings: { mapId: 'tiny-city', detectives: 2, police: 0 } })
+    small = withBot(withBot(small, hardDetective('b1')), hardDetective('b2'))
+    expect(addBot(small, 'p1', { id: 'b3', role: 'fugitive', difficulty: 'hard' })).toEqual({
+      ok: false,
+      error: { type: 'RoomFull' },
+    })
+
+    const twoDetectives = withBot(withBot(created(), hardDetective('b1')), hardDetective('b2'))
+    expect(addBot(choose(twoDetectives, 'p1', 'detective'), 'p1', hardDetective('b3'))).toEqual({
+      ok: false,
+      error: { type: 'RoleUnavailable', role: 'detective' },
+    })
+  })
+
+  it('só o anfitrião adiciona e tira bots, e só no lobby', () => {
+    const room = withBot(withPlayers(created(), 'Bia'), hardDetective('b1'))
+
+    expect(addBot(room, 'p2', hardDetective('b2'))).toEqual({
+      ok: false,
+      error: { type: 'NotHost' },
+    })
+    expect(removeBot(room, 'p2', 'b1')).toEqual({ ok: false, error: { type: 'NotHost' } })
+
+    const finished = finishRoom(room)
+    expect(addBot(finished, 'p1', hardDetective('b2'))).toEqual({
+      ok: false,
+      error: { type: 'RoomNotInLobby' },
+    })
+    expect(removeBot(finished, 'p1', 'b1')).toEqual({
+      ok: false,
+      error: { type: 'RoomNotInLobby' },
+    })
+  })
+
+  it('o anfitrião tira um bot, mas não um jogador de verdade', () => {
+    const room = withBot(withPlayers(created(), 'Bia'), hardDetective('b1'))
+
+    const removed = removeBot(room, 'p1', 'b1')
+    expect(removed.ok && removed.value.players.map((player) => player.id)).toEqual(['p1', 'p2'])
+    expect(removeBot(room, 'p1', 'p2')).toEqual({ ok: false, error: { type: 'NotABot' } })
+    expect(removeBot(room, 'p1', 'b9')).toEqual({ ok: false, error: { type: 'PlayerNotInRoom' } })
+  })
+
+  it('os bots detetives entram no rodízio das peças, e a sala sabe que bot joga cada vez', () => {
+    let room = withPlayers(created(), 'Bia')
+    room = choose(room, 'p1', 'detective')
+    room = choose(room, 'p2', 'fugitive')
+    room = withBot(room, hardDetective('b1'))
+    const result = startRoom(room, 'p1', 'game-1')
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+
+    expect(result.value.assignment?.pieces.map((piece) => piece.controller)).toEqual([
+      'p1',
+      'b1',
+      'p1',
+    ])
+    expect(botControlling(result.value, { role: 'detective', id: 'detective-2' })).toBe('hard')
+    expect(botControlling(result.value, { role: 'detective', id: 'detective-1' })).toBeNull()
+    expect(botControlling(result.value, { role: 'fugitive' })).toBeNull()
+    expect(botControlling(room, { role: 'fugitive' })).toBeNull()
+  })
+
+  it('um bot fugitivo joga a vez do fugitivo', () => {
+    let room = choose(created(), 'p1', 'detective')
+    room = withBot(room, { id: 'b1', role: 'fugitive', difficulty: 'easy' })
+    const result = startRoom(room, 'p1', 'game-1')
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+
+    expect(botControlling(result.value, { role: 'fugitive' })).toBe('easy')
   })
 })
