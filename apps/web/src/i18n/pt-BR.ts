@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@foragido/contracts'
-import type { EndReason, TicketType, Winner } from '@foragido/domain'
+import type { BotDifficulty, EndReason, TicketType, Winner } from '@foragido/domain'
 import type { ClientError } from '../api/http'
 
 // Textos da interface em pt-BR. Ficam juntos aqui para a i18n da Fase 6 (en).
@@ -9,6 +9,17 @@ export const TICKET_LABELS: Readonly<Record<TicketType, string>> = {
   bus: 'Ônibus',
   metro: 'Metrô',
   black: 'Preto',
+}
+
+export const BOT_DIFFICULTY_LABELS: Readonly<Record<BotDifficulty, string>> = {
+  easy: 'Fácil',
+  medium: 'Médio',
+  hard: 'Difícil',
+}
+
+/** O selo de um bot, no lugar da presença: "bot · difícil". */
+export function botBadge(difficulty: BotDifficulty): string {
+  return `bot · ${BOT_DIFFICULTY_LABELS[difficulty].toLocaleLowerCase('pt-BR')}`
 }
 
 const PIECE_KINDS: Readonly<Record<string, string>> = { detective: 'Detetive', police: 'Policial' }

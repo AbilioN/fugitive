@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { RoomSettingsDto } from '@foragido/contracts'
+import { BOT_DIFFICULTIES, type BotDifficulty, type PlayerRole } from '@foragido/domain'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ClientError } from '../api/http'
-import { errorMessage } from '../i18n/pt-BR'
+import { BOT_DIFFICULTY_LABELS, errorMessage } from '../i18n/pt-BR'
 import { useServices } from '../services'
-import { QUICK_MATCH_PLAYERS, quickMatch } from './quick-match'
+import { QUICK_MATCH_PLAYERS, quickMatch, quickMatchAgainstBots } from './quick-match'
 
 const props = defineProps<{ settings: RoomSettingsDto }>()
 
@@ -13,6 +14,7 @@ const services = useServices()
 const router = useRouter()
 const busy = ref(false)
 const error = ref<ClientError | null>(null)
+const difficulty = ref<BotDifficulty>('hard')
 
 async function start(): Promise<void> {
   busy.value = true
@@ -29,6 +31,22 @@ async function start(): Promise<void> {
   const fugitiveTab = router.resolve({ name: 'room', params: { code }, query: { retomar: '1' } })
   window.open(fugitiveTab.href, '_blank', 'noopener')
   await router.push({ name: 'room', params: { code } })
+}
+
+/** Contra bots, tudo fica nesta aba: o bot joga sozinho no servidor. */
+async function againstBots(play: PlayerRole): Promise<void> {
+  busy.value = true
+  error.value = null
+  const started = await quickMatchAgainstBots(services, props.settings, {
+    play,
+    difficulty: difficulty.value,
+  })
+  busy.value = false
+  if (!started.ok) {
+    error.value = started.error
+    return
+  }
+  await router.push({ name: 'room', params: { code: started.value } })
 }
 </script>
 
@@ -54,6 +72,36 @@ async function start(): Promise<void> {
     >
       Partida rápida
     </button>
+
+    <p class="muted small">Ou jogue sozinho contra bots do servidor, tudo nesta aba:</p>
+    <div class="bots">
+      <label class="field">
+        <span>Dificuldade dos bots</span>
+        <select v-model="difficulty" name="bot-difficulty">
+          <option v-for="level in BOT_DIFFICULTIES" :key="level" :value="level">
+            {{ BOT_DIFFICULTY_LABELS[level] }}
+          </option>
+        </select>
+      </label>
+      <button
+        data-testid="quick-match-bot-fugitive"
+        class="button"
+        type="button"
+        :disabled="busy || !settings.mapId"
+        @click="againstBots('detective')"
+      >
+        Contra o bot fugitivo
+      </button>
+      <button
+        data-testid="quick-match-bot-detectives"
+        class="button"
+        type="button"
+        :disabled="busy || !settings.mapId"
+        @click="againstBots('fugitive')"
+      >
+        Contra bots detetives
+      </button>
+    </div>
   </section>
 </template>
 
@@ -70,5 +118,12 @@ async function start(): Promise<void> {
 
 .small {
   font-size: 0.85rem;
+}
+
+.bots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  align-items: end;
 }
 </style>

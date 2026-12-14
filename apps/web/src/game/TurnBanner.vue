@@ -26,7 +26,8 @@ const turn = computed(() => {
     const who = nickname(controller)
     return { text: `Vez de ${pieceLabel(playing.pieceId)}${who ? ` (${who})` : ''}`, mine: false }
   }
-  return { text: 'Vez do fugitivo', mine: false }
+  const fugitive = nickname(store.room?.assignment?.fugitive)
+  return { text: `Vez do fugitivo${fugitive ? ` (${fugitive})` : ''}`, mine: false }
 })
 
 const hint = computed(() => {

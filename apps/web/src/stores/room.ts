@@ -1,4 +1,5 @@
 import type {
+  AddBotPayload,
   ChooseRolePayload,
   GameState,
   MovePayload,
@@ -178,6 +179,9 @@ export const useRoomStore = defineStore('room', () => {
 
   const chooseRole = (role: ChooseRolePayload['role']) => send('room:choose-role', { role })
   const updateSettings = (settings: RoomSettingsDto) => send('room:update-settings', settings)
+  const addBot = (role: AddBotPayload['role'], difficulty: AddBotPayload['difficulty']) =>
+    send('room:add-bot', { role, difficulty })
+  const removeBot = (playerId: string) => send('room:remove-bot', { playerId })
   const start = () => send('room:start', {})
 
   function resetPlan(): void {
@@ -251,6 +255,8 @@ export const useRoomStore = defineStore('room', () => {
     leave,
     chooseRole,
     updateSettings,
+    addBot,
+    removeBot,
     start,
     selectStation,
     toggleDoubleMove,

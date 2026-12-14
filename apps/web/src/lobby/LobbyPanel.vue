@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { MapSummary, RoomSettingsDto } from '@foragido/contracts'
-import { BASE_RULES, ROOM_LIMITS } from '@foragido/domain'
-import { computed, onMounted, ref } from 'vue'
+import { BASE_RULES, BOT_DIFFICULTIES, ROOM_LIMITS, type BotDifficulty } from '@foragido/domain'
+import { computed, onMounted, ref, watch } from 'vue'
+import { BOT_DIFFICULTY_LABELS, botBadge } from '../i18n/pt-BR'
 import { useServices } from '../services'
 import { useRoomStore } from '../stores/room'
 
@@ -21,6 +22,16 @@ const mapName = computed(() => {
 const detectivePlayers = computed(
   () => room.value?.players.filter((player) => player.role === 'detective').length ?? 0,
 )
+
+/** O bot sugerido fica com o papel que falta: o fugitivo, se ninguém o escolheu. */
+const missingRole = computed(() =>
+  room.value?.players.some((player) => player.role === 'fugitive') ? 'detective' : 'fugitive',
+)
+const botRole = ref<'fugitive' | 'detective'>(missingRole.value)
+const botDifficulty = ref<BotDifficulty>('hard')
+watch(missingRole, (role) => {
+  botRole.value = role
+})
 
 const ROLES = [
   { role: 'fugitive', label: 'Fugitivo' },
@@ -48,6 +59,10 @@ function change(field: keyof RoomSettingsDto, event: Event): void {
   }
   const value = field === 'mapId' ? target.value : Number(target.value)
   void store.updateSettings({ ...settings, [field]: value })
+}
+
+function addBot(): void {
+  void store.addBot(botRole.value, botDifficulty.value)
 }
 
 async function copyInvite(): Promise<void> {
@@ -90,18 +105,34 @@ async function copyInvite(): Promise<void> {
           <li
             v-for="player in room.players"
             :key="player.id"
-            :class="{ offline: !player.connected }"
+            :class="{ offline: !player.connected && !player.bot, bot: player.bot }"
           >
-            <span class="presence" :aria-label="player.connected ? 'online' : 'offline'">
+            <span v-if="player.bot" class="presence" aria-hidden="true">◆</span>
+            <span v-else class="presence" :aria-label="player.connected ? 'online' : 'offline'">
               {{ player.connected ? '●' : '○' }}
             </span>
             <span class="name">
               {{ player.nickname }}
               <small v-if="player.id === store.seat?.playerId">(você)</small>
               <small v-if="player.id === room.hostId" class="badge">anfitrião</small>
+              <small v-if="player.bot" class="badge bot-badge">{{ botBadge(player.bot) }}</small>
             </span>
-            <span class="role">{{ player.role ? ROLE_LABELS[player.role] : 'sem papel' }}</span>
-            <span class="visually-hidden">{{ player.connected ? 'online' : 'offline' }}</span>
+            <span class="role">
+              {{ player.role ? ROLE_LABELS[player.role] : 'sem papel' }}
+              <button
+                v-if="player.bot && store.isHost"
+                class="remove"
+                type="button"
+                :aria-label="`Tirar ${player.nickname}`"
+                :disabled="store.busy"
+                @click="store.removeBot(player.id)"
+              >
+                ✕
+              </button>
+            </span>
+            <span v-if="!player.bot" class="visually-hidden">
+              {{ player.connected ? 'online' : 'offline' }}
+            </span>
           </li>
         </ul>
 
@@ -123,6 +154,38 @@ async function copyInvite(): Promise<void> {
           Um jogador é o fugitivo. Os detetives ({{ detectivePlayers }} de
           {{ room.settings.detectives }} vagas) dividem as peças entre si.
         </p>
+
+        <form
+          v-if="store.isHost"
+          class="add-bot"
+          aria-label="Adicionar bot"
+          @submit.prevent="addBot"
+        >
+          <h3>Bots</h3>
+          <p class="muted hint">
+            Um bot ocupa uma vaga e joga sozinho. Os bots detetives só sabem o que os detetives
+            sabem.
+          </p>
+          <div class="row">
+            <label class="field">
+              <span>Papel do bot</span>
+              <select v-model="botRole" name="bot-role">
+                <option v-for="option in ROLES" :key="option.role" :value="option.role">
+                  {{ option.label }}
+                </option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Dificuldade</span>
+              <select v-model="botDifficulty" name="bot-difficulty">
+                <option v-for="level in BOT_DIFFICULTIES" :key="level" :value="level">
+                  {{ BOT_DIFFICULTY_LABELS[level] }}
+                </option>
+              </select>
+            </label>
+          </div>
+          <button class="button" type="submit" :disabled="store.busy">Adicionar bot</button>
+        </form>
       </section>
 
       <section class="card">
@@ -287,8 +350,38 @@ h3 {
 }
 
 .role {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.bot .presence {
+  color: var(--accent);
+}
+
+.bot-badge {
+  background: var(--paper-strong);
+}
+
+.remove {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.remove:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.add-bot {
+  display: grid;
+  gap: 0.6rem;
 }
 
 .roles {
