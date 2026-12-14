@@ -1,0 +1,208 @@
+import type { GameState, RoomViewDto } from '@foragido/contracts'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ANA, BIA, openRoom } from '../testing/room'
+import {
+  aDetectiveView,
+  aFugitiveView,
+  aPlayingRoom,
+  detectiveState,
+  fugitiveState,
+} from '../testing/views'
+
+let mounted: VueWrapper | undefined
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 1000,
+    height: 700,
+  } as DOMRect)
+})
+afterEach(() => {
+  mounted?.unmount()
+  vi.restoreAllMocks()
+})
+
+async function play(seat: typeof ANA, game: GameState, room: RoomViewDto = aPlayingRoom()) {
+  const setup = await openRoom({ seat, room, game })
+  mounted = setup.wrapper
+  await flushPromises()
+  return setup
+}
+
+/** Três jogadores: Ana e Carla dividem os detetives, Bia é o fugitivo. */
+const threePlayers = aPlayingRoom({
+  players: [
+    { id: 'p1', nickname: 'Ana', role: 'detective', connected: true },
+    { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: true },
+    { id: 'p3', nickname: 'Carla', role: 'detective', connected: false },
+  ],
+  assignment: {
+    fugitive: 'p2',
+    pieces: [
+      { pieceId: 'detective-1', kind: 'detective', controller: 'p1' },
+      { pieceId: 'detective-2', kind: 'detective', controller: 'p3' },
+    ],
+  },
+})
+
+const turnText = (wrapper: VueWrapper) => wrapper.get('[data-testid="turn"]').text()
+
+describe('Tela da partida: a vez', () => {
+  it('o fugitivo vê "Sua vez" na vez dele; os detetives, "Vez do fugitivo"', async () => {
+    const fugitive = await play(BIA, fugitiveState())
+    expect(turnText(fugitive.wrapper)).toContain('Sua vez')
+    fugitive.wrapper.unmount()
+
+    const detective = await play(ANA, detectiveState())
+    expect(turnText(detective.wrapper)).toContain('Vez do fugitivo')
+    expect(turnText(detective.wrapper)).not.toContain('Sua vez')
+  })
+
+  it('na vez de uma peça do jogador, a faixa diz qual; na de outro, diz de quem é', async () => {
+    const mine = { actor: 'detective', pieceId: 'detective-1' } as const
+    const theirs = { actor: 'detective', pieceId: 'detective-2' } as const
+    const view = aDetectiveView({ controlledPieces: ['detective-1'] })
+
+    const own = await play(ANA, detectiveState({ ...view, turn: mine }), threePlayers)
+    expect(turnText(own.wrapper)).toContain('Sua vez: Detetive 1')
+    own.wrapper.unmount()
+
+    const other = await play(ANA, detectiveState({ ...view, turn: theirs }), threePlayers)
+    expect(turnText(other.wrapper)).toContain('Vez de Detetive 2 (Carla)')
+  })
+
+  it('mostra a rodada e a próxima aparição', async () => {
+    const { wrapper } = await play(ANA, detectiveState(aDetectiveView({ round: 2 })))
+
+    const round = wrapper.get('[data-testid="round"]').text()
+    expect(round).toContain('Rodada 2 de 24')
+    expect(round).toContain('Próxima aparição: rodada 3')
+  })
+})
+
+describe('Tela da partida: movimento duplo', () => {
+  it('o fugitivo liga o movimento duplo, e a faixa acompanha as duas pernas', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+    const button = wrapper.get('[data-testid="double-move"]')
+    expect(button.text()).toContain('2')
+
+    await button.trigger('click')
+
+    expect(button.attributes('aria-pressed')).toBe('true')
+    expect(turnText(wrapper)).toContain('1º lance')
+  })
+
+  it('os detetives não têm o botão', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+
+    expect(wrapper.find('[data-testid="double-move"]').exists()).toBe(false)
+  })
+})
+
+describe('Tela da partida: painéis', () => {
+  const played = aDetectiveView({
+    round: 3,
+    turn: { actor: 'detective', pieceId: 'detective-1' },
+    log: [
+      { round: 1, ticket: 'taxi', revealedAt: null },
+      { round: 2, ticket: 'black', revealedAt: null },
+      { round: 3, ticket: 'bus', revealedAt: 7 },
+    ],
+    fugitive: { ...aDetectiveView().fugitive, lastRevealed: 7 },
+  })
+
+  it('o diário lista as rodadas com o bilhete usado e as aparições', async () => {
+    const { wrapper } = await play(ANA, detectiveState(played))
+
+    expect(wrapper.findAll('[data-testid^="log-round-"]')).toHaveLength(24)
+    expect(wrapper.get('[data-testid="log-round-1"]').text()).toContain('Táxi')
+    expect(wrapper.get('[data-testid="log-round-2"]').text()).toContain('Preto')
+    const revealed = wrapper.get('[data-testid="log-round-3"]')
+    expect(revealed.text()).toContain('Ônibus')
+    expect(revealed.text()).toContain('7')
+    expect(wrapper.get('[data-testid="log-round-8"]').classes()).toContain('reveal-round')
+  })
+
+  it('o fugitivo vê no diário a estação de cada rodada', async () => {
+    const view = aFugitiveView({
+      round: 2,
+      log: [{ round: 1, ticket: 'taxi', revealedAt: null }],
+      fugitive: {
+        ...aFugitiveView().fugitive,
+        station: 2,
+        path: [
+          { round: 0, station: 1 },
+          { round: 1, station: 2 },
+        ],
+      },
+    })
+    const { wrapper } = await play(BIA, fugitiveState(view))
+
+    expect(wrapper.get('[data-testid="log-round-1"]').text()).toContain('2')
+  })
+
+  it('o painel de bilhetes mostra os do fugitivo e os de cada peça', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+
+    await wrapper.get('[role="tab"][aria-controls="panel-tickets"]').trigger('click')
+    const tickets = wrapper.get('[data-testid="tickets"]').text()
+    expect(tickets).toContain('Fugitivo')
+    expect(tickets).toContain('Detetive 1')
+    expect(tickets).toContain('Detetive 2')
+    expect(tickets).toMatch(/Táxi\s*10/)
+    expect(tickets).toMatch(/Movimentos duplos\s*2/)
+  })
+
+  it('o painel de jogadores mostra quem controla o quê e quem caiu', async () => {
+    const { wrapper } = await play(ANA, detectiveState(), threePlayers)
+
+    await wrapper.get('[role="tab"][aria-controls="panel-players"]').trigger('click')
+    const players = wrapper.get('[data-testid="game-players"]').text()
+    expect(players).toContain('Bia')
+    expect(players).toContain('Fugitivo')
+    expect(players).toContain('Carla')
+    expect(players).toContain('Detetive 2')
+    expect(players).toContain('offline')
+  })
+})
+
+describe('Tela da partida: fim de jogo', () => {
+  const ended = aDetectiveView({
+    status: 'ended',
+    turn: null,
+    result: { winner: 'detectives', reason: 'captured' },
+    fugitive: {
+      ...aDetectiveView().fugitive,
+      path: [
+        { round: 0, station: 1 },
+        { round: 1, station: 2 },
+      ],
+    },
+  })
+
+  it('mostra quem venceu e por quê', async () => {
+    const { wrapper } = await play(ANA, detectiveState(ended), aPlayingRoom({ status: 'finished' }))
+
+    const over = wrapper.get('[data-testid="game-over"]').text()
+    expect(over).toContain('Os detetives venceram')
+    expect(over).toContain('capturado')
+    expect(turnText(wrapper)).toContain('Os detetives venceram')
+  })
+
+  it('"Voltar ao início" sai da sala', async () => {
+    const { wrapper, router, realtime } = await play(
+      ANA,
+      detectiveState(ended),
+      aPlayingRoom({ status: 'finished' }),
+    )
+
+    await wrapper.get('[data-testid="game-over"] button').trigger('click')
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    })
+    expect(realtime.last.closed).toBe(true)
+  })
+})
