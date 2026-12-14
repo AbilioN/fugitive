@@ -42,7 +42,10 @@ export const playerChannel = ({ roomCode, playerId }: Session) => `player:${room
  */
 export interface RealtimeHub extends EventPublisher {
   attach(io: ForagidoServer, application: Application): void
-  /** Envia ao socket recém-conectado o estado atual da sala e da partida, na fila da sala. */
+  /**
+   * Envia ao socket recém-conectado o estado atual da partida, na fila da sala. A sala chega pela
+   * notificação de presença (`connect`), que vem antes na mesma fila.
+   */
   snapshot(socket: ForagidoSocket): void
 }
 
@@ -101,17 +104,19 @@ export function realtimeHub(log: FastifyBaseLogger): RealtimeHub {
         for (const remote of sockets) {
           const socket = server.sockets.sockets.get(remote.id)
           if (!socket) continue
-          if (notification.type === 'RoomChanged') await sendRoom(app, socket)
-          else await sendGame(app, socket, notification.from)
+          // Cada socket à parte: uma mensagem barrada não pode deixar o resto da sala sem estado.
+          try {
+            if (notification.type === 'RoomChanged') await sendRoom(app, socket)
+            else await sendGame(app, socket, notification.from)
+          } catch (error) {
+            log.error({ err: error, roomCode: notification.roomCode }, 'mensagem barrada')
+          }
         }
       })
     },
 
     snapshot(socket) {
-      enqueue(socket.data.session.roomCode, async (app) => {
-        await sendRoom(app, socket)
-        await sendGame(app, socket)
-      })
+      enqueue(socket.data.session.roomCode, (app) => sendGame(app, socket))
     },
   }
 }
