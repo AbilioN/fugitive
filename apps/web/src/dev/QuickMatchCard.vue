@@ -122,8 +122,11 @@ async function againstBots(play: PlayerRole): Promise<void> {
 
 .bots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
-  align-items: end;
+}
+
+.bots .field {
+  grid-column: 1 / -1;
 }
 </style>
