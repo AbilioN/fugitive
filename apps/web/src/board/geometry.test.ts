@@ -11,7 +11,7 @@ import {
 
 const rect = { left: 100, top: 50, width: 800, height: 600 }
 
-describe('Editor de mapas: geometria da tela', () => {
+describe('Geometria da tela do mapa', () => {
   it('converte um ponto da tela para pixels da imagem do mapa', () => {
     const viewport = { x: 1000, y: 500, scale: 0.5 }
 

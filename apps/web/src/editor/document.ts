@@ -1,14 +1,12 @@
 import type { MapConnection, MapFile, MapStation, MapTransport } from '@foragido/map-tools'
+import type { Point } from '../board/geometry'
 
 /**
  * Operações puras do editor sobre um `map.json`: cada uma devolve um mapa novo e nunca altera o
  * recebido, o que deixa o desfazer/refazer trivial.
  */
 
-export interface Point {
-  readonly x: number
-  readonly y: number
-}
+export type { Point }
 
 /** Catálogo inicial de um mapa novo (paleta provisória de `docs/mapas.md`). */
 export const DEFAULT_TRANSPORTS: readonly MapTransport[] = [

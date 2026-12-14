@@ -1,0 +1,63 @@
+import type { MapFile } from '@foragido/map-tools'
+import { describe, expect, it } from 'vitest'
+import { connectionLines, drawingUnit } from './lines'
+
+// Caracterização: o desenho das conexões saiu do EditorCanvas para ser usado também no tabuleiro.
+
+const map: Pick<MapFile, 'background' | 'stations' | 'transports' | 'connections'> = {
+  background: { file: 'bg.svg', width: 1000, height: 500 },
+  stations: [
+    { id: 1, x: 0, y: 0 },
+    { id: 2, x: 100, y: 0 },
+  ],
+  transports: [
+    { id: 'taxi', label: 'Táxi', ticket: 'taxi', color: '#111111', specialOnly: false },
+    {
+      id: 'metro',
+      label: 'Metrô',
+      ticket: 'metro',
+      color: '#222222',
+      specialOnly: false,
+      pattern: 'double',
+    },
+    {
+      id: 'bus',
+      label: 'Ônibus',
+      ticket: 'bus',
+      color: '#333333',
+      specialOnly: false,
+      pattern: 'dashed',
+    },
+  ],
+  connections: [
+    { a: 1, b: 2, transport: 'taxi' },
+    { a: 2, b: 1, transport: 'metro' },
+    { a: 1, b: 2, transport: 'bus' },
+    { a: 1, b: 9, transport: 'taxi' },
+  ],
+}
+
+describe('Desenho das conexões do mapa', () => {
+  it('a unidade de desenho acompanha o maior lado da imagem', () => {
+    expect(drawingUnit({ width: 1000, height: 500 })).toBe(2)
+  })
+
+  it('conexões paralelas entre as mesmas estações ficam lado a lado, centradas', () => {
+    const lines = connectionLines(map)
+
+    expect(lines.map((line) => line.start.y)).toEqual([-4, 0, 4])
+    expect(lines.map((line) => line.id)).toEqual(['1-2-taxi', '2-1-metro', '1-2-bus'])
+  })
+
+  it('cada transporte tem cor e padrão próprios', () => {
+    const [taxi, metro, bus] = connectionLines(map)
+
+    expect(taxi).toMatchObject({ color: '#111111', dash: undefined, double: false, width: 2.2 })
+    expect(metro).toMatchObject({ color: '#222222', double: true, width: 3.6 })
+    expect(bus).toMatchObject({ color: '#333333', dash: '6 4' })
+  })
+
+  it('ignora conexões para estações que não existem', () => {
+    expect(connectionLines(map)).toHaveLength(3)
+  })
+})

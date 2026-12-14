@@ -1,9 +1,13 @@
-import type { Point } from './document'
+/** Um ponto em pixels da imagem do mapa (ou da tela, conforme o contexto). */
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
 
 /**
- * Janela do editor sobre o mapa: `x`/`y` é o ponto do mapa no canto superior esquerdo da tela e
- * `scale` quantos pixels de tela vale um pixel da imagem. Tudo aqui é matemática pura, testável
- * sem navegador.
+ * Janela sobre o mapa, no editor e no tabuleiro: `x`/`y` é o ponto do mapa no canto superior
+ * esquerdo da tela e `scale` quantos pixels de tela vale um pixel da imagem. Tudo aqui é
+ * matemática pura, testável sem navegador.
  */
 export interface Viewport {
   readonly x: number

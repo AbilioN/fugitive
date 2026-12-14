@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { Point } from './document'
 import {
   fitToView,
-  offsetSegment,
   panBy,
-  parallelOffset,
   toMapPoint,
   viewBox,
   zoomAt,
+  type Point,
   type ScreenRect,
   type Viewport,
-} from './geometry'
+} from '../board/geometry'
+import { connectionLines, drawingUnit } from '../board/lines'
 import { useEditorStore } from './store'
 
 const editor = useEditorStore()
@@ -23,54 +22,15 @@ const rect = ref<ScreenRect>({ left: 0, top: 0, width: 1000, height: 700 })
 const cursor = ref<Point | null>(null)
 
 const size = computed(() => editor.map?.background ?? { width: 1000, height: 700 })
-/** Unidade de desenho proporcional ao tamanho da imagem: linhas e estações legíveis em qualquer mapa. */
-const unit = computed(() => Math.max(size.value.width, size.value.height) / 500)
+const unit = computed(() => drawingUnit(size.value))
 const radius = computed(() => unit.value * 4)
 const box = computed(() => viewBox(viewport.value, rect.value))
 
 const stations = computed(() => editor.map?.stations ?? [])
 const starts = computed(() => new Set(editor.map?.startStations ?? []))
 
-const DASHES: Readonly<Record<string, (u: number) => string>> = {
-  dashed: (u) => `${u * 3} ${u * 2}`,
-  dotted: (u) => `${u * 0.1} ${u * 1.6}`,
-}
-
 /** Conexões prontas para desenhar; as paralelas entre as mesmas estações ficam lado a lado. */
-const lines = computed(() => {
-  const map = editor.map
-  if (!map) return []
-  const position = new Map(map.stations.map((station) => [station.id, station]))
-  const transports = new Map(map.transports.map((transport) => [transport.id, transport]))
-  const groups = new Map<string, number>()
-  const indexes = map.connections.map(({ a, b }) => {
-    const key = `${Math.min(a, b)}-${Math.max(a, b)}`
-    const index = groups.get(key) ?? 0
-    groups.set(key, index + 1)
-    return { key, index }
-  })
-  return map.connections.flatMap((connection, i) => {
-    const from = position.get(connection.a)
-    const to = position.get(connection.b)
-    const slot = indexes[i]
-    if (!from || !to || !slot) return []
-    const transport = transports.get(connection.transport)
-    const count = groups.get(slot.key) ?? 1
-    const [start, end] = offsetSegment(from, to, parallelOffset(slot.index, count, unit.value * 2))
-    const pattern = transport?.pattern ?? 'solid'
-    return [
-      {
-        id: `${connection.a}-${connection.b}-${connection.transport}`,
-        start,
-        end,
-        color: transport?.color ?? '#8a9199',
-        width: unit.value * (pattern === 'double' ? 1.8 : 1.1),
-        dash: DASHES[pattern]?.(unit.value),
-        double: pattern === 'double',
-      },
-    ]
-  })
-})
+const lines = computed(() => (editor.map ? connectionLines(editor.map) : []))
 
 const pendingStation = computed(() =>
   stations.value.find((station) => station.id === editor.pending),
