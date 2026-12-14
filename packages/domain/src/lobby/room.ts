@@ -1,6 +1,7 @@
+import type { Actor } from '../game/legal-moves'
 import type { RandomSource } from '../game/setup'
 import type { DetectiveKind } from '../game/state'
-import { BASE_RULES } from '../rules/game-rules'
+import { BASE_RULES, type GameRules } from '../rules/game-rules'
 import { err, ok, type Result } from '../shared/result'
 
 /** Limites da sala que não são regras do jogo (essas ficam em `GameRules`). */
@@ -62,6 +63,10 @@ export type RoomError =
   | { readonly type: 'RoomNotInLobby' }
   | { readonly type: 'PlayerNotInRoom' }
   | { readonly type: 'NotHost' }
+  | {
+      readonly type: 'NotReady'
+      readonly problem: 'no-fugitive' | 'player-without-role' | 'no-detective'
+    }
   | { readonly type: 'RoleUnavailable'; readonly role: PlayerRole }
   | { readonly type: 'InvalidSettings'; readonly problem: 'map' | 'detectives' | 'police' }
 
@@ -171,6 +176,54 @@ export function setConnected(
     return err({ type: 'PlayerNotInRoom' })
   }
   return ok(updatePlayer(room, playerId, { connected }))
+}
+
+/**
+ * O anfitrião inicia a partida `gameId`. As peças perseguidoras são repartidas em rodízio entre
+ * os jogadores-detetive, na ordem de entrada: primeiro os detetives, depois os policiais.
+ */
+export function startRoom(room: Room, playerId: string, gameId: string): Result<Room, RoomError> {
+  if (room.status !== 'lobby') return err({ type: 'RoomNotInLobby' })
+  if (room.hostId !== playerId) return err({ type: 'NotHost' })
+  const notReady = (problem: 'no-fugitive' | 'player-without-role' | 'no-detective') =>
+    err<RoomError>({ type: 'NotReady', problem })
+  const fugitive = room.players.find((player) => player.role === 'fugitive')
+  if (!fugitive) return notReady('no-fugitive')
+  if (room.players.some((player) => player.role === null)) return notReady('player-without-role')
+  const detectives = room.players.filter((player) => player.role === 'detective')
+  if (detectives.length === 0) return notReady('no-detective')
+
+  const kinds: DetectiveKind[] = [
+    ...Array.from({ length: room.settings.detectives }, () => 'detective' as const),
+    ...Array.from({ length: room.settings.police }, () => 'police' as const),
+  ]
+  const counters: Record<DetectiveKind, number> = { detective: 0, police: 0 }
+  const pieces = kinds.map((kind, index): PieceAssignment => {
+    counters[kind] += 1
+    const controller = detectives[index % detectives.length] as RoomPlayer
+    return { pieceId: `${kind}-${String(counters[kind])}`, kind, controller: controller.id }
+  })
+  return ok({ ...room, status: 'playing', gameId, assignment: { fugitive: fugitive.id, pieces } })
+}
+
+/** As regras da partida da sala: as regras base, com o modo policial se houver policiais. */
+export function roomRules(settings: RoomSettings): GameRules {
+  return { ...BASE_RULES, maxPolice: settings.police }
+}
+
+/** Se o jogador controla a peça (o fugitivo ou um perseguidor) na partida da sala. */
+export function controls(room: Room, playerId: string, actor: Actor): boolean {
+  const { assignment } = room
+  if (!assignment) return false
+  if (actor.role === 'fugitive') return assignment.fugitive === playerId
+  return assignment.pieces.some(
+    (piece) => piece.pieceId === actor.id && piece.controller === playerId,
+  )
+}
+
+/** A partida da sala acabou. As peças continuam registradas, para o fim de jogo e o replay. */
+export function finishRoom(room: Room): Room {
+  return { ...room, status: 'finished' }
 }
 
 function updatePlayer(room: Room, playerId: string, changes: Partial<RoomPlayer>): Room {
