@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import { BASE_RULES } from '../rules/game-rules'
+import { seededRandom } from '../testing/random'
+import {
+  createRoom,
+  generateRoomCode,
+  isRoomCode,
+  ROOM_LIMITS,
+  type NewRoom,
+  type Room,
+} from './room'
+
+const newRoom = (changes: Partial<NewRoom> = {}): NewRoom => ({
+  code: 'ABC234',
+  host: { id: 'p1', nickname: 'Ana' },
+  settings: { mapId: 'tiny-city', detectives: 3, police: 0 },
+  ...changes,
+})
+
+function created(changes: Partial<NewRoom> = {}): Room {
+  const result = createRoom(newRoom(changes))
+  if (!result.ok) throw new Error(JSON.stringify(result.error))
+  return result.value
+}
+
+describe('Código da sala', () => {
+  it('tem 6 caracteres, sem letras e números que se confundem (I, O, 0 e 1)', () => {
+    const random = seededRandom(7)
+    const codes = Array.from({ length: 200 }, () => generateRoomCode(random))
+
+    for (const code of codes) {
+      expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/)
+      expect(isRoomCode(code)).toBe(true)
+    }
+    expect(new Set(codes).size).toBeGreaterThan(190)
+  })
+
+  it('é reproduzível com a mesma fonte de aleatoriedade', () => {
+    expect(generateRoomCode(seededRandom(3))).toBe(generateRoomCode(seededRandom(3)))
+  })
+
+  it('reconhece códigos fora do formato', () => {
+    expect(isRoomCode('abc234')).toBe(false)
+    expect(isRoomCode('ABC23')).toBe(false)
+    expect(isRoomCode('ABCIO1')).toBe(false)
+  })
+})
+
+describe('Criar sala', () => {
+  it('a sala nasce no lobby, com o anfitrião sem papel e ainda desconectado', () => {
+    expect(created()).toEqual({
+      code: 'ABC234',
+      hostId: 'p1',
+      settings: { mapId: 'tiny-city', detectives: 3, police: 0 },
+      players: [{ id: 'p1', nickname: 'Ana', role: null, connected: false }],
+      status: 'lobby',
+      gameId: null,
+      assignment: null,
+    })
+  })
+
+  it('o apelido perde os espaços das pontas', () => {
+    expect(created({ host: { id: 'p1', nickname: '  Ana  ' } }).players[0]?.nickname).toBe('Ana')
+  })
+
+  it.each(['', '   ', 'x'.repeat(ROOM_LIMITS.nickname.max + 1)])(
+    'recusa o apelido "%s"',
+    (nickname) => {
+      expect(createRoom(newRoom({ host: { id: 'p1', nickname } }))).toEqual({
+        ok: false,
+        error: { type: 'InvalidNickname' },
+      })
+    },
+  )
+
+  it('o número de detetives respeita o intervalo das regras (2 a 5)', () => {
+    const { min, max } = BASE_RULES.detectives
+    for (const detectives of [min - 1, max + 1, 2.5]) {
+      expect(
+        createRoom(newRoom({ settings: { mapId: 'tiny-city', detectives, police: 0 } })),
+      ).toEqual({ ok: false, error: { type: 'InvalidSettings', problem: 'detectives' } })
+    }
+    for (const detectives of [min, max]) {
+      expect(
+        createRoom(newRoom({ settings: { mapId: 'tiny-city', detectives, police: 0 } })).ok,
+      ).toBe(true)
+    }
+  })
+
+  it(`aceita de 0 a ${String(ROOM_LIMITS.maxPolice)} policiais`, () => {
+    for (const police of [-1, ROOM_LIMITS.maxPolice + 1, 0.5]) {
+      expect(
+        createRoom(newRoom({ settings: { mapId: 'tiny-city', detectives: 2, police } })),
+      ).toEqual({ ok: false, error: { type: 'InvalidSettings', problem: 'police' } })
+    }
+    expect(
+      createRoom(
+        newRoom({ settings: { mapId: 'tiny-city', detectives: 2, police: ROOM_LIMITS.maxPolice } }),
+      ).ok,
+    ).toBe(true)
+  })
+
+  it('exige um mapa', () => {
+    expect(createRoom(newRoom({ settings: { mapId: '', detectives: 2, police: 0 } }))).toEqual({
+      ok: false,
+      error: { type: 'InvalidSettings', problem: 'map' },
+    })
+  })
+})
