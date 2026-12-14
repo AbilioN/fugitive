@@ -22,10 +22,30 @@ import {
 } from '@foragido/domain'
 import type { AppError } from '../errors'
 import type { RoomRecord, Session } from '../ports'
+import {
+  projectEvents,
+  projectGame,
+  type DetectiveEvent,
+  type DetectiveView,
+  type FugitiveView,
+} from '../projections/game-view'
 import { loadRoom, type Context } from './context'
 
 /** Os lances que um jogador pode pedir. O `StartGame` é do anfitrião, via `startGame`. */
 export type PlayerCommand = MoveFugitive | DoubleMoveFugitive | MoveDetective
+
+/** O estado da partida para um jogador: a visão do papel e os eventos desde `from`. */
+export type GameUpdate =
+  | {
+      readonly version: number
+      readonly view: FugitiveView
+      readonly events: readonly GameEvent[]
+    }
+  | {
+      readonly version: number
+      readonly view: DetectiveView
+      readonly events: readonly DetectiveEvent[]
+    }
 
 export function gameUseCases(ctx: Context) {
   /**
@@ -105,6 +125,30 @@ export function gameUseCases(ctx: Context) {
         if (!decision.ok) return decision
         return commit(session, record.value, room, room.gameId, events.length, decision.value)
       })
+    },
+
+    /**
+     * A visão da partida que cabe ao jogador. Com `from`, inclui os eventos novos desde essa
+     * versão, projetados pelo papel; sem `from` (conexão ou reconexão), só a visão.
+     */
+    async gameUpdate(session: Session, from?: number): Promise<Result<GameUpdate, AppError>> {
+      const record = await loadRoom(ctx, session.roomCode)
+      if (!record.ok) return record
+      const { room } = record.value
+      if (room.gameId === null || room.assignment === null) return err({ type: 'NoGame' })
+      const events = await ctx.games.load(room.gameId)
+      const view = projectGame({
+        gameId: room.gameId,
+        events,
+        assignment: room.assignment,
+        playerId: session.playerId,
+      })
+      const recent = from === undefined ? [] : events.slice(from)
+      return ok(
+        view.role === 'fugitive'
+          ? { version: events.length, view, events: projectEvents(recent, 'fugitive') }
+          : { version: events.length, view, events: projectEvents(recent, 'detective') },
+      )
     },
   }
 }
