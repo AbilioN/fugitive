@@ -90,3 +90,42 @@ describe('Posições possíveis do fugitivo: o que os detetives eliminam', () =>
     expect(possible(...events, detectiveMoved('d2', 5, 6))).toEqual([2])
   })
 })
+
+describe('Posições possíveis do fugitivo: aparições, movimento duplo e captura', () => {
+  const revealed = (round: number, station: number): PublicGameEvent => ({
+    type: 'FugitiveRevealed',
+    round,
+    station: stationId(station),
+  })
+
+  it('uma aparição reduz as possibilidades à estação revelada', () => {
+    // Candidatas {1, 3, 5}; de táxi, {2, 6}. A aparição diz que é 6.
+    const events = [started(4), fugitiveMoved(1, 'taxi'), revealed(1, 6)]
+    expect(possible(...events)).toEqual([6])
+
+    // E a partir dela o conjunto volta a crescer pelos bilhetes seguintes.
+    expect(possible(...events, fugitiveMoved(2, 'taxi'))).toEqual([5])
+  })
+
+  it('no movimento duplo, as possibilidades crescem duas vezes, sem os detetives no meio', () => {
+    expect(
+      // Candidatas {1, 3}; de táxi, {2}; de novo de táxi, {1, 3}.
+      possible(
+        started(5),
+        { type: 'DoubleMoveUsed', round: 1 },
+        fugitiveMoved(1, 'taxi'),
+        fugitiveMoved(2, 'taxi'),
+      ),
+    ).toEqual([1, 3])
+  })
+
+  it('na captura, o fugitivo está onde o detetive parou', () => {
+    expect(
+      possible(started(1, 5), fugitiveMoved(1, 'black'), detectiveMoved('d1', 1, 2), {
+        type: 'GameEnded',
+        winner: 'detectives',
+        reason: 'captured',
+      }),
+    ).toEqual([2])
+  })
+})
