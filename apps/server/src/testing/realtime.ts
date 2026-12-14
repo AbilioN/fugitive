@@ -13,6 +13,10 @@ import { FIXTURE_MAPS_DIR } from './fixtures'
 
 export type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
+type ServerEvent = keyof ServerToClientEvents
+/** O payload de um evento do servidor, como o contrato o descreve. */
+export type Payload<E extends ServerEvent> = Parameters<ServerToClientEvents[E]>[0]
+
 /** Tudo o que um cliente recebeu: eventos do servidor e respostas (acks) aos seus pedidos. */
 export interface Frame {
   readonly kind: 'event' | 'ack'
@@ -26,9 +30,9 @@ export interface TestClient {
   /** Envia um pedido e espera o ack, que também fica gravado em `frames`. */
   request(event: keyof ClientToServerEvents, payload: unknown): Promise<Ack>
   /** O último payload recebido do evento. */
-  latest<T = unknown>(event: keyof ServerToClientEvents): T | undefined
+  latest<E extends ServerEvent>(event: E): Payload<E> | undefined
   /** Os payloads recebidos do evento, em ordem. */
-  received<T = unknown>(event: keyof ServerToClientEvents): T[]
+  received<E extends ServerEvent>(event: E): Payload<E>[]
   close(): void
 }
 
@@ -92,11 +96,11 @@ export async function startServer(config: AppConfig = {}) {
           frames.push({ kind: 'ack', name: event, payload: ack })
           return ack
         },
-        latest: <T>(event: string) => client.received<T>(event as never).at(-1),
-        received: <T>(event: string) =>
+        latest: (event) => client.received(event).at(-1),
+        received: <E extends ServerEvent>(event: E) =>
           frames
             .filter((frame) => frame.kind === 'event' && frame.name === event)
-            .map((frame) => frame.payload as T),
+            .map((frame) => frame.payload as Payload<E>),
         close: () => socket.disconnect(),
       }
       clients.push(client)

@@ -25,7 +25,7 @@ describe('Conexão de tempo real', () => {
     const host = await server.createRoom('Ana', settings)
     const ana = await server.connect(host.token)
 
-    const room = await eventually(() => ana.latest<RoomViewDto>('room:state'))
+    const room = await eventually(() => ana.latest('room:state'))
 
     expect(RoomViewSchema.parse(room).code).toBe(host.roomCode)
     expect(presence(room)).toEqual(['Ana:on'])

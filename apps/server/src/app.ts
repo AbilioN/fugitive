@@ -1,7 +1,6 @@
 import {
   createApplication,
   type Clock,
-  type EventPublisher,
   type IdGenerator,
   type RandomSource,
 } from '@foragido/application'
@@ -17,6 +16,8 @@ import { fileMapCatalog } from './adapters/map-catalog'
 import { cryptoIds, cryptoRandom, systemClock } from './adapters/system'
 import { registerMapRoutes } from './http/maps'
 import { registerRoomRoutes } from './http/rooms'
+import { realtimeHub } from './realtime/hub'
+import { attachRealtime } from './realtime/socket-server'
 
 export interface AppConfig {
   readonly logger?: boolean
@@ -28,11 +29,14 @@ export interface AppConfig {
   readonly ids?: IdGenerator
 }
 
-/** Monta a aplicação sem abrir porta, para que os testes usem `app.inject()`. */
+/**
+ * Monta o servidor sem abrir porta: HTTP (Fastify) e tempo real (Socket.IO), sobre a aplicação
+ * com os adapters em memória. Os testes usam `app.inject()` ou `listen({ port: 0 })`.
+ */
 export function buildApp(config: AppConfig = {}): FastifyInstance {
   const app = Fastify({ logger: config.logger ?? false })
   const mapFiles = createFileMapCatalog(config.mapsDir ?? REPO_MAPS_DIR)
-  const publisher: EventPublisher = { publish: () => undefined }
+  const hub = realtimeHub(app.log)
   const application = createApplication({
     rooms: inMemoryRoomRepository(),
     games: inMemoryGameRepository(),
@@ -41,7 +45,7 @@ export function buildApp(config: AppConfig = {}): FastifyInstance {
     clock: config.clock ?? systemClock(),
     random: config.random ?? cryptoRandom(),
     ids: config.ids ?? cryptoIds(),
-    publisher,
+    publisher: hub,
   })
 
   // Erros do próprio Fastify (JSON quebrado etc.) também saem no formato do contrato.
@@ -55,6 +59,7 @@ export function buildApp(config: AppConfig = {}): FastifyInstance {
   app.get('/health', (): HealthResponse => ({ status: 'ok' }))
   registerMapRoutes(app, mapFiles)
   registerRoomRoutes(app, application)
+  attachRealtime(app, application, hub)
 
   return app
 }
