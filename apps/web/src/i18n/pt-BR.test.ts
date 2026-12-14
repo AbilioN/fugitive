@@ -1,0 +1,43 @@
+import { ERROR_CODES } from '@foragido/contracts'
+import { describe, expect, it } from 'vitest'
+import { endMessage, errorMessage, pieceLabel, TICKET_LABELS } from './pt-BR'
+
+describe('Textos da interface (pt-BR)', () => {
+  it('todo código de erro do contrato tem uma mensagem para o jogador', () => {
+    for (const code of ERROR_CODES) {
+      expect(errorMessage({ code }), code).not.toBe('')
+      expect(errorMessage({ code }), code).not.toContain(code)
+    }
+    expect(errorMessage({ code: 'network' })).toMatch(/conexão/i)
+    expect(errorMessage({ code: 'bad-response' })).not.toBe('')
+  })
+
+  it('o detalhe de um erro deixa a mensagem mais precisa', () => {
+    expect(errorMessage({ code: 'illegal-move', detail: 'station-occupied' })).toMatch(/ocupada/)
+    expect(errorMessage({ code: 'not-ready', detail: 'no-fugitive' })).toMatch(/fugitivo/)
+    expect(errorMessage({ code: 'role-unavailable', detail: 'fugitive' })).toMatch(/fugitivo/)
+    expect(errorMessage({ code: 'illegal-move', detail: 'desconhecido' })).toBe(
+      errorMessage({ code: 'illegal-move' }),
+    )
+  })
+
+  it('as peças perseguidoras têm nome e número', () => {
+    expect(pieceLabel('detective-1')).toBe('Detetive 1')
+    expect(pieceLabel('police-2')).toBe('Policial 2')
+    expect(pieceLabel('outra')).toBe('outra')
+  })
+
+  it('os bilhetes têm nome', () => {
+    expect(TICKET_LABELS).toEqual({ taxi: 'Táxi', bus: 'Ônibus', metro: 'Metrô', black: 'Preto' })
+  })
+
+  it('o fim de jogo diz quem venceu e por quê', () => {
+    expect(endMessage({ winner: 'detectives', reason: 'captured' })).toEqual({
+      title: 'Os detetives venceram',
+      reason: 'O fugitivo foi capturado.',
+    })
+    expect(endMessage({ winner: 'fugitive', reason: 'fugitive-escaped' }).title).toBe(
+      'O fugitivo venceu',
+    )
+  })
+})
