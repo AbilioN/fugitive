@@ -161,6 +161,18 @@ export function updateSettings(
   return ok({ ...room, settings })
 }
 
+/** Presença do jogador. Vale em qualquer fase da sala, para a reconexão durante a partida. */
+export function setConnected(
+  room: Room,
+  playerId: string,
+  connected: boolean,
+): Result<Room, RoomError> {
+  if (!room.players.some((player) => player.id === playerId)) {
+    return err({ type: 'PlayerNotInRoom' })
+  }
+  return ok(updatePlayer(room, playerId, { connected }))
+}
+
 function updatePlayer(room: Room, playerId: string, changes: Partial<RoomPlayer>): Room {
   return {
     ...room,
