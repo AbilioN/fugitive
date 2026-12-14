@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { stationId as s } from '../shared/station-id'
 import { aGame } from '../testing/game-builder'
 import { aGraph } from '../testing/graph-builder'
-import { legalMoves, validateMove, type Actor } from './legal-moves'
+import { createWallet, unlimitedWallet } from '../tickets/ticket-wallet'
+import { legalMoves, reachableMoves, validateMove, type Actor, type Mover } from './legal-moves'
 
 const FUGITIVE: Actor = { role: 'fugitive' }
 const detective = (id: string): Actor => ({ role: 'detective', id })
@@ -183,5 +184,63 @@ describe('Validação de um movimento', () => {
     expect(
       validateMove(graph, detectivesTurn, detective('d1'), { to: s(2), ticket: 'black' }),
     ).toEqual(illegal('wrong-ticket'))
+  })
+})
+
+describe('Prévia de lances de uma peça avulsa (sem a partida inteira)', () => {
+  const blockedNone = new Set<ReturnType<typeof s>>()
+
+  it('segue as mesmas regras: só conexões cujo bilhete a peça tem, sem as estações bloqueadas', () => {
+    const mover: Mover = {
+      station: s(1),
+      wallet: createWallet({ taxi: 1, bus: 1 }),
+      isFugitive: false,
+      blocked: new Set([s(3)]),
+    }
+
+    expect(reachableMoves(graph, mover)).toEqual([{ to: 2, ticket: 'taxi' }])
+  })
+
+  it('o fugitivo com bilhete preto alcança também a conexão especial', () => {
+    const mover: Mover = {
+      station: s(1),
+      wallet: createWallet({ black: 1 }),
+      isFugitive: true,
+      blocked: blockedNone,
+    }
+
+    expect(reachableMoves(graph, mover).map((move) => move.to)).toEqual([2, 3, 4, 5])
+  })
+
+  it('um policial, com bilhetes ilimitados, alcança todas as conexões comuns', () => {
+    const mover: Mover = {
+      station: s(1),
+      wallet: unlimitedWallet(),
+      isFugitive: false,
+      blocked: blockedNone,
+    }
+
+    expect(reachableMoves(graph, mover)).toEqual([
+      { to: 2, ticket: 'taxi' },
+      { to: 3, ticket: 'bus' },
+      { to: 4, ticket: 'metro' },
+    ])
+  })
+
+  it('dá os mesmos lances que a partida dá à peça correspondente', () => {
+    const state = aGame()
+      .withFugitiveAt(1)
+      .withDetectivesAt(2, 6)
+      .withFugitiveTickets({ taxi: 1, bus: 1, black: 1 })
+      .build()
+
+    expect(
+      reachableMoves(graph, {
+        station: s(1),
+        wallet: state.fugitive.wallet,
+        isFugitive: true,
+        blocked: new Set([s(2), s(6)]),
+      }),
+    ).toEqual(legalMoves(graph, state, FUGITIVE))
   })
 })
