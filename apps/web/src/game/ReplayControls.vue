@@ -68,8 +68,10 @@ onBeforeUnmount(stop)
       </button>
     </header>
     <p class="step" aria-live="polite">
-      <strong>Lance {{ frame.step }} de {{ frame.total }}</strong>
-      <span v-if="frame.last"> · Rodada {{ frame.last.round }}</span>
+      <span>
+        <strong>Lance {{ frame.step }} de {{ frame.total }}</strong>
+        <span v-if="frame.last"> · Rodada {{ frame.last.round }}</span>
+      </span>
       <span class="move">{{ description }}</span>
     </p>
     <input

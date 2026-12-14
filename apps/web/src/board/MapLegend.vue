@@ -5,7 +5,7 @@ import { useRoomStore } from '../stores/room'
 import { transportLegend } from './lines'
 
 // A legenda dos transportes: o nome, o bilhete e uma amostra do padrão da linha, que distingue
-// os transportes sem depender só da cor.
+// os transportes sem depender só da cor. Começa fechada para não cobrir o canto do mapa.
 const SAMPLE_UNIT = 2
 
 const store = useRoomStore()
@@ -15,7 +15,7 @@ const entries = computed(() =>
 </script>
 
 <template>
-  <details v-if="entries.length > 0" data-testid="legend" class="legend" open>
+  <details v-if="entries.length > 0" data-testid="legend" class="legend">
     <summary>Legenda</summary>
     <ul>
       <li v-for="entry in entries" :key="entry.id">
