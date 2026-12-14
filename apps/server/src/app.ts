@@ -1,24 +1,60 @@
-import type { HealthResponse } from '@foragido/contracts'
+import {
+  createApplication,
+  type Clock,
+  type EventPublisher,
+  type IdGenerator,
+  type RandomSource,
+} from '@foragido/application'
+import type { ErrorResponse, HealthResponse } from '@foragido/contracts'
 import { createFileMapCatalog, REPO_MAPS_DIR } from '@foragido/map-tools/node'
-import Fastify, { type FastifyInstance } from 'fastify'
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
+import {
+  inMemoryGameRepository,
+  inMemoryRoomRepository,
+  inMemorySessionStore,
+} from './adapters/in-memory'
+import { fileMapCatalog } from './adapters/map-catalog'
+import { cryptoIds, cryptoRandom, systemClock } from './adapters/system'
 import { registerMapRoutes } from './http/maps'
+import { registerRoomRoutes } from './http/rooms'
 
 export interface AppConfig {
   readonly logger?: boolean
   /** A pasta das cidades. Por padrão, a `maps/` do repositório. */
   readonly mapsDir?: string
+  /** Relógio, aleatoriedade e ids injetáveis, para testes determinísticos. */
+  readonly clock?: Clock
+  readonly random?: RandomSource
+  readonly ids?: IdGenerator
 }
 
 /** Monta a aplicação sem abrir porta, para que os testes usem `app.inject()`. */
-export function buildApp({
-  logger = false,
-  mapsDir = REPO_MAPS_DIR,
-}: AppConfig = {}): FastifyInstance {
-  const app = Fastify({ logger })
-  const mapFiles = createFileMapCatalog(mapsDir)
+export function buildApp(config: AppConfig = {}): FastifyInstance {
+  const app = Fastify({ logger: config.logger ?? false })
+  const mapFiles = createFileMapCatalog(config.mapsDir ?? REPO_MAPS_DIR)
+  const publisher: EventPublisher = { publish: () => undefined }
+  const application = createApplication({
+    rooms: inMemoryRoomRepository(),
+    games: inMemoryGameRepository(),
+    sessions: inMemorySessionStore(),
+    maps: fileMapCatalog(mapFiles),
+    clock: config.clock ?? systemClock(),
+    random: config.random ?? cryptoRandom(),
+    ids: config.ids ?? cryptoIds(),
+    publisher,
+  })
+
+  // Erros do próprio Fastify (JSON quebrado etc.) também saem no formato do contrato.
+  app.setErrorHandler<FastifyError>((error, request, reply) => {
+    const status = error.statusCode ?? 500
+    if (status >= 500) request.log.error(error)
+    const body: ErrorResponse = { error: { code: status < 500 ? 'bad-request' : 'internal' } }
+    return reply.code(status < 500 ? 400 : 500).send(body)
+  })
 
   app.get('/health', (): HealthResponse => ({ status: 'ok' }))
   registerMapRoutes(app, mapFiles)
+  registerRoomRoutes(app, application)
 
   return app
 }
