@@ -31,6 +31,7 @@ const detectiveView = {
     lastRevealed: null,
     path: null,
   },
+  possible: [2, 3, 8],
   result: null,
   controlledPieces: ['detective-1', 'police-1'],
 }
@@ -106,6 +107,14 @@ describe('Visão do detetive (o contrato é estrito)', () => {
         result: { winner: 'fugitive', reason: 'fugitive-escaped' },
       }),
     ).toBe(true)
+  })
+
+  it('traz as posições possíveis do fugitivo, ou nada com o assistente desligado', () => {
+    expect(ok(DetectiveViewSchema, { ...detectiveView, possible: null })).toBe(true)
+    expect(ok(DetectiveViewSchema, { ...detectiveView, possible: [] })).toBe(true)
+    expect(ok(DetectiveViewSchema, { ...detectiveView, possible: [0] })).toBe(false)
+    expect(ok(FugitiveViewSchema, { ...fugitiveView, possible: null })).toBe(true)
+    expect(ok(DetectiveViewSchema, { ...detectiveView, possible: undefined })).toBe(false)
   })
 
   it('recusa qualquer campo a mais, em qualquer nível', () => {
