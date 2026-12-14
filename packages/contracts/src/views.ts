@@ -52,6 +52,24 @@ const TurnSchema = z
 
 const GameResultSchema = z.strictObject({ winner: WinnerSchema, reason: EndReasonSchema })
 
+/** A partida inteira, para o replay do fim de jogo (ADR-0009). */
+const ReplaySchema = z.strictObject({
+  start: z.strictObject({
+    fugitive: StationIdSchema,
+    pieces: z.array(z.strictObject({ id: z.string(), station: StationIdSchema })),
+  }),
+  moves: z.array(
+    z.strictObject({
+      round: CountSchema,
+      /** `fugitive` ou o id da peça perseguidora. */
+      piece: z.string(),
+      from: StationIdSchema,
+      to: StationIdSchema,
+      ticket: TicketTypeSchema,
+    }),
+  ),
+})
+
 const fugitivePublic = {
   tickets: TicketCountsSchema,
   doubleMoves: CountSchema,
@@ -70,6 +88,8 @@ const gameViewBase = {
   log: z.array(LogEntrySchema),
   /** Onde o fugitivo pode estar, pelo que é público; `null` com o assistente desligado. */
   possible: z.array(StationIdSchema).nullable(),
+  /** Todos os lances, inclusive os do fugitivo; só no fim da partida. */
+  replay: ReplaySchema.nullable(),
   result: GameResultSchema.nullable(),
   controlledPieces: z.array(z.string()),
 }
@@ -97,6 +117,10 @@ export const DetectiveViewSchema = z
   .refine((view) => view.status === 'ended' || view.fugitive.path === null, {
     error: 'O trajeto do fugitivo só pode ir aos detetives no fim da partida.',
     path: ['fugitive', 'path'],
+  })
+  .refine((view) => view.status === 'ended' || view.replay === null, {
+    error: 'O replay só pode ir aos detetives no fim da partida.',
+    path: ['replay'],
   })
 
 // Eventos

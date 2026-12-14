@@ -135,9 +135,8 @@ describe('Visão do detetive (o contrato é estrito)', () => {
 
     expect(ok(DetectiveViewSchema, { ...detectiveView, replay })).toBe(false)
     expect(ok(DetectiveViewSchema, { ...ended, replay })).toBe(true)
-    expect(ok(FugitiveViewSchema, { ...fugitiveView, ...ended, role: 'fugitive', replay })).toBe(
-      true,
-    )
+    const { status, turn, result } = ended
+    expect(ok(FugitiveViewSchema, { ...fugitiveView, status, turn, result, replay })).toBe(true)
     expect(
       ok(DetectiveViewSchema, {
         ...ended,

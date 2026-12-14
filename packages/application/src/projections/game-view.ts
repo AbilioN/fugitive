@@ -47,6 +47,24 @@ export interface PathStep {
 export type TurnView =
   { readonly actor: 'fugitive' } | { readonly actor: 'detective'; readonly pieceId: string } | null
 
+/** Um lance da partida, de qualquer peça. `piece` é `fugitive` ou o id da peça perseguidora. */
+export interface ReplayMove {
+  readonly round: number
+  readonly piece: string
+  readonly from: StationId
+  readonly to: StationId
+  readonly ticket: TicketType
+}
+
+/** A partida inteira: as posições de início e os lances em ordem (ADR-0009). */
+export interface ReplayView {
+  readonly start: {
+    readonly fugitive: StationId
+    readonly pieces: readonly { readonly id: string; readonly station: StationId }[]
+  }
+  readonly moves: readonly ReplayMove[]
+}
+
 export interface GameResultView {
   readonly winner: Winner
   readonly reason: EndReason
@@ -76,6 +94,8 @@ interface GameViewBase {
    * públicos. `null` com o assistente desligado.
    */
   readonly possible: readonly StationId[] | null
+  /** O replay, só no fim da partida: ele mostra os lances do fugitivo. */
+  readonly replay: ReplayView | null
   readonly result: GameResultView | null
   /** Peças perseguidoras que quem recebe a visão controla. */
   readonly controlledPieces: readonly string[]
@@ -152,6 +172,7 @@ export function projectGame({
       revealedAt: entry.revealedAt ?? null,
     })),
     possible: deduction ? possibleLocations(graph, events.map(toPublicEvent)) : null,
+    replay: ended ? replayOf(events) : null,
     result: ended ? { winner: state.winner, reason: state.reason } : null,
     controlledPieces: assignment.pieces
       .filter((piece) => piece.controller === playerId)
@@ -189,6 +210,37 @@ export function projectEvents(
 ): GameEvent[] | DetectiveEvent[] {
   // O `toPublicEvent` copia campo a campo: um campo secreto novo num evento nunca vaza.
   return role === 'fugitive' ? [...events] : events.map(toPublicEvent)
+}
+
+/**
+ * O replay de uma partida a partir dos eventos. Os lances dos detetives contam na rodada do último
+ * lance do fugitivo, e o movimento duplo vira dois lances, um em cada rodada.
+ */
+export function replayOf(events: readonly GameEvent[]): ReplayView {
+  const started = events[0]
+  if (started?.type !== 'GameStarted') {
+    throw new Error('O replay precisa da partida desde o início.')
+  }
+  const moves: ReplayMove[] = []
+  let fugitive = started.fugitiveStation
+  let round = 1
+  for (const event of events) {
+    if (event.type === 'FugitiveMoved') {
+      round = event.round
+      moves.push({ round, piece: 'fugitive', from: fugitive, to: event.to, ticket: event.ticket })
+      fugitive = event.to
+    } else if (event.type === 'DetectiveMoved') {
+      const { detectiveId: piece, from, to, ticket } = event
+      moves.push({ round, piece, from, to, ticket })
+    }
+  }
+  return {
+    start: {
+      fugitive: started.fugitiveStation,
+      pieces: started.detectives.map(({ id, station }) => ({ id, station })),
+    },
+    moves,
+  }
 }
 
 function fugitivePath(events: readonly GameEvent[]): PathStep[] {
