@@ -7,7 +7,12 @@ const host = process.env.HOST ?? '127.0.0.1'
 // casos, a pasta `maps/` do repositório está três níveis acima.
 const mapsDir = process.env.MAPS_DIR ?? resolve(import.meta.dirname, '../../../maps')
 
-const app = buildApp({ logger: true, mapsDir })
+const botDelayMs = process.env.FORAGIDO_BOT_DELAY_MS
+const app = buildApp({
+  logger: true,
+  mapsDir,
+  ...(botDelayMs === undefined ? {} : { botDelayMs: Number(botDelayMs) }),
+})
 
 try {
   await app.listen({ port, host })

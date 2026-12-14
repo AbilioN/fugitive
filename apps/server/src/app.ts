@@ -14,6 +14,7 @@ import {
   inMemorySessionStore,
 } from './adapters/in-memory'
 import { fileMapCatalog } from './adapters/map-catalog'
+import { botRunner } from './bots/bot-runner'
 import { cryptoIds, cryptoRandom, systemClock } from './adapters/system'
 import { registerMapRoutes } from './http/maps'
 import { registerRoomRoutes } from './http/rooms'
@@ -30,9 +31,12 @@ export interface AppConfig {
   readonly ids?: IdGenerator
   /** De quanto em quanto tempo remover as salas ociosas (ms). 0 desliga. Padrão: 1 minuto. */
   readonly sweepIntervalMs?: number
+  /** Quanto os bots esperam antes de cada lance (ms). Padrão: 1 segundo. */
+  readonly botDelayMs?: number
 }
 
 const DEFAULT_SWEEP_INTERVAL_MS = 60_000
+const DEFAULT_BOT_DELAY_MS = 1_000
 
 /**
  * Monta o servidor sem abrir porta: HTTP (Fastify) e tempo real (Socket.IO), sobre a aplicação
@@ -42,6 +46,7 @@ export function buildApp(config: AppConfig = {}): FastifyInstance {
   const app = Fastify({ logger: config.logger ?? false })
   const mapFiles = createFileMapCatalog(config.mapsDir ?? REPO_MAPS_DIR)
   const hub = realtimeHub(app.log)
+  const bots = botRunner(hub, { delayMs: config.botDelayMs ?? DEFAULT_BOT_DELAY_MS, log: app.log })
   const application = createApplication({
     rooms: inMemoryRoomRepository(),
     games: inMemoryGameRepository(),
@@ -50,7 +55,12 @@ export function buildApp(config: AppConfig = {}): FastifyInstance {
     clock: config.clock ?? systemClock(),
     random: config.random ?? cryptoRandom(),
     ids: config.ids ?? cryptoIds(),
-    publisher: hub,
+    publisher: bots,
+  })
+  bots.attach(application)
+  app.addHook('onClose', (_instance, done) => {
+    bots.close()
+    done()
   })
 
   // Erros do próprio Fastify (JSON quebrado etc.) também saem no formato do contrato.

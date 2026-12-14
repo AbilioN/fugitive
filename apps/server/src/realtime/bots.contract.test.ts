@@ -97,7 +97,7 @@ describe('Bots pelo tempo real', () => {
     const view = await eventually(() => {
       const latest = ana.latest('game:state')
       const parsed = latest && FugitiveGameStateSchema.parse(latest).view
-      return parsed && parsed.round === 2 && parsed
+      return parsed?.round === 2 && parsed
     })
     expect(view.turn).toEqual({ actor: 'fugitive' })
     expect(

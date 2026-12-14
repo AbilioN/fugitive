@@ -1,9 +1,11 @@
 import type { AppError, Application } from '@foragido/application'
 import {
+  AddBotPayloadSchema,
   ChooseRolePayloadSchema,
   CLIENT_EVENTS,
   HandshakeAuthSchema,
   MovePayloadSchema,
+  RemoveBotPayloadSchema,
   StartPayloadSchema,
   UpdateSettingsPayloadSchema,
   type Ack,
@@ -125,6 +127,10 @@ function registerRequests(
   )
   onRequest(CLIENT_EVENTS.updateSettings, UpdateSettingsPayloadSchema, (settings) =>
     application.updateSettings(session, settings),
+  )
+  onRequest(CLIENT_EVENTS.addBot, AddBotPayloadSchema, (bot) => application.addBot(session, bot))
+  onRequest(CLIENT_EVENTS.removeBot, RemoveBotPayloadSchema, ({ playerId }) =>
+    application.removeBot(session, playerId),
   )
   onRequest(CLIENT_EVENTS.start, StartPayloadSchema, () => application.startGame(session))
   onRequest(CLIENT_EVENTS.move, MovePayloadSchema, (command) =>
