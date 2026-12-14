@@ -1,6 +1,6 @@
 import type { CityGraph } from '@foragido/domain'
 import { tinyCity } from '@foragido/domain/testing'
-import { createApplication, type Application } from '../application'
+import { createApplication, type Application, type Dependencies } from '../application'
 import type { Session } from '../ports'
 import {
   fixedClock,
@@ -14,7 +14,10 @@ import {
 import { scriptedRandom } from './random'
 
 /** A aplicação montada com fakes, e os fakes para inspecionar nos testes. */
-export function anApplication(graphs: Readonly<Record<string, CityGraph>> = {}) {
+export function anApplication(
+  graphs: Readonly<Record<string, CityGraph>> = {},
+  overrides: Partial<Dependencies> = {},
+) {
   const deps = {
     rooms: inMemoryRooms(),
     games: inMemoryGames(),
@@ -25,7 +28,7 @@ export function anApplication(graphs: Readonly<Record<string, CityGraph>> = {}) 
     ids: sequentialIds(),
     publisher: recordingPublisher(),
   }
-  const app: Application = createApplication(deps)
+  const app: Application = createApplication({ ...deps, ...overrides })
   return { app, ...deps }
 }
 
