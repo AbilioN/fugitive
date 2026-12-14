@@ -126,7 +126,11 @@ describe('Informação oculta: nada do trajeto secreto chega aos detetives', () 
       return latest?.version === 2 ? latest : undefined
     })
     expect(state.view.role === 'fugitive' && state.view.fugitive.station).toBe(7)
-    expect(ana.latest('game:state')?.view.fugitive).not.toHaveProperty('station')
+    const seen = await eventually(() => {
+      const latest = ana.latest('game:state')
+      return latest?.version === 2 ? latest : undefined
+    })
+    expect(seen.view.fugitive).not.toHaveProperty('station')
   })
 
   it('toda mensagem e todo ack que chega a um detetive passa no contrato estrito do detetive', async () => {
