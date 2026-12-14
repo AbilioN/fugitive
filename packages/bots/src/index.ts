@@ -1,3 +1,8 @@
 // @foragido/bots — jogadores automáticos (ADR-0008). Puro: só @foragido/domain e aleatoriedade
 // injetada. O simulador de linha de comando fica em `src/node/`.
-export {}
+export * from './bot'
+export * from './choose'
+export * from './detective-bot'
+export * from './distances'
+export * from './fugitive-bot'
+export * from './knowledge'
