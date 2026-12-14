@@ -104,12 +104,12 @@ describe('Jogar', () => {
 
   it('se outra escrita passou na frente, o lance é recusado sem efeito', async () => {
     const games = inMemoryGames()
+    const conflict = { type: 'ConcurrencyConflict' as const }
     const conflicting: GamePort = {
       ...games,
       append: (gameId, version, events) =>
         version === 0 ? games.append(gameId, version, events) : Promise.resolve(err(conflict)),
     }
-    const conflict = { type: 'ConcurrencyConflict' as const }
     const t = anApplication({}, { games: conflicting })
     const { bia } = await playing(t)
 

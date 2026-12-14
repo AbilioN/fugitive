@@ -1,28 +1,41 @@
 import {
+  controls,
   drawStartStations,
   err,
   finishRoom,
   gameDecider,
   initialState,
   ok,
+  replay,
   roomRules,
   startRoom,
+  type Actor,
   type Assignment,
+  type DoubleMoveFugitive,
   type GameEvent,
+  type MoveDetective,
+  type MoveFugitive,
   type Result,
   type Room,
   type StartGame,
   type StationId,
 } from '@foragido/domain'
 import type { AppError } from '../errors'
-import type { Session } from '../ports'
+import type { RoomRecord, Session } from '../ports'
 import { loadRoom, type Context } from './context'
 
+/** Os lances que um jogador pode pedir. O `StartGame` é do anfitrião, via `startGame`. */
+export type PlayerCommand = MoveFugitive | DoubleMoveFugitive | MoveDetective
+
 export function gameUseCases(ctx: Context) {
-  /** Grava os eventos novos, encerra a sala se a partida acabou e avisa os jogadores. */
+  /**
+   * Grava os eventos novos sobre a versão lida, salva a sala se ela mudou (início ou fim da
+   * partida) e avisa os jogadores.
+   */
   async function commit(
-    session: Session,
-    record: { room: Room; idleSince: number | null },
+    { roomCode }: Session,
+    record: RoomRecord,
+    room: Room,
     gameId: string,
     version: number,
     events: readonly GameEvent[],
@@ -30,12 +43,12 @@ export function gameUseCases(ctx: Context) {
     const appended = await ctx.games.append(gameId, version, events)
     if (!appended.ok) return appended
     const ended = events.some((event) => event.type === 'GameEnded')
-    const room = ended ? finishRoom(record.room) : record.room
-    if (room !== record.room || version === 0) {
-      await ctx.rooms.save({ ...record, room })
-      ctx.publisher.publish({ type: 'RoomChanged', roomCode: session.roomCode })
+    const next = ended ? finishRoom(room) : room
+    if (next !== record.room) {
+      await ctx.rooms.save({ ...record, room: next })
+      ctx.publisher.publish({ type: 'RoomChanged', roomCode })
     }
-    ctx.publisher.publish({ type: 'GameChanged', roomCode: session.roomCode, from: version })
+    ctx.publisher.publish({ type: 'GameChanged', roomCode, from: version })
     return ok(undefined)
   }
 
@@ -68,7 +81,29 @@ export function gameUseCases(ctx: Context) {
         }
         const decision = gameDecider(graph).decide(initialState, command)
         if (!decision.ok) return decision
-        return commit(session, { ...record.value, room }, gameId, 0, decision.value)
+        return commit(session, record.value, room, gameId, 0, decision.value)
+      })
+    },
+
+    /** Um lance de uma peça que o jogador controla. O domínio decide a vez e a legalidade. */
+    play(session: Session, command: PlayerCommand): Promise<Result<undefined, AppError>> {
+      return ctx.lock.run(session.roomCode, async () => {
+        const record = await loadRoom(ctx, session.roomCode)
+        if (!record.ok) return record
+        const { room } = record.value
+        if (room.gameId === null) return err({ type: 'NoGame' })
+        const actor: Actor =
+          command.type === 'MoveDetective'
+            ? { role: 'detective', id: command.detectiveId }
+            : { role: 'fugitive' }
+        if (!controls(room, session.playerId, actor)) return err({ type: 'NotYourPiece' })
+        const graph = await ctx.maps.graph(room.settings.mapId)
+        if (!graph) return err({ type: 'MapNotFound' })
+
+        const events = await ctx.games.load(room.gameId)
+        const decision = gameDecider(graph).decide(replay(events), command)
+        if (!decision.ok) return decision
+        return commit(session, record.value, room, room.gameId, events.length, decision.value)
       })
     },
   }
