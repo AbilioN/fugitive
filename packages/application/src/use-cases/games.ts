@@ -1,4 +1,6 @@
+import { botCommand } from '@foragido/bots'
 import {
+  botControlling,
   controls,
   drawStartStations,
   err,
@@ -53,7 +55,7 @@ export function gameUseCases(ctx: Context) {
    * partida) e avisa os jogadores.
    */
   async function commit(
-    { roomCode }: Session,
+    roomCode: string,
     record: RoomRecord,
     room: Room,
     gameId: string,
@@ -101,7 +103,7 @@ export function gameUseCases(ctx: Context) {
         }
         const decision = gameDecider(graph).decide(initialState, command)
         if (!decision.ok) return decision
-        return commit(session, record.value, room, gameId, 0, decision.value)
+        return commit(session.roomCode, record.value, room, gameId, 0, decision.value)
       })
     },
 
@@ -123,7 +125,52 @@ export function gameUseCases(ctx: Context) {
         const events = await ctx.games.load(room.gameId)
         const decision = gameDecider(graph).decide(replay(events), command)
         if (!decision.ok) return decision
-        return commit(session, record.value, room, room.gameId, events.length, decision.value)
+        return commit(
+          session.roomCode,
+          record.value,
+          room,
+          room.gameId,
+          events.length,
+          decision.value,
+        )
+      })
+    },
+
+    /**
+     * Se a vez é de uma peça de bot, joga um lance dela (ADR-0008) e devolve `true`. O bot
+     * detetive só recebe o que os detetives sabem. Quem chama repete enquanto houver lance de
+     * bot: um por chamada, para as pessoas acompanharem.
+     */
+    playBots(roomCode: string): Promise<Result<boolean, AppError>> {
+      return ctx.lock.run(roomCode, async () => {
+        const record = await loadRoom(ctx, roomCode)
+        if (!record.ok) return record
+        const { room } = record.value
+        if (room.status !== 'playing' || room.gameId === null) return ok(false)
+        const graph = await ctx.maps.graph(room.settings.mapId)
+        if (!graph) return err({ type: 'MapNotFound' })
+
+        const events = await ctx.games.load(room.gameId)
+        const state = replay(events)
+        if (state.status !== 'in-progress') return ok(false)
+        const piece =
+          state.turn.actor === 'detectives' ? state.detectives[state.turn.index] : undefined
+        const actor: Actor = piece ? { role: 'detective', id: piece.id } : { role: 'fugitive' }
+        const difficulty = botControlling(room, actor)
+        if (difficulty === null) return ok(false)
+
+        const command = botCommand(graph, state, events, difficulty, ctx.random)
+        const decision = gameDecider(graph).decide(state, command)
+        if (!decision.ok) return decision
+        const committed = await commit(
+          roomCode,
+          record.value,
+          room,
+          room.gameId,
+          events.length,
+          decision.value,
+        )
+        return committed.ok ? ok(true) : committed
       })
     },
 

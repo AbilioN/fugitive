@@ -1,12 +1,15 @@
 import {
+  addBot as addBotToRoom,
   chooseRole,
   createRoom,
   err,
   generateRoomCode,
   joinRoom,
   ok,
+  removeBot as removeBotFromRoom,
   setConnected,
   updateSettings,
+  type BotDifficulty,
   type PlayerRole,
   type Result,
   type Room,
@@ -29,6 +32,11 @@ export interface Joined extends Session {
 export interface CreateRoomInput {
   readonly nickname: string
   readonly settings: RoomSettings
+}
+
+export interface AddBotInput {
+  readonly role: PlayerRole
+  readonly difficulty: BotDifficulty
 }
 
 export interface JoinRoomInput {
@@ -126,6 +134,27 @@ export function roomUseCases(ctx: Context) {
       return changeRoom(
         roomCode,
         lobbyChange((room) => chooseRole(room, playerId, role)),
+      )
+    },
+
+    /** O anfitrião põe um bot do servidor na sala. Bots não têm sessão nem conexão. */
+    addBot(
+      { roomCode, playerId }: Session,
+      { role, difficulty }: AddBotInput,
+    ): Promise<Result<undefined, AppError>> {
+      return changeRoom(
+        roomCode,
+        lobbyChange((room) => addBotToRoom(room, playerId, { id: ctx.ids.id(), role, difficulty })),
+      )
+    },
+
+    removeBot(
+      { roomCode, playerId }: Session,
+      botId: string,
+    ): Promise<Result<undefined, AppError>> {
+      return changeRoom(
+        roomCode,
+        lobbyChange((room) => removeBotFromRoom(room, playerId, botId)),
       )
     },
 
