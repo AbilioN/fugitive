@@ -14,6 +14,7 @@ como "substituído por ADR-NNNN".
 | [0006](0006-salas-sessoes-e-projecoes.md)  | Salas, sessões e projeções por papel                  | aceito |
 | [0007](0007-cliente-web.md)                | Cliente web                                           | aceito |
 | [0008](0008-bots-e-simulador.md)           | Bots e simulador                                      | aceito |
+| [0009](0009-deducao-replay-e-timer.md)     | Dedução, replay e timer por turno                     | aceito |
 
 ## Modelo
 
