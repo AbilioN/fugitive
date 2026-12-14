@@ -1,11 +1,11 @@
 import {
   replay,
+  toPublicEvent,
   type Assignment,
   type DetectiveKind,
   type EndReason,
-  type FugitiveMoved,
   type GameEvent,
-  type GameStarted,
+  type PublicGameEvent,
   type StationId,
   type TicketCounts,
   type TicketType,
@@ -90,12 +90,8 @@ export interface DetectiveView extends GameViewBase {
 
 export type GameView = FugitiveView | DetectiveView
 
-export type DetectiveGameStarted = Omit<GameStarted, 'fugitiveStation'>
-export type DetectiveFugitiveMoved = Omit<FugitiveMoved, 'to'>
-
-/** Um evento como os detetives o veem: sem a estação inicial e sem o destino do fugitivo. */
-export type DetectiveEvent =
-  DetectiveGameStarted | DetectiveFugitiveMoved | Exclude<GameEvent, GameStarted | FugitiveMoved>
+/** Um evento como os detetives o veem: o evento público do domínio, sem os segredos (ADR-0008). */
+export type DetectiveEvent = PublicGameEvent
 
 export interface GameProjectionInput {
   readonly gameId: string
@@ -178,24 +174,8 @@ export function projectEvents(
   events: readonly GameEvent[],
   role: 'fugitive' | 'detective',
 ): GameEvent[] | DetectiveEvent[] {
-  return role === 'fugitive' ? [...events] : events.map(forDetectives)
-}
-
-/** Copia campo a campo, para que um campo secreto novo num evento nunca vaze por descuido. */
-function forDetectives(event: GameEvent): DetectiveEvent {
-  switch (event.type) {
-    case 'GameStarted':
-      return {
-        type: event.type,
-        mapId: event.mapId,
-        rules: event.rules,
-        detectives: event.detectives,
-      }
-    case 'FugitiveMoved':
-      return { type: event.type, round: event.round, ticket: event.ticket }
-    default:
-      return event
-  }
+  // O `toPublicEvent` copia campo a campo: um campo secreto novo num evento nunca vaza.
+  return role === 'fugitive' ? [...events] : events.map(toPublicEvent)
 }
 
 function fugitivePath(events: readonly GameEvent[]): PathStep[] {
