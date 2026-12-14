@@ -78,7 +78,15 @@ function captured() {
 }
 
 const view = (events: GameEvent[], playerId: string, deduction = true) =>
-  projectGame({ gameId: 'game-1', events, assignment, playerId, graph: tinyCity(), deduction })
+  projectGame({
+    gameId: 'game-1',
+    events,
+    assignment,
+    playerId,
+    graph: tinyCity(),
+    deduction,
+    timer: { seconds: 60, leftMs: 42_000 },
+  })
 
 describe('Visão do detetive (informação oculta)', () => {
   it('mostra as peças, o diário e a carteira do fugitivo, mas não onde ele está', () => {
@@ -117,6 +125,7 @@ describe('Visão do detetive (informação oculta)', () => {
       },
       possible: [1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24],
       replay: null,
+      timer: { seconds: 60, leftMs: 42_000 },
       result: null,
       controlledPieces: ['detective-1', 'police-1'],
     })
@@ -205,6 +214,13 @@ describe('Assistente de dedução', () => {
     for (const playerId of ['p1', 'p2']) {
       expect(view(afterRoundOne().events, playerId, false).possible).toBeNull()
     }
+  })
+})
+
+describe('Tempo da vez', () => {
+  it('vai para os dois papéis durante a partida, e some no fim', () => {
+    expect(view(afterRoundOne().events, 'p2').timer).toEqual({ seconds: 60, leftMs: 42_000 })
+    expect(view(captured().events, 'p1').timer).toBeNull()
   })
 })
 
