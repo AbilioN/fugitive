@@ -33,6 +33,7 @@ const detectiveView = {
   },
   possible: [2, 3, 8],
   replay: null,
+  timer: { seconds: 60, leftMs: 41_500 },
   result: null,
   controlledPieces: ['detective-1', 'police-1'],
 }
@@ -116,6 +117,22 @@ describe('Visão do detetive (o contrato é estrito)', () => {
     expect(ok(DetectiveViewSchema, { ...detectiveView, possible: [0] })).toBe(false)
     expect(ok(FugitiveViewSchema, { ...fugitiveView, possible: null })).toBe(true)
     expect(ok(DetectiveViewSchema, { ...detectiveView, possible: undefined })).toBe(false)
+  })
+
+  it('traz o tempo da vez, ou nada sem limite de tempo', () => {
+    expect(ok(DetectiveViewSchema, { ...detectiveView, timer: null })).toBe(true)
+    expect(ok(FugitiveViewSchema, { ...fugitiveView, timer: { seconds: 30, leftMs: 0 } })).toBe(
+      true,
+    )
+    expect(ok(DetectiveViewSchema, { ...detectiveView, timer: { seconds: 60, leftMs: -1 } })).toBe(
+      false,
+    )
+    expect(
+      ok(DetectiveViewSchema, {
+        ...detectiveView,
+        timer: { seconds: 60, leftMs: 1, deadline: 123 },
+      }),
+    ).toBe(false)
   })
 
   it('recusa o replay antes do fim da partida', () => {
