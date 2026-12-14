@@ -10,6 +10,8 @@ import type { GameEvent } from './events'
 import { evolve, gameDecider, replay } from './game'
 import { legalMoves } from './legal-moves'
 import type { Move } from './move'
+import { possibleLocations } from './possible-locations'
+import { toPublicEvent } from './public-events'
 import { drawStartStations } from './setup'
 import type { ActiveGame, GameState } from './state'
 
@@ -20,6 +22,8 @@ const RULES: GameRules = { ...BASE_RULES, maxPolice: 2 }
 interface Playout {
   readonly snapshots: GameState[]
   readonly events: GameEvent[]
+  /** Quantos eventos havia depois de cada comando aceito (um por snapshot). */
+  readonly boundaries: number[]
   readonly rejected: { command: GameCommand; error: unknown }[]
 }
 
@@ -46,7 +50,7 @@ function playRandomGame(
     })),
   }
 
-  const playout: Playout = { snapshots: [], events: [], rejected: [] }
+  const playout: Playout = { snapshots: [], events: [], boundaries: [], rejected: [] }
   let state: GameState = game.initialState
   const apply = (command: GameCommand) => {
     const decision = game.decide(state, command)
@@ -57,6 +61,7 @@ function playRandomGame(
     playout.events.push(...decision.value)
     state = decision.value.reduce(evolve, state)
     playout.snapshots.push(state)
+    playout.boundaries.push(playout.events.length)
     return true
   }
 
@@ -164,6 +169,21 @@ describe('Invariantes (property-based)', () => {
         },
       ),
       { numRuns: 50 },
+    )
+  })
+
+  it('a posição real do fugitivo está sempre entre as posições possíveis', () => {
+    fc.assert(
+      fc.property(arbitraryGame, ({ seed, detectives, police, choices }) => {
+        // Conferido depois de cada comando: os eventos de uma decisão saem juntos (a captura e o
+        // fim da partida, por exemplo), e ninguém vê o estado no meio deles.
+        const { events, snapshots, boundaries } = playRandomGame(seed, detectives, police, choices)
+        snapshots.forEach((state, i) => {
+          if (state.status === 'not-started') return
+          const known = events.slice(0, boundaries[i]).map(toPublicEvent)
+          expect(possibleLocations(graph, known)).toContain(state.fugitive.station)
+        })
+      }),
     )
   })
 
