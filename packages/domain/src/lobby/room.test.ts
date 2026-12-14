@@ -8,6 +8,7 @@ import {
   isRoomCode,
   joinRoom,
   ROOM_LIMITS,
+  setConnected,
   updateSettings,
   type NewRoom,
   type PlayerRole,
@@ -294,6 +295,32 @@ describe('Configurar a sala', () => {
     expect(updateSettings({ ...created(), status: 'playing' }, 'p1', rio)).toEqual({
       ok: false,
       error: { type: 'RoomNotInLobby' },
+    })
+  })
+})
+
+describe('Presença', () => {
+  it('marca quem está conectado, para os outros verem quem caiu', () => {
+    const room = withPlayers(created(), 'Bia')
+    const online = setConnected(room, 'p2', true)
+
+    expect(online.ok && online.value.players.map((player) => player.connected)).toEqual([
+      false,
+      true,
+    ])
+  })
+
+  it('vale também durante a partida, para a reconexão', () => {
+    const playing: Room = { ...created(), status: 'playing' }
+    const result = setConnected(playing, 'p1', true)
+
+    expect(result.ok && result.value.players[0]?.connected).toBe(true)
+  })
+
+  it('só vale para quem está na sala', () => {
+    expect(setConnected(created(), 'p9', true)).toEqual({
+      ok: false,
+      error: { type: 'PlayerNotInRoom' },
     })
   })
 })
