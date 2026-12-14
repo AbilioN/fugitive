@@ -3,12 +3,16 @@ import { BASE_RULES } from '../rules/game-rules'
 import { seededRandom } from '../testing/random'
 import {
   chooseRole,
+  controls,
   createRoom,
+  finishRoom,
   generateRoomCode,
   isRoomCode,
   joinRoom,
   ROOM_LIMITS,
+  roomRules,
   setConnected,
+  startRoom,
   updateSettings,
   type NewRoom,
   type PlayerRole,
@@ -322,5 +326,120 @@ describe('Presença', () => {
       ok: false,
       error: { type: 'PlayerNotInRoom' },
     })
+  })
+})
+
+describe('Iniciar a partida', () => {
+  /** Ana (anfitriã) e Caio são detetives, Bia é o fugitivo: 3 detetives e 1 policial. */
+  function ready(): Room {
+    let room = withPlayers(
+      created({ settings: { mapId: 'tiny-city', detectives: 3, police: 1 } }),
+      'Bia',
+      'Caio',
+    )
+    room = choose(room, 'p1', 'detective')
+    room = choose(room, 'p2', 'fugitive')
+    return choose(room, 'p3', 'detective')
+  }
+
+  function started(room = ready()): Room {
+    const result = startRoom(room, 'p1', 'game-1')
+    if (!result.ok) throw new Error(JSON.stringify(result.error))
+    return result.value
+  }
+
+  it('reparte as peças em rodízio entre os jogadores-detetive, e os policiais seguem o rodízio', () => {
+    expect(started().assignment).toEqual({
+      fugitive: 'p2',
+      pieces: [
+        { pieceId: 'detective-1', kind: 'detective', controller: 'p1' },
+        { pieceId: 'detective-2', kind: 'detective', controller: 'p3' },
+        { pieceId: 'detective-3', kind: 'detective', controller: 'p1' },
+        { pieceId: 'police-1', kind: 'police', controller: 'p3' },
+      ],
+    })
+  })
+
+  it('com um só jogador-detetive, ele controla todas as peças (regras §2)', () => {
+    let room = withPlayers(
+      created({ settings: { mapId: 'tiny-city', detectives: 5, police: 0 } }),
+      'Bia',
+    )
+    room = choose(room, 'p1', 'fugitive')
+    room = choose(room, 'p2', 'detective')
+
+    expect(started(room).assignment?.pieces.map((piece) => piece.controller)).toEqual(
+      Array.from({ length: 5 }, () => 'p2'),
+    )
+  })
+
+  it('a sala passa a jogar a partida indicada', () => {
+    expect(started()).toMatchObject({ status: 'playing', gameId: 'game-1' })
+  })
+
+  it('só o anfitrião inicia', () => {
+    expect(startRoom(ready(), 'p2', 'game-1')).toEqual({ ok: false, error: { type: 'NotHost' } })
+  })
+
+  it('não inicia duas vezes', () => {
+    expect(startRoom(started(), 'p1', 'game-2')).toEqual({
+      ok: false,
+      error: { type: 'RoomNotInLobby' },
+    })
+  })
+
+  it('precisa de um fugitivo', () => {
+    expect(startRoom(choose(ready(), 'p2', 'detective'), 'p1', 'game-1')).toEqual({
+      ok: false,
+      error: { type: 'NotReady', problem: 'no-fugitive' },
+    })
+  })
+
+  it('precisa de pelo menos um jogador-detetive', () => {
+    const room = choose(withPlayers(created(), 'Bia'), 'p1', 'fugitive')
+
+    expect(startRoom(room, 'p1', 'game-1')).toEqual({
+      ok: false,
+      error: { type: 'NotReady', problem: 'player-without-role' },
+    })
+    expect(startRoom(choose(created(), 'p1', 'fugitive'), 'p1', 'game-1')).toEqual({
+      ok: false,
+      error: { type: 'NotReady', problem: 'no-detective' },
+    })
+  })
+
+  it('todos os jogadores precisam ter papel', () => {
+    expect(startRoom(choose(ready(), 'p3', null), 'p1', 'game-1')).toEqual({
+      ok: false,
+      error: { type: 'NotReady', problem: 'player-without-role' },
+    })
+  })
+
+  it('a partida usa as regras base, com os policiais da sala no modo policial', () => {
+    expect(roomRules({ mapId: 'tiny-city', detectives: 3, police: 2 })).toEqual({
+      ...BASE_RULES,
+      maxPolice: 2,
+    })
+  })
+
+  it('cada jogador só controla as próprias peças', () => {
+    const room = started()
+
+    expect(controls(room, 'p2', { role: 'fugitive' })).toBe(true)
+    expect(controls(room, 'p1', { role: 'fugitive' })).toBe(false)
+    expect(controls(room, 'p1', { role: 'detective', id: 'detective-3' })).toBe(true)
+    expect(controls(room, 'p1', { role: 'detective', id: 'police-1' })).toBe(false)
+    expect(controls(room, 'p3', { role: 'detective', id: 'police-1' })).toBe(true)
+    expect(controls(room, 'p2', { role: 'detective', id: 'detective-1' })).toBe(false)
+  })
+
+  it('antes do início ninguém controla peça nenhuma', () => {
+    expect(controls(ready(), 'p2', { role: 'fugitive' })).toBe(false)
+  })
+
+  it('no fim da partida a sala fica encerrada, com as peças de cada um', () => {
+    const room = started()
+
+    expect(finishRoom(room)).toEqual({ ...room, status: 'finished' })
   })
 })
