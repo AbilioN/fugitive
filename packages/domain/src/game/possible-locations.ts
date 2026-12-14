@@ -23,8 +23,9 @@ export function possibleLocations(
         candidates = without(new Set(graph.startStations), occupied())
         break
       case 'FugitiveMoved':
-        // O fugitivo não pode parar numa estação ocupada por detetive (regras §5).
-        candidates = without(expand(graph, candidates, event.ticket), occupied())
+        candidates = new Set(
+          nextPossibleLocations(graph, [...candidates], event.ticket, occupied()),
+        )
         break
       case 'FugitiveRevealed':
         candidates = new Set([event.station])
@@ -46,6 +47,21 @@ export function possibleLocations(
   return [...candidates].sort((a, b) => a - b)
 }
 
+/**
+ * Um lance do fugitivo a partir de um conjunto conhecido: as estações a um lance com o bilhete
+ * `ticket`, fora as ocupadas por detetives, onde ele não pode parar (regras §5). Em ordem
+ * crescente. O bot fugitivo usa para medir a incerteza que cada lance deixa (ADR-0008).
+ */
+export function nextPossibleLocations(
+  graph: CityGraph,
+  possible: readonly StationId[],
+  ticket: TicketType,
+  occupied: ReadonlySet<StationId>,
+): StationId[] {
+  const next = without(expand(graph, possible, ticket), occupied)
+  return [...next].sort((a, b) => a - b)
+}
+
 function without(stations: Set<StationId>, removed: ReadonlySet<StationId>): Set<StationId> {
   for (const station of removed) stations.delete(station)
   return stations
@@ -54,7 +70,7 @@ function without(stations: Set<StationId>, removed: ReadonlySet<StationId>): Set
 /** As estações a um lance com o bilhete `ticket`, a partir de qualquer uma das candidatas. */
 function expand(
   graph: CityGraph,
-  candidates: ReadonlySet<StationId>,
+  candidates: Iterable<StationId>,
   ticket: TicketType,
 ): Set<StationId> {
   const next = new Set<StationId>()
