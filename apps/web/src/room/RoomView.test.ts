@@ -1,5 +1,5 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithServices } from '../testing/mount'
 import { ANA, openRoom } from '../testing/room'
 import RoomView from './RoomView.vue'
@@ -57,12 +57,29 @@ describe('Página da sala: entrar', () => {
 
     expect(realtime.last.token).toBe('token-ana')
   })
+
+  it('aberta com ?retomar, a aba retoma sozinha a vaga do navegador e limpa o endereço', async () => {
+    const { wrapper, realtime, router } = await openRoomRemembered('/sala/ABC234?retomar=1')
+
+    expect(realtime.last.token).toBe('token-ana')
+    expect(wrapper.find('[aria-label="Entrar na sala"]').exists()).toBe(false)
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
+    })
+  })
+
+  it('aberta com ?retomar, mas sem vaga no navegador, pede o apelido', async () => {
+    const { wrapper, realtime } = await open({ seat: null, path: '/sala/ABC234?retomar=1' })
+
+    expect(wrapper.find('[aria-label="Entrar na sala"]').exists()).toBe(true)
+    expect(realtime.opened).toHaveLength(0)
+  })
 })
 
 /** Abre a sala numa "aba nova": o navegador lembra a vaga da Ana, mas esta aba não tem vaga. */
-async function openRoomRemembered() {
+async function openRoomRemembered(path = '/sala/ABC234') {
   const setup = await mountWithServices(RoomView, {
-    path: '/sala/ABC234',
+    path,
     prepare: ({ services, tab }) => {
       services.seats.remember(ANA)
       tab.removeItem('foragido:seat:ABC234')

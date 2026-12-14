@@ -13,9 +13,10 @@ export async function openRoom({
   seat = ANA,
   room,
   game,
-}: { seat?: Seat | null; room?: RoomViewDto; game?: GameState } = {}) {
+  path = '/sala/ABC234',
+}: { seat?: Seat | null; room?: RoomViewDto; game?: GameState; path?: string } = {}) {
   const setup = await mountWithServices(RoomView, {
-    path: '/sala/ABC234',
+    path,
     prepare: ({ services }) => {
       if (seat) services.seats.remember(seat)
     },
