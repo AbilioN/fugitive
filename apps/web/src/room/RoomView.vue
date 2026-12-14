@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ROOM_LIMITS } from '@foragido/domain'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { ClientError } from '../api/http'
 import GameScreen from '../game/GameScreen.vue'
 import { errorMessage } from '../i18n/pt-BR'
@@ -9,6 +9,7 @@ import LobbyPanel from '../lobby/LobbyPanel.vue'
 import { useRoomStore } from '../stores/room'
 
 const route = useRoute()
+const router = useRouter()
 const store = useRoomStore()
 
 const code = computed(() => String(route.params.code ?? '').toUpperCase())
@@ -19,6 +20,11 @@ const joinError = ref<ClientError | null>(null)
 
 function enter(): void {
   needsSeat.value = store.enter(code.value) === 'needs-seat'
+  // `?retomar`: a aba foi aberta para continuar a vaga que este navegador guardou (a partida
+  // rápida abre a aba do fugitivo assim). O endereço volta a ser o link da sala.
+  if (!('retomar' in route.query)) return
+  if (needsSeat.value && store.resumable) resume()
+  void router.replace({ query: {} })
 }
 
 watch(code, enter, { immediate: true })
