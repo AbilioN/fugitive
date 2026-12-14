@@ -1,5 +1,5 @@
 import { REPO_MAPS_DIR } from '@foragido/map-tools/node'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -94,6 +94,20 @@ describe('pnpm sim', () => {
       (await readFile(join(dir, file), 'utf8')).split('\n').filter((line) => line.startsWith('|'))
 
     expect(await table('a.md')).toEqual(await table('b.md'))
+  })
+
+  it('regerar o relatório troca a tabela e mantém a leitura escrita à mão', async () => {
+    const args = ['--map', 'tiny-city', '--games', '2', '--detectives', '2', '--report', 'r.md']
+    await sim(args)
+    const reading = '## Leitura\n\nO fugitivo vence pouco no tiny-city.\n'
+    await writeFile(join(dir, 'r.md'), `${await readFile(join(dir, 'r.md'), 'utf8')}\n${reading}`)
+
+    await sim([...args.slice(0, 5), '3', '--report', 'r.md'])
+
+    const report = await readFile(join(dir, 'r.md'), 'utf8')
+    expect(report).toMatch(/^\| 3 \| 2 \|/m)
+    expect(report).not.toMatch(/^\| 2 \| 2 \|/m)
+    expect(report.endsWith(`\n${reading}`)).toBe(true)
   })
 
   it('avisa quando não acha a cidade', async () => {
