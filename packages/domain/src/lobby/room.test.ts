@@ -5,6 +5,7 @@ import {
   createRoom,
   generateRoomCode,
   isRoomCode,
+  joinRoom,
   ROOM_LIMITS,
   type NewRoom,
   type Room,
@@ -104,6 +105,55 @@ describe('Criar sala', () => {
     expect(createRoom(newRoom({ settings: { mapId: '', detectives: 2, police: 0 } }))).toEqual({
       ok: false,
       error: { type: 'InvalidSettings', problem: 'map' },
+    })
+  })
+})
+
+describe('Entrar na sala', () => {
+  it('o jogador entra no fim da lista, sem papel e ainda desconectado', () => {
+    const result = joinRoom(created(), { id: 'p2', nickname: ' Bia ' })
+
+    expect(result.ok && result.value.players).toEqual([
+      { id: 'p1', nickname: 'Ana', role: null, connected: false },
+      { id: 'p2', nickname: 'Bia', role: null, connected: false },
+    ])
+  })
+
+  it('recusa apelido inválido', () => {
+    expect(joinRoom(created(), { id: 'p2', nickname: ' ' })).toEqual({
+      ok: false,
+      error: { type: 'InvalidNickname' },
+    })
+  })
+
+  it('dois jogadores não podem ter o mesmo apelido, nem trocando maiúsculas', () => {
+    expect(joinRoom(created(), { id: 'p2', nickname: 'ANA ' })).toEqual({
+      ok: false,
+      error: { type: 'NicknameTaken' },
+    })
+  })
+
+  it('cabem 1 fugitivo e no máximo um jogador por peça de detetive', () => {
+    let room = created({ settings: { mapId: 'tiny-city', detectives: 2, police: 0 } })
+    for (const [id, nickname] of [
+      ['p2', 'Bia'],
+      ['p3', 'Caio'],
+    ] as const) {
+      const joined = joinRoom(room, { id, nickname })
+      if (!joined.ok) throw new Error(JSON.stringify(joined.error))
+      room = joined.value
+    }
+
+    expect(joinRoom(room, { id: 'p4', nickname: 'Davi' })).toEqual({
+      ok: false,
+      error: { type: 'RoomFull' },
+    })
+  })
+
+  it('depois do início, ninguém novo entra (só quem já estava pode reconectar)', () => {
+    expect(joinRoom({ ...created(), status: 'playing' }, { id: 'p2', nickname: 'Bia' })).toEqual({
+      ok: false,
+      error: { type: 'RoomNotInLobby' },
     })
   })
 })
