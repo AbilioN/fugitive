@@ -1,0 +1,185 @@
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { mountWithServices } from '../testing/mount'
+import { ANA, openRoom } from '../testing/room'
+import RoomView from './RoomView.vue'
+import { aPlayingRoom, aRoom, detectiveState } from '../testing/views'
+
+let mounted: VueWrapper | undefined
+afterEach(() => {
+  mounted?.unmount()
+})
+
+async function open(options: Parameters<typeof openRoom>[0] = {}) {
+  const setup = await openRoom(options)
+  mounted = setup.wrapper
+  return setup
+}
+
+describe('Página da sala: entrar', () => {
+  it('com vaga nesta aba, conecta e mostra o lobby quando a sala chega', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+
+    expect(realtime.last.token).toBe('token-ana')
+    expect(wrapper.find('[data-testid="lobby"]').exists()).toBe(true)
+  })
+
+  it('sem vaga, pede o apelido; entrar guarda a vaga e conecta', async () => {
+    const { wrapper, api, realtime } = await open({ seat: null })
+    const form = wrapper.get('[aria-label="Entrar na sala"]')
+
+    await form.get('input[name="nickname"]').setValue('Bia')
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(api.joinRoom).toHaveBeenCalledWith('ABC234', { nickname: 'Bia' })
+    expect(realtime.last.token).toBe('token-bia')
+  })
+
+  it('uma recusa ao entrar aparece no formulário', async () => {
+    const { wrapper, api } = await open({ seat: null })
+    api.joinRoom.mockResolvedValueOnce({ ok: false, error: { code: 'room-not-in-lobby' } })
+
+    await wrapper.get('[aria-label="Entrar na sala"]').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('já começou')
+  })
+
+  it('se o navegador lembra uma vaga nesta sala, oferece continuar com ela nesta aba', async () => {
+    const { wrapper, realtime } = await openRoomRemembered()
+    const resume = wrapper.get('[data-testid="resume"]')
+    expect(resume.text()).toBe('Continuar como Ana')
+    expect(realtime.opened).toHaveLength(0)
+
+    await resume.trigger('click')
+    await flushPromises()
+
+    expect(realtime.last.token).toBe('token-ana')
+  })
+})
+
+/** Abre a sala numa "aba nova": o navegador lembra a vaga da Ana, mas esta aba não tem vaga. */
+async function openRoomRemembered() {
+  const setup = await mountWithServices(RoomView, {
+    path: '/sala/ABC234',
+    prepare: ({ services, tab }) => {
+      services.seats.remember(ANA)
+      tab.removeItem('foragido:seat:ABC234')
+    },
+  })
+  mounted = setup.wrapper
+  await flushPromises()
+  return setup
+}
+
+describe('Página da sala: conexão', () => {
+  it('reconectando, avisa o jogador', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+
+    realtime.last.handlers.status('reconnecting')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="connection"]').text()).toMatch(/Reconectando/)
+  })
+
+  it('sessão recusada: avisa e oferece voltar ao início', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+
+    realtime.last.handlers.status('unauthorized')
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('não vale mais')
+    expect(wrapper.get('a[href="/"]').text()).toContain('início')
+  })
+
+  it('com a partida em andamento, mostra a tela do jogo', async () => {
+    const { wrapper } = await open({ room: aPlayingRoom(), game: detectiveState() })
+
+    expect(wrapper.find('[data-testid="game-screen"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="lobby"]').exists()).toBe(false)
+  })
+})
+
+describe('Lobby', () => {
+  it('lista os jogadores com papel, presença e quem é o anfitrião', async () => {
+    const room = aRoom({
+      players: [
+        { id: 'p1', nickname: 'Ana', role: 'detective', connected: true },
+        { id: 'p2', nickname: 'Bia', role: null, connected: false },
+      ],
+    })
+    const { wrapper } = await open({ room })
+
+    const players = wrapper.get('[data-testid="players"]').text()
+    expect(players).toContain('Ana')
+    expect(players).toContain('anfitrião')
+    expect(players).toContain('Detetive')
+    expect(players).toContain('Bia')
+    expect(players).toContain('sem papel')
+    expect(players).toContain('offline')
+  })
+
+  it('o link de convite leva direto para a sala', async () => {
+    const { wrapper } = await open({ room: aRoom() })
+
+    const link = wrapper.get<HTMLInputElement>('[data-testid="invite-link"]').element.value
+    expect(link).toMatch(/\/sala\/ABC234$/)
+  })
+
+  it('escolher papel envia o pedido; tocar de novo no papel atual desmarca', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+
+    const buttons = wrapper.findAll('[data-testid="roles"] button')
+    expect(buttons.map((button) => button.text())).toEqual(['Fugitivo', 'Detetive'])
+    expect(buttons[1]?.attributes('aria-pressed')).toBe('true')
+    await buttons[0]?.trigger('click')
+    await buttons[1]?.trigger('click')
+
+    expect(realtime.last.requests).toEqual([
+      { event: 'room:choose-role', payload: { role: 'fugitive' } },
+      { event: 'room:choose-role', payload: { role: null } },
+    ])
+  })
+
+  it('o anfitrião configura o mapa, os detetives e os policiais', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="settings"] input[name="detectives"]').setValue('3')
+    await wrapper.get('[data-testid="settings"] select[name="map"]').setValue('rio-de-janeiro')
+
+    expect(realtime.last.requests).toEqual([
+      {
+        event: 'room:update-settings',
+        payload: { mapId: 'tiny-city', detectives: 3, police: 0 },
+      },
+      {
+        event: 'room:update-settings',
+        payload: { mapId: 'rio-de-janeiro', detectives: 2, police: 0 },
+      },
+    ])
+  })
+
+  it('só o anfitrião inicia; uma recusa aparece para ele', async () => {
+    const { wrapper, realtime } = await open({ room: aRoom() })
+    realtime.refuseNext({ code: 'not-ready', detail: 'no-fugitive' })
+
+    await wrapper.get('[data-testid="start"]').trigger('click')
+    await flushPromises()
+
+    expect(realtime.last.requests).toEqual([{ event: 'room:start', payload: {} }])
+    expect(wrapper.get('[role="alert"]').text()).toContain('fugitivo')
+  })
+
+  it('quem não é anfitrião vê as configurações, mas espera o início', async () => {
+    const { wrapper } = await open({
+      seat: { ...ANA, playerId: 'p2', nickname: 'Bia' },
+      room: aRoom(),
+    })
+
+    expect(wrapper.find('[data-testid="start"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="settings"] input').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Aguardando Ana iniciar')
+  })
+})
