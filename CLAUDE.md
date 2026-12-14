@@ -122,7 +122,12 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   fakes de `src/testing/` (`fakeApi`, `fakeRealtime`, `memoryStorage`, `FakeSocket`, as views de
   exemplo e `openRoom`).
 - **Sessão por aba, com retomada:** a vaga da aba fica no `sessionStorage`, e a última vaga da sala
-  no `localStorage` (`foragido:seat:<CÓDIGO>`).
+  no `localStorage` (`foragido:seat:<CÓDIGO>`). `seats.offer` deixa uma vaga só no navegador, e a sala
+  aberta com `?retomar` retoma essa vaga sozinha.
+- **Partida rápida** (`src/dev/`, só em desenvolvimento, como o editor): `quickMatch` cria a sala,
+  põe a Bia de fugitivo e a Ana de detetive pelo próprio protocolo, inicia e abre a aba do fugitivo
+  com `?retomar` e `noopener`. O cartão entra na Home por `defineAsyncComponent` sob
+  `import.meta.env.DEV` e some do build. O E2E é `e2e/quick-match.spec.ts`.
 - **Prévia de lances:** `moveOptions` usa o `reachableMoves` do domínio a partir da _view_. O
   servidor revalida.
 - Em desenvolvimento, o Vite faz proxy de `/rooms`, `/maps`, `/health` e `/socket.io` para

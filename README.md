@@ -28,6 +28,11 @@ O editor visual de mapas fica em http://localhost:5173/editor (só com `pnpm dev
 Recarregar a página mantém a vaga da aba. Uma aba nova oferece "Continuar como…" a última vaga
 usada na sala.
 
+Para testar sem passar pelo lobby, use **Partida rápida** na tela inicial (só com `pnpm dev`). Ela
+cria a sala com o mapa e as peças escolhidos em "Criar sala" e já inicia a partida: esta aba fica
+com a Ana, nos detetives, e uma aba nova abre com a Bia, o fugitivo. Se o navegador bloquear a aba
+nova, abra o link da sala em outra aba e clique em "Continuar como Bia".
+
 ### Testes de ponta a ponta
 
 ```sh
