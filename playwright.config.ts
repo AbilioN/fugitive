@@ -21,7 +21,8 @@ export default defineConfig({
     {
       command: 'pnpm --filter @foragido/server exec tsx src/main.ts',
       url: `${serverUrl}/health`,
-      env: { PORT: String(SERVER_PORT), HOST: '127.0.0.1' },
+      // Os bots jogam rápido no E2E (ADR-0008); o padrão é 1 s, para as pessoas acompanharem.
+      env: { PORT: String(SERVER_PORT), HOST: '127.0.0.1', FORAGIDO_BOT_DELAY_MS: '150' },
       reuseExistingServer: !process.env.CI,
     },
     {
