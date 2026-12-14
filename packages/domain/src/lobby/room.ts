@@ -14,6 +14,10 @@ export const ROOM_LIMITS = {
 
 export type PlayerRole = 'fugitive' | 'detective'
 
+/** Dificuldade de um bot (ADR-0008). Na tela: Fácil, Médio e Difícil. */
+export const BOT_DIFFICULTIES = ['easy', 'medium', 'hard'] as const
+export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number]
+
 export interface RoomPlayer {
   readonly id: string
   readonly nickname: string
