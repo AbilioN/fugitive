@@ -1,0 +1,15 @@
+import { keyedLock } from './support/keyed-lock'
+import type { Dependencies } from './use-cases/context'
+import { roomUseCases } from './use-cases/rooms'
+
+export type { Dependencies } from './use-cases/context'
+
+/** Os casos de uso do servidor (ADR-0006), montados sobre os ports. */
+export type Application = ReturnType<typeof createApplication>
+
+export function createApplication(deps: Dependencies) {
+  const ctx = { ...deps, lock: keyedLock() }
+  return {
+    ...roomUseCases(ctx),
+  }
+}
