@@ -3,3 +3,5 @@ coverage/
 pnpm-lock.yaml
 # Spec original, mantido intocado como registro histórico.
 PROMPT-interpol-web.md
+# Gerado pelo `pnpm sim` (a tabela); a seção "Leitura" é escrita à mão.
+docs/equilibrio.md
