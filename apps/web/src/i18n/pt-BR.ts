@@ -20,6 +20,12 @@ export function pieceLabel(pieceId: string): string {
   return kind ? `${PIECE_KINDS[kind] ?? kind} ${match[2] ?? ''}` : pieceId
 }
 
+/** Rótulo curto, para dentro da peça no mapa: `detective-1` → "D1", `police-2` → "P2". */
+export function pieceShortLabel(pieceId: string): string {
+  const match = /^(detective|police)-(\d+)$/.exec(pieceId)
+  return match ? `${match[1] === 'police' ? 'P' : 'D'}${match[2] ?? ''}` : pieceId
+}
+
 const ERRORS: Readonly<Record<ErrorCode | 'network' | 'bad-response', string>> = {
   'bad-request': 'O pedido não foi entendido pelo servidor.',
   unauthorized: 'Sua sessão nesta sala não vale mais.',

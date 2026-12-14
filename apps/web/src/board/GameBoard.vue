@@ -1,0 +1,417 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import type { StationOption } from '../game/moves'
+import TicketPicker from '../game/TicketPicker.vue'
+import { pieceLabel, pieceShortLabel } from '../i18n/pt-BR'
+import { useRoomStore } from '../stores/room'
+import { connectionLines, drawingUnit } from './lines'
+import { usePanZoom } from './usePanZoom'
+
+const store = useRoomStore()
+
+const svg = ref<SVGSVGElement | null>(null)
+const city = computed(() => store.city)
+const view = computed(() => store.view)
+const size = computed(() => city.value?.map.background ?? { width: 1000, height: 700 })
+const { box, onWheel, onPointerDown, onKeydown } = usePanZoom(svg, size)
+
+const unit = computed(() => drawingUnit(size.value))
+const radius = computed(() => unit.value * 4)
+const lines = computed(() => (city.value ? connectionLines(city.value.map) : []))
+const stations = computed(() => city.value?.map.stations ?? [])
+const position = computed(() => new Map(stations.value.map((station) => [station.id, station])))
+const reach = computed(() => new Map(store.options.map((option) => [option.station, option])))
+
+/** Uma cor por transporte que leva à estação: os anéis do destaque. */
+function ringColors(option: StationOption): string[] {
+  const colors = option.tickets.flatMap((ticket) => ticket.transports.map((t) => t.color))
+  return [...new Set(colors)]
+}
+
+const PIECE_COLORS = ['--piece-1', '--piece-2', '--piece-3', '--piece-4', '--piece-5']
+
+const pieces = computed(() =>
+  (view.value?.pieces ?? []).flatMap((piece, index) => {
+    const at = position.value.get(piece.station)
+    if (!at) return []
+    const color =
+      piece.kind === 'police'
+        ? 'var(--piece-police)'
+        : `var(${PIECE_COLORS[index % PIECE_COLORS.length] ?? '--piece-1'})`
+    const mine = view.value?.controlledPieces.includes(piece.id) ?? false
+    return [{ ...piece, at, color, mine, short: pieceShortLabel(piece.id) }]
+  }),
+)
+
+/** Só o próprio fugitivo vê onde está. */
+const fugitive = computed(() => {
+  const current = view.value
+  if (current?.role !== 'fugitive') return null
+  const at = position.value.get(current.fugitive.station)
+  return at ? { station: current.fugitive.station, at } : null
+})
+
+/** Para os detetives: a última aparição, durante a partida. */
+const reveal = computed(() => {
+  const current = view.value
+  const station = current?.fugitive.lastRevealed
+  if (current?.role !== 'detective' || current.status !== 'in-progress' || !station) return null
+  const at = position.value.get(station)
+  const round = [...current.log].reverse().find((entry) => entry.revealedAt !== null)?.round
+  return at ? { station, at, round } : null
+})
+
+/** A primeira perna de um movimento duplo, ainda não enviada. */
+const midway = computed(() => {
+  const leg = store.midway
+  const at = leg ? position.value.get(leg.to) : undefined
+  return leg && at ? { station: leg.to, at } : null
+})
+
+/** O trajeto real: o fugitivo vê o próprio; os detetives, só no fim. */
+const path = computed(() => {
+  const steps = view.value?.fugitive.path ?? []
+  const points = steps.flatMap((step) => position.value.get(step.station) ?? [])
+  return points.length > 1 ? points.map((point) => `${point.x},${point.y}`).join(' ') : null
+})
+
+function stationName(id: number, label?: string): string {
+  const option = reach.value.get(id)
+  const base = label ? `Estação ${id}, ${label}` : `Estação ${id}`
+  return option ? `${base}: lance possível` : base
+}
+
+function choose(id: number): void {
+  if (reach.value.has(id)) store.selectStation(id)
+}
+
+function onStationKey(id: number, event: KeyboardEvent): void {
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  event.stopPropagation()
+  choose(id)
+}
+
+function onBoardKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    store.cancel()
+    return
+  }
+  if (onKeydown(event)) event.preventDefault()
+}
+</script>
+
+<template>
+  <div
+    data-testid="board"
+    class="board"
+    tabindex="0"
+    role="group"
+    aria-label="Mapa da cidade. Setas movem, + e - aproximam, 0 enquadra."
+    @keydown="onBoardKey"
+  >
+    <svg
+      ref="svg"
+      class="canvas"
+      :viewBox="box"
+      preserveAspectRatio="xMinYMin meet"
+      @wheel.prevent="onWheel"
+    >
+      <rect
+        data-testid="board-paper"
+        class="paper"
+        :x="-size.width"
+        :y="-size.height"
+        :width="size.width * 3"
+        :height="size.height * 3"
+        @pointerdown="onPointerDown"
+      />
+      <image
+        v-if="city"
+        data-testid="board-image"
+        :href="city.backgroundUrl"
+        :width="size.width"
+        :height="size.height"
+        pointer-events="none"
+      />
+
+      <g pointer-events="none">
+        <template v-for="line in lines" :key="line.id">
+          <line
+            :data-testid="`connection-${line.id}`"
+            :x1="line.start.x"
+            :y1="line.start.y"
+            :x2="line.end.x"
+            :y2="line.end.y"
+            :stroke="line.color"
+            :stroke-width="line.width"
+            :stroke-dasharray="line.dash"
+            stroke-linecap="round"
+          />
+          <line
+            v-if="line.double"
+            :x1="line.start.x"
+            :y1="line.start.y"
+            :x2="line.end.x"
+            :y2="line.end.y"
+            stroke="#fff"
+            :stroke-width="line.width / 3"
+          />
+        </template>
+      </g>
+
+      <polyline
+        v-if="path"
+        data-testid="fugitive-path"
+        class="path"
+        :points="path"
+        :stroke-width="unit * 1.2"
+        :stroke-dasharray="`${unit * 2.5} ${unit * 1.5}`"
+        pointer-events="none"
+      />
+
+      <g
+        v-for="station in stations"
+        :key="station.id"
+        class="station"
+        :class="{ reachable: reach.has(station.id), selected: store.station === station.id }"
+        :transform="`translate(${station.x} ${station.y})`"
+      >
+        <g
+          v-if="reach.get(station.id)"
+          :data-testid="`reach-${station.id}`"
+          class="reach"
+          pointer-events="none"
+        >
+          <circle
+            v-for="(color, index) in ringColors(reach.get(station.id) as StationOption)"
+            :key="color"
+            :r="radius * (1.45 + index * 0.4)"
+            :stroke="color"
+            :stroke-width="unit * 0.9"
+            fill="none"
+          />
+        </g>
+        <circle
+          class="disc"
+          :data-testid="`station-${station.id}`"
+          :data-station="station.id"
+          :data-reachable="reach.has(station.id) ? 'true' : undefined"
+          :role="reach.has(station.id) ? 'button' : undefined"
+          :tabindex="reach.has(station.id) ? 0 : undefined"
+          :aria-label="stationName(station.id, station.label)"
+          :r="radius"
+          :stroke-width="unit * 0.5"
+          @click="choose(station.id)"
+          @keydown="onStationKey(station.id, $event)"
+        />
+        <text class="number" text-anchor="middle" dy="0.35em" :font-size="radius">
+          {{ station.id }}
+        </text>
+        <text
+          v-if="station.label"
+          class="label"
+          :x="radius * 1.3"
+          :y="-radius"
+          :font-size="radius * 0.85"
+        >
+          {{ station.label }}
+        </text>
+      </g>
+
+      <g pointer-events="none">
+        <g
+          v-if="reveal"
+          data-testid="reveal-marker"
+          class="reveal"
+          :data-station="reveal.station"
+          :transform="`translate(${reveal.at.x} ${reveal.at.y})`"
+        >
+          <title>O fugitivo foi visto aqui na rodada {{ reveal.round }}</title>
+          <circle
+            :r="radius * 2"
+            :stroke-width="unit * 0.8"
+            :stroke-dasharray="`${unit * 1.5} ${unit}`"
+          />
+          <text :y="-radius * 2.4" text-anchor="middle" :font-size="radius * 1.1">
+            ?{{ reveal.round }}
+          </text>
+        </g>
+
+        <g
+          v-for="piece in pieces"
+          :key="piece.id"
+          :data-testid="`piece-${piece.id}`"
+          class="piece"
+          :class="{ mine: piece.mine, police: piece.kind === 'police' }"
+          :data-station="piece.station"
+          :transform="`translate(${piece.at.x} ${piece.at.y})`"
+        >
+          <title>{{ pieceLabel(piece.id) }}</title>
+          <rect
+            :x="-radius * 1.25"
+            :y="-radius * 1.25"
+            :width="radius * 2.5"
+            :height="radius * 2.5"
+            :rx="piece.kind === 'police' ? radius * 0.3 : radius * 1.25"
+            :fill="piece.color"
+            :stroke-width="unit * 0.7"
+          />
+          <text text-anchor="middle" dy="0.35em" :font-size="radius * 1.05">{{ piece.short }}</text>
+        </g>
+
+        <g
+          v-if="midway"
+          class="fugitive ghost"
+          :transform="`translate(${midway.at.x} ${midway.at.y}) rotate(45)`"
+        >
+          <rect
+            :x="-radius * 1.2"
+            :y="-radius * 1.2"
+            :width="radius * 2.4"
+            :height="radius * 2.4"
+            :stroke-width="unit * 0.6"
+            :stroke-dasharray="`${unit} ${unit * 0.8}`"
+          />
+        </g>
+
+        <g
+          v-if="fugitive"
+          data-testid="fugitive-marker"
+          class="fugitive"
+          :data-station="fugitive.station"
+          :transform="`translate(${fugitive.at.x} ${fugitive.at.y})`"
+        >
+          <title>Você está aqui</title>
+          <rect
+            :x="-radius * 1.2"
+            :y="-radius * 1.2"
+            :width="radius * 2.4"
+            :height="radius * 2.4"
+            :stroke-width="unit * 0.8"
+            transform="rotate(45)"
+          />
+          <text text-anchor="middle" dy="0.35em" :font-size="radius * 1.1">F</text>
+        </g>
+      </g>
+    </svg>
+
+    <TicketPicker v-if="store.selected" />
+  </div>
+</template>
+
+<style scoped>
+.board {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #dcd6c8;
+}
+
+.board:focus-visible {
+  outline-offset: -3px;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  touch-action: none;
+}
+
+.paper {
+  fill: #dcd6c8;
+  cursor: grab;
+}
+
+.disc {
+  fill: #fffdf9;
+  stroke: var(--ink);
+}
+
+.reachable .disc {
+  cursor: pointer;
+  fill: #fff;
+}
+
+.reachable .disc:hover,
+.selected .disc {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.reach {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.number {
+  font-weight: 700;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.label {
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: #fffdf9;
+  stroke-width: 0.3em;
+  pointer-events: none;
+}
+
+.path {
+  fill: none;
+  stroke: var(--warn);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.piece rect {
+  stroke: #fff;
+}
+
+.piece.mine rect {
+  stroke: var(--ink);
+}
+
+.piece text {
+  fill: #fff;
+  font-weight: 800;
+}
+
+.fugitive rect {
+  fill: var(--fugitive);
+  stroke: var(--warn);
+}
+
+.fugitive text {
+  fill: var(--warn);
+  font-weight: 800;
+}
+
+.fugitive.ghost rect {
+  fill: none;
+}
+
+.reveal circle {
+  fill: rgb(164 71 28 / 12%);
+  stroke: var(--warn);
+}
+
+.reveal text {
+  fill: var(--warn);
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: #fffdf9;
+  stroke-width: 0.25em;
+}
+</style>

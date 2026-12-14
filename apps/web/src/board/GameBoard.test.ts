@@ -48,7 +48,8 @@ describe('Tabuleiro: o mapa', () => {
 
     const piece = wrapper.get('[data-testid="piece-detective-1"]')
     expect(piece.attributes('data-station')).toBe('9')
-    expect(piece.text()).toBe('D1')
+    expect(piece.get('text').text()).toBe('D1')
+    expect(piece.get('title').text()).toBe('Detetive 1')
   })
 
   it('o fugitivo vê a própria posição; os detetives não', async () => {
