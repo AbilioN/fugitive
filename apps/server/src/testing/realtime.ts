@@ -38,12 +38,12 @@ export interface TestClient {
 
 /** Espera até `check` devolver algo (ou `true`); falha depois de `timeoutMs`. */
 export async function eventually<T>(
-  check: () => T | undefined | false,
+  check: () => T | undefined | false | Promise<T | undefined | false>,
   timeoutMs = 2_000,
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs
   for (;;) {
-    const value = check()
+    const value = await check()
     if (value !== undefined && value !== false) return value
     if (Date.now() > deadline) throw new Error('A condição esperada não aconteceu a tempo.')
     await new Promise((resolve) => setTimeout(resolve, 5))
