@@ -12,6 +12,7 @@ pnpm install
 pnpm dev      # web em http://localhost:5173 e servidor em http://localhost:4000
 pnpm verify   # lint, formatação, tipos, testes com cobertura, build e validação dos mapas
 pnpm map:check rio-de-janeiro   # valida uma cidade (ou --all)
+pnpm sim --map rio --games 1000 # partidas entre bots: a taxa de vitória do fugitivo
 ```
 
 O editor visual de mapas fica em http://localhost:5173/editor (só com `pnpm dev`).
@@ -33,11 +34,31 @@ cria a sala com o mapa e as peças escolhidos em "Criar sala" e já inicia a par
 com a Ana, nos detetives, e uma aba nova abre com a Bia, o fugitivo. Se o navegador bloquear a aba
 nova, abra o link da sala em outra aba e clique em "Continuar como Bia".
 
+### Jogar contra bots
+
+No lobby, o anfitrião pode **adicionar bots** em qualquer vaga, com papel e dificuldade (Fácil,
+Médio ou Difícil). O servidor joga a vez deles. Os bots detetives só sabem o que os detetives
+sabem.
+
+Com `pnpm dev`, a **Partida rápida** também tem "Contra o bot fugitivo" (você joga com os
+detetives) e "Contra bots detetives" (você é o fugitivo), tudo numa aba só.
+
+### Simulador e equilíbrio
+
+```sh
+pnpm sim --map rio --games 1000                    # difícil contra difícil, de 2 a 5 detetives
+pnpm sim --map rio --detectives 4 --fugitive medium --detective-bots hard
+pnpm sim --map rio --matrix --report docs/equilibrio.md   # as 9 combinações de dificuldade
+```
+
+O `--map` aceita o id da cidade, o começo dele ou uma pasta. Com a mesma `--seed`, o resultado se
+repete. O relatório atual está em [docs/equilibrio.md](docs/equilibrio.md).
+
 ### Testes de ponta a ponta
 
 ```sh
 pnpm exec playwright install chromium   # uma vez (no Linux, `--with-deps` instala as bibliotecas)
-pnpm test:e2e                           # sobe servidor e cliente e joga o fluxo feliz
+pnpm test:e2e                           # sobe servidor e cliente e joga o fluxo feliz e contra o bot
 ```
 
 ## Documentação
@@ -45,5 +66,6 @@ pnpm test:e2e                           # sobe servidor e cliente e joga o fluxo
 - [Regras do jogo](docs/regras.md)
 - [Mapas: formato e criação](docs/mapas.md)
 - [Protocolo cliente-servidor](docs/protocolo.md)
+- [Equilíbrio: taxa de vitória entre bots](docs/equilibrio.md)
 - [Melhorias da versão web](docs/melhorias.md)
 - [Decisões de arquitetura (ADR)](docs/adr/README.md)

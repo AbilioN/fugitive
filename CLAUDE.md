@@ -4,8 +4,8 @@ Jogo web de perseguição com movimento oculto num mapa urbano. Um jogador é o 
 move às escondidas, e de 2 a 5 **detetives** cooperam para encurralá-lo. O jogo é orientado a
 mapas: uma cidade é só um pacote de dados em `maps/`, e a primeira é o Rio de Janeiro.
 
-**Fonte da verdade:** `docs/regras.md`, `docs/mapas.md`, `docs/protocolo.md`, `docs/melhorias.md`
-e `docs/adr/`. O
+**Fonte da verdade:** `docs/regras.md`, `docs/mapas.md`, `docs/protocolo.md`, `docs/melhorias.md`,
+`docs/equilibrio.md` e `docs/adr/`. O
 arquivo `PROMPT-interpol-web.md` é o spec original, mantido só como registro histórico. Quando ele
 divergir de `docs/`, vale `docs/`.
 
@@ -31,6 +31,7 @@ Ambiente: Node 24 (`.nvmrc`) e pnpm via corepack (versão fixada em `packageMana
 | `pnpm lint` / `pnpm format`                 | ESLint / Prettier                                                                                   |
 | `pnpm typecheck`                            | `tsc`/`vue-tsc --noEmit` na raiz e em cada pacote                                                   |
 | `pnpm map:check <cidade\|pasta\|--all>`     | valida pacotes de cidade: erros, avisos e métricas (sai com 1 se houver erro)                       |
+| `pnpm sim --map <cidade> [opções]`          | simula partidas entre bots e mede a taxa de vitória do fugitivo (`--report`, `--matrix`, `--seed`)  |
 | `pnpm verify`                               | lint + format:check + typecheck + test:coverage + build + `map:check --all` (**é o que a CI roda**) |
 | `pnpm test:e2e`                             | Playwright: sobe servidor (:4100) e web (:5180) e joga o fluxo feliz (job próprio na CI)            |
 | `pnpm --filter @foragido/<pacote> <script>` | roda um script de um pacote só                                                                      |
@@ -46,12 +47,15 @@ packages/domain   regras puras (Gameplay + Lobby): zero dependência de framewor
 packages/application  casos de uso, ports e projeções por papel
 packages/contracts    protocolo HTTP + Socket.IO (schemas Zod estritos + tipos)
 packages/map-tools    esquema, validador, métricas e loader de mapa (entrada pura) + disco/catálogo/CLI (`/node`)
+packages/bots         bots do fugitivo e dos detetives (puros) + simulador e CLI `pnpm sim` (`src/node/`)
 maps/             pacotes de cidade (map.json + background); maps/__fixtures__ = mapas de teste
 ```
 
 - **Fronteiras garantidas pelo ESLint:**
   - o `domain` só aceita imports relativos;
-  - a `application` aceita só `@foragido/domain`;
+  - a `application` aceita só `@foragido/domain` e `@foragido/bots` (ADR-0008);
+  - o `bots` aceita só `@foragido/domain`, e só a pasta `src/node/` pode usar `node:` e o
+    `@foragido/map-tools`;
   - o `contracts` aceita só `zod`;
   - o `map-tools` aceita `domain` e `zod`, e só a pasta `src/node/` pode usar `node:`;
   - o `web` não pode importar `@foragido/map-tools/node` nem `@foragido/application`.
@@ -138,10 +142,41 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   (rótulos, `data-testid`, `data-station` e `data-reachable`) é a interface que os componentes
   precisam manter.
 
+## Bots e simulador (`packages/bots`, ADR-0008, Fase 5)
+
+- **Ponto único:** `botCommand(graph, state, events, difficulty, random)` devolve o comando do bot
+  da vez. O simulador e o servidor usam só ele.
+- **O bot detetive não trapaceia:** ele só recebe o `detectiveKnowledge`, copiado campo a campo e
+  sem a estação do fugitivo, com as posições possíveis calculadas pelo `possibleLocations` sobre
+  os eventos públicos. O teste "não trapaceia" (`knowledge.test.ts` e `bot.test.ts`) compara duas
+  partidas que só diferem no trajeto secreto.
+- **Notas:** `fugitiveOptions` (alcance dos detetives, distância, incerteza, mobilidade e o custo
+  do preto e do duplo) e `detectiveOptions` (chance de captura, cerco, proximidade, custo do
+  bilhete e não ficar preso). As distâncias vêm do `detectiveDistances` (BFS, em cache por
+  grafo).
+- **Dificuldade** (`choose`): o difícil joga o melhor lance; o médio sorteia entre os 3 melhores
+  (pesos 3, 2 e 1); o fácil joga um lance qualquer metade das vezes e, no fugitivo, evita o preto e
+  o duplo.
+- **Simulador:** `simulateGame` e `runSimulation` (com semente: `seededRandom`, mulberry32), e
+  `markdownReport` (Wilson 95% e o alvo de 40–55%). A CLI é `runSim` em `src/node/cli.ts`, e o
+  relatório da fase fica em `docs/equilibrio.md`. A seção "## Leitura" é escrita à mão e sobrevive
+  a cada nova geração. O arquivo fica fora do Prettier.
+- **Nas salas:** o anfitrião usa `addBot`/`removeBot` (`room:add-bot` e `room:remove-bot`), e o
+  `RoomPlayer.bot` guarda a dificuldade. O `botControlling(room, actor)` diz se a vez é de bot.
+  - O `playBots(roomCode)` da aplicação joga um lance por chamada, dentro da trava da sala.
+  - No servidor, o bot runner (`apps/server/src/bots/bot-runner.ts`) decora o publisher e, a cada
+    `GameChanged`, agenda o `playBots` depois de `botDelayMs` (`FORAGIDO_BOT_DELAY_MS`, 1 s por
+    padrão; 150 ms no E2E).
+  - Bots não têm sessão nem conexão: nenhum payload passa por socket, e eles não seguram a sala
+    viva.
+- **Partida rápida contra bots:** `quickMatchAgainstBots` ("Contra o bot fugitivo" e "Contra bots
+  detetives"), tudo numa aba. O E2E é `e2e/bots.spec.ts`.
+
 ## Lobby (`packages/domain/src/lobby/`, Fase 3)
 
 - Regras de sala puras: `createRoom`, `joinRoom`, `chooseRole`, `updateSettings`, `setConnected`,
-  `startRoom`, `finishRoom`, `controls` e `roomRules`. Os limites que não são de `GameRules` ficam
+  `startRoom`, `finishRoom`, `controls` e `roomRules`, mais `addBot`, `removeBot` e
+  `botControlling` (Fase 5). Os limites que não são de `GameRules` ficam
   em `ROOM_LIMITS`.
 - Cada jogador escolhe "fugitivo" ou "detetive". No início, as peças (`detective-N` e depois
   `police-N`) são repartidas em rodízio entre os jogadores-detetive.
@@ -165,7 +200,10 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   `TravelLogEntry` e `GameRules`.
 - Os números das regras vivem em `GameRules` (`BASE_RULES`, valores de `docs/regras.md`), nunca
   espalhados no código. As interpretações de regra estão em `docs/regras.md` §11.
-- **Ainda não existe:** o `PossibleLocationsCalculator` (Fases 5 e 6).
+- **Posições possíveis** (o `PossibleLocationsCalculator` do spec, Fase 5): `possibleLocations(graph,
+publicEvents)` e `nextPossibleLocations`, em `game/possible-locations.ts`. Eles só recebem
+  `PublicGameEvent` (`toPublicEvent`, em `game/public-events.ts`), então não têm como ver o segredo.
+  A Fase 6 reusa esse cálculo no assistente de dedução.
 
 ## TDD (obrigatório)
 
