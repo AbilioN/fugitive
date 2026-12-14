@@ -4,11 +4,12 @@ import {
   generateRoomCode,
   joinRoom,
   ok,
+  setConnected,
   type Result,
   type RoomSettings,
 } from '@foragido/domain'
 import type { AppError } from '../errors'
-import type { Session } from '../ports'
+import type { RoomRecord, Session } from '../ports'
 import { loadRoom, requireMap, type Context } from './context'
 
 /** Quantas vezes tentar um código de sala livre antes de desistir (32⁶ códigos possíveis). */
@@ -34,6 +35,22 @@ export function roomUseCases(ctx: Context) {
     const token = ctx.ids.token()
     await ctx.sessions.save(token, { roomCode, playerId })
     return { roomCode, playerId, token }
+  }
+
+  /** Carrega a sala, aplica a mudança, salva e avisa os jogadores. Tudo dentro da trava da sala. */
+  function changeRoom(
+    roomCode: string,
+    change: (record: RoomRecord) => Result<RoomRecord, AppError>,
+  ): Promise<Result<undefined, AppError>> {
+    return ctx.lock.run(roomCode, async () => {
+      const record = await loadRoom(ctx, roomCode)
+      if (!record.ok) return record
+      const next = change(record.value)
+      if (!next.ok) return next
+      await ctx.rooms.save(next.value)
+      ctx.publisher.publish({ type: 'RoomChanged', roomCode })
+      return ok(undefined)
+    })
   }
 
   return {
@@ -67,6 +84,24 @@ export function roomUseCases(ctx: Context) {
         await ctx.rooms.save({ ...record.value, room: room.value })
         ctx.publisher.publish({ type: 'RoomChanged', roomCode })
         return ok(await openSession(roomCode, playerId))
+      })
+    },
+
+    /** O jogador abriu uma conexão de tempo real: está presente, e a sala não está ociosa. */
+    connect({ roomCode, playerId }: Session): Promise<Result<undefined, AppError>> {
+      return changeRoom(roomCode, ({ room }) => {
+        const next = setConnected(room, playerId, true)
+        return next.ok ? ok({ room: next.value, idleSince: null }) : next
+      })
+    },
+
+    /** A última conexão do jogador caiu. Sem ninguém conectado, a sala fica ociosa. */
+    disconnect({ roomCode, playerId }: Session): Promise<Result<undefined, AppError>> {
+      return changeRoom(roomCode, ({ room, idleSince }) => {
+        const next = setConnected(room, playerId, false)
+        if (!next.ok) return next
+        const anyone = next.value.players.some((player) => player.connected)
+        return ok({ room: next.value, idleSince: anyone ? idleSince : ctx.clock.now() })
       })
     },
 
