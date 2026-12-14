@@ -4,7 +4,8 @@ Jogo web de perseguição com movimento oculto num mapa urbano. Um jogador é o 
 move às escondidas, e de 2 a 5 **detetives** cooperam para encurralá-lo. O jogo é orientado a
 mapas: uma cidade é só um pacote de dados em `maps/`, e a primeira é o Rio de Janeiro.
 
-**Fonte da verdade:** `docs/regras.md`, `docs/mapas.md`, `docs/melhorias.md` e `docs/adr/`. O
+**Fonte da verdade:** `docs/regras.md`, `docs/mapas.md`, `docs/protocolo.md`, `docs/melhorias.md`
+e `docs/adr/`. O
 arquivo `PROMPT-interpol-web.md` é o spec original, mantido só como registro histórico. Quando ele
 divergir de `docs/`, vale `docs/`.
 
@@ -39,10 +40,10 @@ Antes de dizer que algo está pronto, rode `pnpm verify`.
 
 ```
 apps/web          Vue 3 + Pinia + Vue Router (apresentação). Editor de mapas = rota /editor (dev)
-apps/server       Fastify + WebSocket: adapters de entrada/saída e repositórios
-packages/domain   regras puras: zero dependência de framework, I/O ou relógio
-packages/application  casos de uso e ports (GameRepository, MapCatalog, Clock, RandomSource, EventPublisher)
-packages/contracts    DTOs e eventos do protocolo (Zod + tipos)
+apps/server       Fastify (HTTP) + Socket.IO (tempo real): adapters de entrada/saída e repositórios
+packages/domain   regras puras (Gameplay + Lobby): zero dependência de framework, I/O ou relógio
+packages/application  casos de uso, ports e projeções por papel
+packages/contracts    protocolo HTTP + Socket.IO (schemas Zod estritos + tipos)
 packages/map-tools    esquema, validador, métricas e loader de mapa (entrada pura) + disco/catálogo/CLI (`/node`)
 maps/             pacotes de cidade (map.json + background); maps/__fixtures__ = mapas de teste
 ```
@@ -77,6 +78,42 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
 - O domínio não depende do `map-tools`, por isso `domain/src/testing/tiny-city.ts` faz um cast. A
   validade do fixture é garantida pelos testes do `map-tools`.
 
+## Servidor e protocolo (ADR-0005 e ADR-0006, `docs/protocolo.md`, Fase 3)
+
+- **Criar e entrar na sala usam HTTP** (`POST /rooms` e `POST /rooms/:code/players`), que devolve
+  o token da sessão. O resto passa pelo **Socket.IO**, com o token no handshake (`auth.token`).
+  Pedidos: `room:choose-role`, `room:update-settings`, `room:start` e `game:move`, cada um com ack.
+  O servidor envia `room:state` e `game:state`.
+- **A `application`** (`createApplication(deps)`) tem os casos de uso e os ports:
+  - ports: `RoomRepository`, `GameRepository`, `SessionStore`, `MapCatalog`, `Clock`,
+    `RandomSource`, `IdGenerator` e `EventPublisher`;
+  - uma trava por sala (`keyedLock`) serializa as operações da mesma sala;
+  - os erros formam a união `AppError`, e o servidor os converte em códigos do contrato
+    (`apps/server/src/errors.ts`).
+- **Projeções:** `projectGame` monta a `FugitiveView` ou a `DetectiveView`, e quem recebe qual é
+  decidido pela sala (`assignment`). `projectEvents` remove o `fugitiveStation` e o `to` para os
+  detetives, copiando campo a campo. O trajeto do fugitivo só é revelado no fim.
+- **Hub de tempo real** (`apps/server/src/realtime/hub.ts`): as entregas de cada sala vão em fila.
+  Antes de sair, toda mensagem passa pelo schema **estrito** do papel que a sala atribui ao
+  jogador. Um campo novo numa visão exige o campo correspondente em
+  `packages/contracts/src/views.ts`, e o teste `projections.contract.test.ts` confere isso.
+- **Persistência em memória** (`apps/server/src/adapters/`). Salas sem conexão por 30 min são
+  removidas por uma varredura periódica.
+- `@foragido/application/testing` tem os fakes dos ports, o harness `anApplication()`,
+  `scriptedRandom`/`drawValues` (sorteios controlados) e as suítes de contrato dos repositórios.
+- Os testes de tempo real (`*.contract.test.ts`) sobem um servidor numa porta efêmera
+  (`apps/server/src/testing/realtime.ts`). O teste de vazamento é
+  `realtime/hidden-info.contract.test.ts`: duas partidas que só diferem no trajeto secreto têm de
+  dar os mesmos bytes aos detetives.
+
+## Lobby (`packages/domain/src/lobby/`, Fase 3)
+
+- Regras de sala puras: `createRoom`, `joinRoom`, `chooseRole`, `updateSettings`, `setConnected`,
+  `startRoom`, `finishRoom`, `controls` e `roomRules`. Os limites que não são de `GameRules` ficam
+  em `ROOM_LIMITS`.
+- Cada jogador escolhe "fugitivo" ou "detetive". No início, as peças (`detective-N` e depois
+  `police-N`) são repartidas em rodízio entre os jogadores-detetive.
+
 ## Modelo do Gameplay (`packages/domain`, implementado na Fase 1)
 
 - **Aggregate `Game` com event sourcing, no padrão decider (ADR-0003):** `gameDecider(graph)` →
@@ -95,8 +132,7 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   `TravelLogEntry` e `GameRules`.
 - Os números das regras vivem em `GameRules` (`BASE_RULES`, valores de `docs/regras.md`), nunca
   espalhados no código. As interpretações de regra estão em `docs/regras.md` §11.
-- **Ainda não existe:** o `PossibleLocationsCalculator` (Fases 5 e 6) e as projeções por papel
-  (camada de aplicação, Fase 3).
+- **Ainda não existe:** o `PossibleLocationsCalculator` (Fases 5 e 6).
 
 ## TDD (obrigatório)
 
@@ -107,7 +143,7 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
 - Os testes de domínio cobrem cada item de `docs/regras.md` e têm nomes em linguagem do negócio,
   em pt-BR (por exemplo, `"detetive não pode parar em estação ocupada por outro detetive"`).
 - Utilitários de teste ficam em `packages/domain/src/testing/` (fora da cobertura e das regras de
-  fronteira):
+  fronteira; os outros pacotes os importam de `@foragido/domain/testing`):
   - `aGame()`: builder de partidas, que monta um `ActiveGame` direto;
   - `aGraph()`: grafos mínimos;
   - `tinyCity()`: o mapa `maps/__fixtures__/tiny-city`;
@@ -116,8 +152,9 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   - `seededRandom()`: aleatoriedade determinística.
 - Escreva property-based tests (fast-check) para as invariantes: o total de bilhetes se conserva, e
   o fugitivo nunca termina numa estação de detetive.
-- Escreva testes de contrato do protocolo WebSocket, incluindo **um teste que falha se a posição
-  oculta do fugitivo vazar em qualquer payload para um detetive**.
+- Escreva testes de contrato do protocolo de tempo real, incluindo **um teste que falha se a posição
+  oculta do fugitivo vazar em qualquer payload para um detetive** (já existe:
+  `hidden-info.contract.test.ts`).
 - Tenha E2E (Playwright) do fluxo feliz: criar sala → 2 abas → jogar até uma aparição.
 - Cobertura mínima: 95% no `domain` e 80% no resto (configurado em `vitest.config.ts`).
 
@@ -129,7 +166,8 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   os nomes de teste ficam em **pt-BR**.
 - Commits pequenos no padrão Conventional Commits, um comportamento por commit.
 - Toda decisão relevante vira um ADR curto em `docs/adr/` (modelo em `docs/adr/README.md`).
-- Validação com Zod nos limites do sistema (HTTP, WebSocket e arquivos de mapa).
+- Validação com Zod nos limites do sistema (HTTP, Socket.IO e arquivos de mapa), na entrada e na
+  saída.
 
 ## Fluxo por fases
 

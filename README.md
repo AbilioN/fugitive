@@ -20,5 +20,6 @@ O editor visual de mapas fica em http://localhost:5173/editor (só com `pnpm dev
 
 - [Regras do jogo](docs/regras.md)
 - [Mapas: formato e criação](docs/mapas.md)
+- [Protocolo cliente-servidor](docs/protocolo.md)
 - [Melhorias da versão web](docs/melhorias.md)
 - [Decisões de arquitetura (ADR)](docs/adr/README.md)
