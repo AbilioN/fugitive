@@ -18,6 +18,7 @@ export type * from './game/move'
 export type * from './game/state'
 export * from './game/game'
 export * from './game/legal-moves'
+export * from './game/possible-locations'
 export * from './game/public-events'
 export * from './game/setup'
 
