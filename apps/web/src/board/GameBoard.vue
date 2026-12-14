@@ -5,6 +5,7 @@ import TicketPicker from '../game/TicketPicker.vue'
 import { pieceLabel, pieceShortLabel } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
 import { connectionLines, drawingUnit } from './lines'
+import MapLegend from './MapLegend.vue'
 import { usePanZoom } from './usePanZoom'
 
 const store = useRoomStore()
@@ -252,7 +253,7 @@ function onBoardKey(event: KeyboardEvent): void {
           :data-testid="`station-${station.id}`"
           :data-station="station.id"
           :data-reachable="reach.has(station.id) ? 'true' : undefined"
-          :role="reach.has(station.id) ? 'button' : undefined"
+          :role="reach.has(station.id) ? 'button' : 'img'"
           :tabindex="reach.has(station.id) ? 0 : undefined"
           :aria-label="stationName(station.id, station.label)"
           :r="radius"
@@ -364,6 +365,7 @@ function onBoardKey(event: KeyboardEvent): void {
       </g>
     </svg>
 
+    <MapLegend />
     <TicketPicker v-if="store.selected" />
   </div>
 </template>

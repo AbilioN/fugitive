@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { TicketType } from '@foragido/domain'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { TICKET_LABELS } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
 import type { TicketOption } from './moves'
 
 const store = useRoomStore()
 const dialog = ref<HTMLElement | null>(null)
+/** Quem abriu a janela (a estação ou o lance da lista): o foco volta para lá ao fechar. */
+let opener: HTMLElement | null = null
 
 const option = computed(() => store.selected)
 const label = computed(() => {
@@ -33,16 +35,44 @@ function pick(ticket: TicketType): void {
   void store.chooseTicket(ticket)
 }
 
+/** O Tab circula dentro da janela: do último botão volta ao primeiro, e vice-versa. */
+function trapTab(event: KeyboardEvent): void {
+  const buttons = [...(dialog.value?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter(
+    (button) => !button.disabled,
+  )
+  const first = buttons[0]
+  const last = buttons.at(-1)
+  if (!first || !last) return
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || !dialog.value?.contains(active))) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && (active === last || !dialog.value?.contains(active))) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
 function onKey(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.stopPropagation()
     store.cancel()
+  } else if (event.key === 'Tab') {
+    trapTab(event)
   }
 }
 
 onMounted(async () => {
+  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
   await nextTick()
   dialog.value?.querySelector<HTMLButtonElement>('[data-ticket]')?.focus()
+})
+
+onBeforeUnmount(() => {
+  // Se o foco ainda está na janela (ou se perdeu), ele volta para quem a abriu.
+  const active = document.activeElement
+  const lost = active === null || active === document.body || dialog.value?.contains(active)
+  if (lost && opener?.isConnected) void nextTick(() => opener?.focus())
 })
 </script>
 
@@ -52,6 +82,7 @@ onMounted(async () => {
     ref="dialog"
     class="picker"
     role="dialog"
+    aria-modal="true"
     aria-label="Escolha o bilhete"
     @keydown="onKey"
     @pointerdown.stop

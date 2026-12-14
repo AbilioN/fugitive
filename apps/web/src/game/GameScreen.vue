@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import GameBoard from '../board/GameBoard.vue'
 import { useRoomStore } from '../stores/room'
 import DeductionBar from './DeductionBar.vue'
+import { eventAnnouncement } from '../i18n/pt-BR'
 import GameOver from './GameOver.vue'
+import MoveList from './MoveList.vue'
 import PlayersPanel from './PlayersPanel.vue'
 import ReplayControls from './ReplayControls.vue'
 import TicketsPanel from './TicketsPanel.vue'
@@ -19,6 +21,16 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['id']
 const tab = ref<Tab>('log')
+
+/** Os lances novos de cada estado da partida, lidos pelo leitor de tela. */
+const announcement = computed(() => {
+  const labels = new Map((store.city?.map.stations ?? []).map((s) => [s.id, s.label]))
+  const station = (id: number) => {
+    const label = labels.get(id)
+    return label ? `${String(id)}, ${label}` : String(id)
+  }
+  return (store.game?.events ?? []).map((event) => eventAnnouncement(event, station)).join(' ')
+})
 </script>
 
 <template>
@@ -28,6 +40,7 @@ const tab = ref<Tab>('log')
 
     <aside class="side">
       <TurnBanner />
+      <MoveList />
       <DeductionBar />
       <GameOver />
       <ReplayControls />
@@ -48,13 +61,20 @@ const tab = ref<Tab>('log')
             {{ item.label }}
           </button>
         </div>
-        <div :id="`panel-${tab}`" class="panel" role="tabpanel" :aria-labelledby="`tab-${tab}`">
+        <div
+          :id="`panel-${tab}`"
+          class="panel"
+          role="tabpanel"
+          tabindex="0"
+          :aria-labelledby="`tab-${tab}`"
+        >
           <TravelLog v-if="tab === 'log'" />
           <TicketsPanel v-else-if="tab === 'tickets'" />
           <PlayersPanel v-else />
         </div>
       </div>
     </aside>
+    <p data-testid="announcer" class="visually-hidden" aria-live="polite">{{ announcement }}</p>
   </section>
 </template>
 

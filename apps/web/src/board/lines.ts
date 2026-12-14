@@ -18,6 +18,19 @@ export interface ConnectionLine {
 }
 
 type MapLayout = Pick<MapFile, 'background' | 'stations' | 'transports' | 'connections'>
+type Transport = MapFile['transports'][number]
+
+/** Um transporte na legenda do mapa, com o mesmo padrão de linha do desenho. */
+export interface LegendEntry {
+  readonly id: string
+  readonly label: string
+  readonly ticket: Transport['ticket']
+  readonly specialOnly: boolean
+  readonly color: string
+  readonly width: number
+  readonly dash: string | undefined
+  readonly double: boolean
+}
 
 const FALLBACK_COLOR = '#8a9199'
 
@@ -29,6 +42,28 @@ const DASHES: Readonly<Record<string, (unit: number) => string>> = {
 /** Unidade de desenho proporcional ao tamanho da imagem: linhas e estações legíveis em qualquer mapa. */
 export function drawingUnit(background: { width: number; height: number }): number {
   return Math.max(background.width, background.height) / 500
+}
+
+/** O traço de um transporte na unidade de desenho: cor, largura, tracejado e se é duplo. */
+function stroke(transport: Transport | undefined, unit: number) {
+  const pattern = transport?.pattern ?? 'solid'
+  return {
+    color: transport?.color ?? FALLBACK_COLOR,
+    width: unit * (pattern === 'double' ? 1.8 : 1.1),
+    dash: DASHES[pattern]?.(unit),
+    double: pattern === 'double',
+  }
+}
+
+/** A legenda dos transportes (acessibilidade): cada um com o padrão de linha do mapa. */
+export function transportLegend(transports: readonly Transport[], unit: number): LegendEntry[] {
+  return transports.map((transport) => ({
+    id: transport.id,
+    label: transport.label,
+    ticket: transport.ticket,
+    specialOnly: transport.specialOnly,
+    ...stroke(transport, unit),
+  }))
 }
 
 /**
@@ -51,10 +86,8 @@ export function connectionLines(map: MapLayout): ConnectionLine[] {
     const to = position.get(connection.b)
     const slot = slots[i]
     if (!from || !to || !slot) return []
-    const transport = transports.get(connection.transport)
     const count = groups.get(slot.key) ?? 1
     const [start, end] = offsetSegment(from, to, parallelOffset(slot.index, count, unit * 2))
-    const pattern = transport?.pattern ?? 'solid'
     return [
       {
         id: `${connection.a}-${connection.b}-${connection.transport}`,
@@ -63,10 +96,7 @@ export function connectionLines(map: MapLayout): ConnectionLine[] {
         transport: connection.transport,
         start,
         end,
-        color: transport?.color ?? FALLBACK_COLOR,
-        width: unit * (pattern === 'double' ? 1.8 : 1.1),
-        dash: DASHES[pattern]?.(unit),
-        double: pattern === 'double',
+        ...stroke(transports.get(connection.transport), unit),
       },
     ]
   })

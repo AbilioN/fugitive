@@ -1,4 +1,4 @@
-import type { ErrorCode, ReplayDto } from '@foragido/contracts'
+import type { DetectiveEventDto, ErrorCode, FugitiveEventDto, ReplayDto } from '@foragido/contracts'
 import type { BotDifficulty, EndReason, TicketType, Winner } from '@foragido/domain'
 import type { ClientError } from '../api/http'
 
@@ -149,3 +149,60 @@ export function turnSecondsLabel(seconds: number): string {
 
 /** O aviso ao leitor de tela quando a vez do jogador está acabando. */
 export const COUNTDOWN_ALERT = 'Faltam 10 segundos para a sua vez acabar.'
+
+/** Como cada bilhete aparece numa frase ("andou de táxi"). */
+const TICKET_PHRASES: Readonly<Record<TicketType, string>> = {
+  taxi: 'de táxi',
+  bus: 'de ônibus',
+  metro: 'de metrô',
+  black: 'com o bilhete preto',
+}
+
+/**
+ * Um evento da partida como frase, para o leitor de tela. `station` dá o nome de uma estação
+ * ("1, Farol").
+ */
+export function eventAnnouncement(
+  event: FugitiveEventDto | DetectiveEventDto,
+  station: (id: number) => string,
+): string {
+  switch (event.type) {
+    case 'GameStarted':
+      return 'A partida começou.'
+    case 'FugitiveMoved':
+      return `O fugitivo andou ${TICKET_PHRASES[event.ticket]}.`
+    case 'FugitiveRevealed':
+      return `O fugitivo foi visto na estação ${station(event.station)}.`
+    case 'DoubleMoveUsed':
+      return 'O fugitivo usou um movimento duplo.'
+    case 'DetectiveMoved':
+      return `${pieceLabel(event.detectiveId)} foi ${TICKET_PHRASES[event.ticket]} para a estação ${station(event.to)}.`
+    case 'DetectiveSkipped':
+      return `${pieceLabel(event.detectiveId)} não tinha lance e passou a vez.`
+    case 'RoundAdvanced':
+      return `Começou a rodada ${String(event.round)}.`
+    case 'GameEnded': {
+      const { title, reason } = endMessage(event)
+      return `${title}! ${reason}`
+    }
+  }
+}
+
+/** Um lance possível, na lista para teclado e leitor de tela: a estação e os bilhetes. */
+export function moveOptionText(
+  station: number,
+  label: string | undefined,
+  tickets: readonly TicketType[],
+): string {
+  const names = tickets.map((ticket) => TICKET_LABELS[ticket])
+  const last = names.pop() ?? ''
+  const list = names.length > 0 ? `${names.join(', ')} ou ${last}` : last
+  return `Estação ${String(station)}${label ? `, ${label}` : ''}: ${list}`
+}
+
+/** Na legenda do mapa, o bilhete que cada transporte pede. */
+export function legendTicket(transport: { ticket: TicketType; specialOnly: boolean }): string {
+  return transport.specialOnly || transport.ticket === 'black'
+    ? 'só com o bilhete preto'
+    : `bilhete de ${TICKET_LABELS[transport.ticket].toLowerCase()}`
+}
