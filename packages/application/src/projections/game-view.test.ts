@@ -11,9 +11,9 @@ import {
   type GameEvent,
   type StartGame,
 } from '@foragido/domain'
-import { moveDetective, moveFugitive, play, tinyCity } from '@foragido/domain/testing'
+import { doubleMove, moveDetective, moveFugitive, play, tinyCity } from '@foragido/domain/testing'
 import { describe, expect, it } from 'vitest'
-import { projectEvents, projectGame } from './game-view'
+import { projectEvents, projectGame, replayOf } from './game-view'
 
 const game = gameDecider(tinyCity())
 
@@ -116,6 +116,7 @@ describe('Visão do detetive (informação oculta)', () => {
         path: null,
       },
       possible: [1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24],
+      replay: null,
       result: null,
       controlledPieces: ['detective-1', 'police-1'],
     })
@@ -204,6 +205,64 @@ describe('Assistente de dedução', () => {
     for (const playerId of ['p1', 'p2']) {
       expect(view(afterRoundOne().events, playerId, false).possible).toBeNull()
     }
+  })
+})
+
+describe('Replay', () => {
+  it('durante a partida, ninguém recebe o replay', () => {
+    for (const playerId of ['p1', 'p2']) {
+      expect(view(afterRoundOne().events, playerId).replay).toBeNull()
+    }
+  })
+
+  it('no fim, todos recebem as posições de início e cada lance, na ordem', () => {
+    const expected = {
+      start: {
+        fugitive: 1,
+        pieces: [
+          { id: 'detective-1', station: 8 },
+          { id: 'detective-2', station: 12 },
+          { id: 'police-1', station: 18 },
+        ],
+      },
+      moves: [
+        { round: 1, piece: 'fugitive', from: 1, to: 2, ticket: 'taxi' },
+        { round: 1, piece: 'detective-1', from: 8, to: 2, ticket: 'taxi' },
+      ],
+    }
+
+    expect(view(captured().events, 'p1').replay).toEqual(expected)
+    expect(view(captured().events, 'p2').replay).toEqual(expected)
+  })
+
+  it('os lances dos detetives contam na rodada do fugitivo que acabou de andar', () => {
+    const { moves } = replayOf(afterReveal().events)
+
+    expect(moves.map((move) => [move.round, move.piece, move.to])).toEqual([
+      [1, 'fugitive', 2],
+      [1, 'detective-1', 10],
+      [1, 'detective-2', 11],
+      [1, 'police-1', 17],
+      [2, 'fugitive', 3],
+      [2, 'detective-1', 4],
+      [2, 'detective-2', 5],
+      [2, 'police-1', 16],
+      [3, 'fugitive', 9],
+    ])
+  })
+
+  it('o movimento duplo vira dois lances do fugitivo, um em cada rodada', () => {
+    const { events } = play(
+      game,
+      initialState,
+      start(1, 9, 12, 18),
+      doubleMove([2, 'taxi'], [3, 'taxi']),
+    )
+
+    expect(replayOf(events).moves).toEqual([
+      { round: 1, piece: 'fugitive', from: 1, to: 2, ticket: 'taxi' },
+      { round: 2, piece: 'fugitive', from: 2, to: 3, ticket: 'taxi' },
+    ])
   })
 })
 
