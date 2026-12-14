@@ -18,6 +18,8 @@ export interface Seats {
   /** A última vaga usada na sala neste navegador, em qualquer aba. */
   last(roomCode: string): Seat | null
   remember(seat: Seat): void
+  /** Deixa a vaga para outra aba deste navegador retomar, sem mudar a vaga desta aba. */
+  offer(seat: Seat): void
   forget(roomCode: string): void
 }
 
@@ -46,6 +48,9 @@ export function createSeats(tab: SeatStorage, browser: SeatStorage): Seats {
       const value = JSON.stringify(seat)
       tab.setItem(keyOf(seat.roomCode), value)
       browser.setItem(keyOf(seat.roomCode), value)
+    },
+    offer: (seat) => {
+      browser.setItem(keyOf(seat.roomCode), JSON.stringify(seat))
     },
     forget: (roomCode) => {
       tab.removeItem(keyOf(roomCode))
