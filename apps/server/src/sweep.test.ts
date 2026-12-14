@@ -6,7 +6,7 @@ import { buildApp } from './app'
 import { eventually } from './testing/realtime'
 import { FIXTURE_MAPS_DIR } from './testing/fixtures'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 const apps: ReturnType<typeof buildApp>[] = []
 afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()))

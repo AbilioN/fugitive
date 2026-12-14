@@ -32,7 +32,7 @@ const { events } = play(
 const roomView = {
   code: 'ABC234',
   hostId: 'p1',
-  settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
+  settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
   players: [
     { id: 'p1', nickname: 'Ana', role: 'detective' as const, connected: true, bot: null },
     { id: 'p2', nickname: 'Bia', role: 'fugitive' as const, connected: true, bot: null },

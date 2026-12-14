@@ -11,7 +11,7 @@ export function aRoom(code: string): Room {
   const result = createRoom({
     code,
     host: { id: `${code}-host`, nickname: 'Ana' },
-    settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
+    settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
   })
   if (!result.ok) throw new Error(JSON.stringify(result.error))
   return result.value

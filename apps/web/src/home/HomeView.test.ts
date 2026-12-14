@@ -37,7 +37,13 @@ describe('Tela inicial', () => {
 
     expect(api.createRoom).toHaveBeenCalledWith({
       nickname: 'Ana',
-      settings: { mapId: 'rio-de-janeiro', detectives: 3, police: 1 },
+      settings: {
+        mapId: 'rio-de-janeiro',
+        detectives: 3,
+        police: 1,
+        deduction: true,
+        turnSeconds: 60,
+      },
     })
     await vi.waitFor(() => {
       expect(router.currentRoute.value.fullPath).toBe('/sala/ABC234')
@@ -105,7 +111,13 @@ describe('Tela inicial: partida rápida (desenvolvimento)', () => {
 
     expect(api.createRoom).toHaveBeenCalledWith({
       nickname: 'Ana',
-      settings: { mapId: 'rio-de-janeiro', detectives: 3, police: 0 },
+      settings: {
+        mapId: 'rio-de-janeiro',
+        detectives: 3,
+        police: 0,
+        deduction: true,
+        turnSeconds: 60,
+      },
     })
     expect(open).toHaveBeenCalledWith('/sala/ABC234?retomar=1', '_blank', 'noopener')
     await vi.waitFor(() => {

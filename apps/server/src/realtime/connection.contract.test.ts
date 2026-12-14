@@ -2,7 +2,7 @@ import { RoomViewSchema, type RoomViewDto } from '@foragido/contracts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { eventually, startServer, type TestServer } from '../testing/realtime'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 let server: TestServer
 beforeEach(async () => {

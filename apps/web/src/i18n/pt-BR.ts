@@ -90,6 +90,7 @@ const DETAILS: Readonly<Partial<Record<ErrorCode, Readonly<Record<string, string
     map: 'Esse mapa não está disponível.',
     detectives: 'O número de detetives deve ir de 2 a 5 e caber os jogadores da sala.',
     police: 'O número de policiais deve ir de 0 a 3.',
+    timer: 'O tempo por vez deve ser sem limite, 30, 60 ou 120 segundos.',
   },
   'double-move-unavailable': {
     'no-cards': 'Você não tem mais movimentos duplos.',

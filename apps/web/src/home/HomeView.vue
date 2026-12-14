@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BASE_RULES, ROOM_LIMITS } from '@foragido/domain'
+import { BASE_RULES, ROOM_DEFAULTS, ROOM_LIMITS } from '@foragido/domain'
 import type { MapSummary } from '@foragido/contracts'
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -28,10 +28,12 @@ const code = ref('')
 const QuickMatchCard = import.meta.env.DEV
   ? defineAsyncComponent(() => import('../dev/QuickMatchCard.vue'))
   : null
+// O assistente e o tempo por vez começam com os padrões; o anfitrião muda no lobby.
 const settings = computed(() => ({
   mapId: mapId.value,
   detectives: detectives.value,
   police: police.value,
+  ...ROOM_DEFAULTS,
 }))
 
 onMounted(async () => {

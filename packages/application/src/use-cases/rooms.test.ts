@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { anApplication, unwrap } from '../testing/harness'
 import { codeValues } from '../testing/random'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 describe('Criar sala', () => {
   it('cria a sala com um código de convite e devolve a sessão do anfitrião', async () => {

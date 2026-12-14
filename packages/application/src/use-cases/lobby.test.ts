@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { anApplication, sessionOf, unwrap, type TestApplication } from '../testing/harness'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 async function twoPlayers(t: TestApplication) {
   const host = unwrap(await t.app.createRoom({ nickname: 'Ana', settings }))
@@ -36,7 +36,13 @@ describe('Lobby', () => {
   it('o anfitrião muda a configuração', async () => {
     const t = anApplication()
     const { host } = await twoPlayers(t)
-    const changed = { mapId: 'tiny-city', detectives: 5, police: 1 }
+    const changed = {
+      mapId: 'tiny-city',
+      detectives: 5,
+      police: 1,
+      deduction: true,
+      turnSeconds: 60,
+    }
 
     expect(await t.app.updateSettings(host, changed)).toEqual({ ok: true, value: undefined })
     expect((await t.rooms.get(host.roomCode))?.room.settings).toEqual(changed)

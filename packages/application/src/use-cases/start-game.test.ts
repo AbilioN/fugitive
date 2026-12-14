@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { anApplication, sessionOf, unwrap, type TestApplication } from '../testing/harness'
 import { drawValues } from '../testing/random'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 /** Ana (anfitriã) é detetive e Bia é o fugitivo. */
 async function readyRoom(t: TestApplication, roomSettings = settings) {

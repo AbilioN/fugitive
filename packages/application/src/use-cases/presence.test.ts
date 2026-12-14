@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { anApplication, sessionOf, unwrap, type TestApplication } from '../testing/harness'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 async function twoPlayers(t: TestApplication) {
   const host = unwrap(await t.app.createRoom({ nickname: 'Ana', settings }))

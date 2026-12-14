@@ -5,7 +5,7 @@ import { ROOM_IDLE_TIMEOUT_MS } from '../application'
 import { anApplication, sessionOf, unwrap, type TestApplication } from '../testing/harness'
 import { drawValues } from '../testing/random'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 async function hostedByAna(t: TestApplication) {
   return sessionOf(unwrap(await t.app.createRoom({ nickname: 'Ana', settings })))

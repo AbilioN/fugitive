@@ -4,7 +4,7 @@ import { ROOM_IDLE_TIMEOUT_MS } from '../application'
 import { anApplication, sessionOf, unwrap } from '../testing/harness'
 import { drawValues } from '../testing/random'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 describe('Salas ociosas', () => {
   it('ficam 30 minutos sem conexão e então são removidas, com sessões e partida', async () => {

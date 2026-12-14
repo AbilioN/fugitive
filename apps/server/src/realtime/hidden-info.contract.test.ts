@@ -14,7 +14,7 @@ import { eventually, startServer, type Frame, type TestServer } from '../testing
 // ser pelo trajeto secreto do fugitivo, têm de produzir exatamente os mesmos bytes para os
 // detetives. Se qualquer coisa derivada do segredo vazar, os dois registros diferem.
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 const servers: TestServer[] = []
 afterEach(async () => {

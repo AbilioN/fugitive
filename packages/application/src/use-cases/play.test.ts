@@ -6,7 +6,7 @@ import { inMemoryGames } from '../testing/fakes'
 import { anApplication, sessionOf, unwrap, type TestApplication } from '../testing/harness'
 import { drawValues } from '../testing/random'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 /** Ana (anfitriã) controla os dois detetives e Bia é o fugitivo, que começa na estação 1. */
 async function playing(t: TestApplication, detectivesAt: [number, number] = [9, 12]) {

@@ -5,7 +5,13 @@ import { installServices, JOINED_ANA, JOINED_BIA } from '../testing/services'
 import { memoryStorage } from '../testing/storage'
 import { quickMatch, quickMatchAgainstBots } from './quick-match'
 
-const settings: RoomSettingsDto = { mapId: 'rio-de-janeiro', detectives: 3, police: 1 }
+const settings: RoomSettingsDto = {
+  mapId: 'rio-de-janeiro',
+  detectives: 3,
+  police: 1,
+  deduction: true,
+  turnSeconds: 60,
+}
 
 describe('Partida rápida (desenvolvimento)', () => {
   it('cria a sala com a Ana, põe a Bia de fugitivo e a Ana de detetive, e inicia a partida', async () => {

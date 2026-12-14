@@ -12,7 +12,7 @@ function playingRoom(): Room {
     createRoom({
       code: 'ABC234',
       host: { id: 'p1', nickname: 'Ana' },
-      settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
+      settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
     }),
   )
   room = unwrap(joinRoom(room, { id: 'p2', nickname: 'Bia' }))
@@ -26,7 +26,7 @@ describe('Visão da sala', () => {
     expect(projectRoom(playingRoom())).toEqual({
       code: 'ABC234',
       hostId: 'p1',
-      settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
+      settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
       players: [
         { id: 'p1', nickname: 'Ana', role: 'detective', connected: false, bot: null },
         { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: false, bot: null },

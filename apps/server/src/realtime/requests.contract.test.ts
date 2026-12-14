@@ -4,7 +4,7 @@ import { tinyCity } from '@foragido/domain/testing'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { eventually, startServer, type TestClient, type TestServer } from '../testing/realtime'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 let server: TestServer
 let random: ReturnType<typeof scriptedRandom>
@@ -54,7 +54,13 @@ describe('Pedidos de lobby', () => {
 
   it('o anfitrião configura a sala', async () => {
     const { ana, bia } = await lobby()
-    const changed = { mapId: 'tiny-city', detectives: 4, police: 1 }
+    const changed = {
+      mapId: 'tiny-city',
+      detectives: 4,
+      police: 1,
+      deduction: true,
+      turnSeconds: 60,
+    }
 
     expect(await ana.request('room:update-settings', changed)).toEqual({ ok: true })
     expect(await eventually(() => bia.latest('room:state')?.settings.detectives === 4)).toBe(true)

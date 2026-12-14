@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { TINY_CITY_JSON } from '../testing/maps'
 import { createHttpApi, type Fetch } from './http'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 const joined = { roomCode: 'ABC234', playerId: 'p1', token: 'token-1' }
 
 function respond(status: number, body: unknown) {

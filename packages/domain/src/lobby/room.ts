@@ -14,6 +14,12 @@ export const ROOM_LIMITS = {
 
 export type PlayerRole = 'fugitive' | 'detective'
 
+/** O tempo por vez que a sala pode escolher, em segundos. 0 é sem limite (ADR-0009). */
+export const TURN_SECONDS = [0, 30, 60, 120] as const
+
+/** Os padrões da sala para o que não é mapa nem peça: o assistente ligado e 60 s por vez. */
+export const ROOM_DEFAULTS = { deduction: true, turnSeconds: 60 } as const
+
 /** Dificuldade de um bot (ADR-0008). Na tela: Fácil, Médio e Difícil. */
 export const BOT_DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number]
@@ -35,6 +41,10 @@ export interface RoomSettings {
   readonly detectives: number
   /** Policiais do modo policial. 0 desliga o modo. */
   readonly police: number
+  /** Assistente de dedução: mostra onde o fugitivo pode estar. */
+  readonly deduction: boolean
+  /** Tempo por vez, em segundos (`TURN_SECONDS`). 0 é sem limite. */
+  readonly turnSeconds: number
 }
 
 /** Uma peça perseguidora e o jogador que a controla. */
@@ -76,7 +86,10 @@ export type RoomError =
       readonly problem: 'no-fugitive' | 'player-without-role' | 'no-detective'
     }
   | { readonly type: 'RoleUnavailable'; readonly role: PlayerRole }
-  | { readonly type: 'InvalidSettings'; readonly problem: 'map' | 'detectives' | 'police' }
+  | {
+      readonly type: 'InvalidSettings'
+      readonly problem: 'map' | 'detectives' | 'police' | 'timer'
+    }
 
 export interface NewRoom {
   readonly code: string
@@ -319,12 +332,13 @@ function validNickname(raw: string): Result<string, RoomError> {
 }
 
 function validSettings(settings: RoomSettings): Result<RoomSettings, RoomError> {
-  const invalid = (problem: 'map' | 'detectives' | 'police') =>
+  const invalid = (problem: 'map' | 'detectives' | 'police' | 'timer') =>
     err<RoomError>({ type: 'InvalidSettings', problem })
   const { min, max } = BASE_RULES.detectives
   if (settings.mapId === '') return invalid('map')
   if (!isCountBetween(settings.detectives, min, max)) return invalid('detectives')
   if (!isCountBetween(settings.police, 0, ROOM_LIMITS.maxPolice)) return invalid('police')
+  if (!TURN_SECONDS.some((seconds) => seconds === settings.turnSeconds)) return invalid('timer')
   return ok(settings)
 }
 

@@ -29,10 +29,14 @@ export const PieceKindSchema = z.enum(['detective', 'police'])
 /** A dificuldade de um bot do servidor (ADR-0008). Igual ao domínio. */
 export const BotDifficultySchema = z.enum(['easy', 'medium', 'hard'])
 
+/** A configuração da sala. O que vier sem os campos da Fase 6 recebe os padrões (ADR-0009). */
 export const RoomSettingsSchema = z.strictObject({
   mapId: MapIdSchema,
   detectives: CountSchema.max(10),
   police: CountSchema.max(10),
+  deduction: z.boolean().default(true),
+  /** Segundos por vez; o domínio aceita 0 (sem limite), 30, 60 ou 120. */
+  turnSeconds: CountSchema.max(600).default(60),
 })
 
 /** Os códigos de erro que o cliente pode receber. O texto para o jogador fica no cliente (i18n). */

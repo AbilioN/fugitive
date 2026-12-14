@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildApp } from '../app'
 import { FIXTURE_MAPS_DIR } from '../testing/fixtures'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 
 function post(app: ReturnType<typeof buildApp>, url: string, payload: unknown) {
   return app.inject({ method: 'POST', url, payload: payload as object })

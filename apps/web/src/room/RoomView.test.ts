@@ -169,11 +169,17 @@ describe('Lobby', () => {
     expect(realtime.last.requests).toEqual([
       {
         event: 'room:update-settings',
-        payload: { mapId: 'tiny-city', detectives: 3, police: 0 },
+        payload: { mapId: 'tiny-city', detectives: 3, police: 0, deduction: true, turnSeconds: 60 },
       },
       {
         event: 'room:update-settings',
-        payload: { mapId: 'rio-de-janeiro', detectives: 2, police: 0 },
+        payload: {
+          mapId: 'rio-de-janeiro',
+          detectives: 2,
+          police: 0,
+          deduction: true,
+          turnSeconds: 60,
+        },
       },
     ])
   })

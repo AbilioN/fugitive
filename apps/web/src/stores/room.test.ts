@@ -12,7 +12,7 @@ import {
 } from '../testing/views'
 import { useRoomStore } from './room'
 
-const settings = { mapId: 'tiny-city', detectives: 2, police: 0 }
+const settings = { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 }
 const ana = { ...JOINED_ANA, nickname: 'Ana' }
 const bia = { ...JOINED_BIA, nickname: 'Bia' }
 

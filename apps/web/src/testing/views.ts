@@ -23,7 +23,7 @@ export function aRoom(overrides: Partial<RoomViewDto> = {}): RoomViewDto {
   return {
     code: ROOM_CODE,
     hostId: 'p1',
-    settings: { mapId: 'tiny-city', detectives: 2, police: 0 },
+    settings: { mapId: 'tiny-city', detectives: 2, police: 0, deduction: true, turnSeconds: 60 },
     players: [
       { id: 'p1', nickname: 'Ana', role: 'detective', connected: true, bot: null },
       { id: 'p2', nickname: 'Bia', role: 'fugitive', connected: true, bot: null },
