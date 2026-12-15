@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { StationOption } from '../game/moves'
+import { pieceColor } from '../game/pieces'
 import TicketPicker from '../game/TicketPicker.vue'
 import { pieceLabel, pieceShortLabel } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
@@ -29,18 +30,13 @@ function ringColors(option: StationOption): string[] {
   return [...new Set(colors)]
 }
 
-const PIECE_COLORS = ['--piece-1', '--piece-2', '--piece-3', '--piece-4', '--piece-5']
-
 const pieces = computed(() =>
   (view.value?.pieces ?? []).flatMap((piece, index) => {
     // No replay, cada peça fica onde estava no lance escolhido.
     const station = store.replay?.pieces.get(piece.id) ?? piece.station
     const at = position.value.get(station)
     if (!at) return []
-    const color =
-      piece.kind === 'police'
-        ? 'var(--piece-police)'
-        : `var(${PIECE_COLORS[index % PIECE_COLORS.length] ?? '--piece-1'})`
+    const color = pieceColor(piece.kind, index)
     const mine = view.value?.controlledPieces.includes(piece.id) ?? false
     return [{ ...piece, station, at, color, mine, short: pieceShortLabel(piece.id) }]
   }),

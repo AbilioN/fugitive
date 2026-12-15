@@ -3,6 +3,9 @@ import type { TicketType } from '@foragido/domain'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { TICKET_LABELS } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
+import AppIcon from '../ui/AppIcon.vue'
+import { SECRET_COLOR, ticketIcon, transportIcon } from '../ui/icons'
+import TransportBadge from '../ui/TransportBadge.vue'
 import type { TicketOption } from './moves'
 
 const store = useRoomStore()
@@ -11,10 +14,9 @@ const dialog = ref<HTMLElement | null>(null)
 let opener: HTMLElement | null = null
 
 const option = computed(() => store.selected)
-const label = computed(() => {
+const name = computed(() => {
   const id = option.value?.station
-  const station = store.city?.map.stations.find((candidate) => candidate.id === id)
-  return station?.label ? `Estação ${id} · ${station.label}` : `Estação ${id ?? ''}`
+  return store.city?.map.stations.find((candidate) => candidate.id === id)?.label
 })
 const leg = computed(() => {
   if (!store.doubleMove) return null
@@ -27,8 +29,13 @@ function detail(ticket: TicketOption): string {
   return names.filter((name) => name !== TICKET_LABELS[ticket.ticket]).join(', ')
 }
 
-function swatch(ticket: TicketOption): string {
-  return ticket.ticket === 'black' ? 'var(--ink)' : (ticket.transports[0]?.color ?? 'var(--line)')
+/** O selo do bilhete: o do transporte que ele usa até a estação; o preto é a máscara. */
+function badge(ticket: TicketOption) {
+  const transport = ticket.transports[0]
+  if (ticket.ticket === 'black' || !transport) {
+    return { icon: ticketIcon(ticket.ticket), color: SECRET_COLOR }
+  }
+  return { icon: transportIcon(transport), color: transport.color }
 }
 
 function pick(ticket: TicketType): void {
@@ -87,21 +94,35 @@ onBeforeUnmount(() => {
     @keydown="onKey"
     @pointerdown.stop
   >
-    <p class="title">{{ label }}</p>
+    <p class="title">
+      <span class="eyebrow">Ir para</span>
+      <span class="where">
+        <span class="station-disc">{{ option.station }}</span>
+        <span class="visually-hidden">Estação {{ option.station }}</span>
+        <span v-if="name">{{ name }}</span>
+      </span>
+    </p>
     <p v-if="leg" class="leg">{{ leg }}</p>
     <div class="options">
       <button
         v-for="ticket in option.tickets"
         :key="ticket.ticket"
-        class="button ticket"
+        class="ticket"
+        :class="{ secret: ticket.ticket === 'black' }"
         type="button"
         :data-ticket="ticket.ticket"
         :disabled="store.busy"
         @click="pick(ticket.ticket)"
       >
-        <span class="swatch" :style="{ background: swatch(ticket) }" aria-hidden="true"></span>
-        <span class="name">{{ TICKET_LABELS[ticket.ticket] }}</span>
-        <small v-if="detail(ticket)">{{ detail(ticket) }}</small>
+        <TransportBadge v-bind="badge(ticket)" />
+        <span class="text">
+          <span class="name">{{ TICKET_LABELS[ticket.ticket] }}</span>
+          <small v-if="detail(ticket)">{{ detail(ticket) }}</small>
+        </span>
+        <span class="to" aria-hidden="true">
+          <AppIcon name="arrow" />
+          <span class="destination station-disc">{{ option.station }}</span>
+        </span>
       </button>
     </div>
     <button class="button cancel" type="button" @click="store.cancel()">Cancelar</button>
@@ -115,19 +136,45 @@ onBeforeUnmount(() => {
   left: 50%;
   z-index: 10;
   display: grid;
-  gap: 0.6rem;
-  width: min(24rem, calc(100% - 2rem));
+  gap: 0.7rem;
+  width: min(25rem, calc(100% - 2rem));
   padding: 1rem;
   transform: translateX(-50%);
   border: 1px solid var(--line);
-  border-radius: calc(var(--radius) * 1.4);
+  border-top: 5px solid var(--accent);
+  border-radius: calc(var(--radius) * 1.6);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: 0 12px 40px rgb(30 42 51 / 28%);
+  animation: rise 0.18s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.75rem);
+  }
 }
 
 .title {
+  display: grid;
+  gap: 0.2rem;
   margin: 0;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 800;
 }
 
 .leg {
@@ -139,23 +186,64 @@ onBeforeUnmount(() => {
 
 .options {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 
 .ticket {
-  justify-content: flex-start;
-  min-height: 2.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3.1rem;
+  padding: 0.45rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
 }
 
-.swatch {
-  width: 1rem;
-  height: 1rem;
-  border-radius: 4px;
+.ticket:hover:not(:disabled),
+.ticket:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
 }
 
-.ticket small {
-  margin-left: auto;
+.ticket.secret:hover:not(:disabled),
+.ticket.secret:focus-visible {
+  border-color: var(--ink);
+  background: var(--paper-strong);
+}
+
+.ticket:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 800;
+}
+
+.text small {
   font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.to {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   color: var(--ink-soft);
 }
 
