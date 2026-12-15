@@ -118,6 +118,7 @@ onBeforeUnmount(stop)
 .replay {
   display: grid;
   gap: 0.6rem;
+  border-top: 5px solid var(--violet);
 }
 
 .head {

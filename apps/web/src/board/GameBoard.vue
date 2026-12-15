@@ -5,6 +5,7 @@ import { pieceColor } from '../game/pieces'
 import TicketPicker from '../game/TicketPicker.vue'
 import { pieceLabel, pieceShortLabel } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
+import AppIcon from '../ui/AppIcon.vue'
 import { connectionLines, drawingUnit } from './lines'
 import MapLegend from './MapLegend.vue'
 import { usePanZoom } from './usePanZoom'
@@ -368,6 +369,7 @@ function onBoardKey(event: KeyboardEvent): void {
       title="Enquadrar o mapa inteiro (tecla 0)"
       @click="fit()"
     >
+      <AppIcon name="frame" />
       Enquadrar
     </button>
     <p v-if="city?.map.attribution" data-testid="board-credit" class="credit">

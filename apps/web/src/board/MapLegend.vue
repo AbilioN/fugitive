@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { legendTicket } from '../i18n/pt-BR'
 import { useRoomStore } from '../stores/room'
+import { transportIcon } from '../ui/icons'
+import TransportBadge from '../ui/TransportBadge.vue'
 import { transportLegend } from './lines'
 
 // A legenda dos transportes: o nome, o bilhete e uma amostra do padrão da linha, que distingue
@@ -9,9 +11,14 @@ import { transportLegend } from './lines'
 const SAMPLE_UNIT = 2
 
 const store = useRoomStore()
-const entries = computed(() =>
-  store.city ? transportLegend(store.city.map.transports, SAMPLE_UNIT) : [],
-)
+const entries = computed(() => {
+  const transports = store.city?.map.transports ?? []
+  const icons = new Map(transports.map((transport) => [transport.id, transportIcon(transport)]))
+  return transportLegend(transports, SAMPLE_UNIT).map((entry) => ({
+    ...entry,
+    icon: icons.get(entry.id) ?? 'car',
+  }))
+})
 </script>
 
 <template>
@@ -19,6 +26,7 @@ const entries = computed(() =>
     <summary>Legenda</summary>
     <ul>
       <li v-for="entry in entries" :key="entry.id">
+        <TransportBadge class="mark" :icon="entry.icon" :color="entry.color" />
         <svg class="sample" viewBox="0 0 40 12" aria-hidden="true">
           <line
             x1="2"
@@ -56,8 +64,8 @@ const entries = computed(() =>
   max-width: 15rem;
   padding: 0.4rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgb(255 253 249 / 94%);
+  border-radius: calc(var(--radius) * 1.2);
+  background: rgb(255 253 249 / 95%);
   box-shadow: var(--shadow);
   font-size: 0.85rem;
 }
@@ -77,9 +85,13 @@ const entries = computed(() =>
 
 .legend li {
   display: grid;
-  grid-template-columns: 2.5rem auto;
+  grid-template-columns: 1.85rem 2.5rem minmax(0, 1fr);
   column-gap: 0.5rem;
   align-items: center;
+}
+
+.mark {
+  grid-row: span 2;
 }
 
 .sample {

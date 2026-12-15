@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import type { ClientError } from '../api/http'
 import { BOT_DIFFICULTY_LABELS, errorMessage } from '../i18n/pt-BR'
 import { useServices } from '../services'
+import AppIcon from '../ui/AppIcon.vue'
 import { QUICK_MATCH_PLAYERS, quickMatch, quickMatchAgainstBots } from './quick-match'
 
 const props = defineProps<{ settings: RoomSettingsDto }>()
@@ -52,7 +53,9 @@ async function againstBots(play: PlayerRole): Promise<void> {
 
 <template>
   <section class="card quick" aria-labelledby="quick-match-title">
-    <h2 id="quick-match-title">Partida rápida</h2>
+    <h2 id="quick-match-title">
+      <span class="chip" aria-hidden="true"><AppIcon name="double" /></span>Partida rápida
+    </h2>
     <p class="muted">
       Só em desenvolvimento. Usa o mapa e as peças de "Criar sala":
       {{ QUICK_MATCH_PLAYERS.detective }} fica com os detetives nesta aba,
@@ -110,6 +113,25 @@ async function againstBots(play: PlayerRole): Promise<void> {
   display: grid;
   gap: 0.6rem;
   border-style: dashed;
+  border-top: 5px solid var(--sun);
+}
+
+.quick h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.3rem;
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: linear-gradient(120deg, #c2417a, #a4471c);
+  color: #fff;
+  font-size: 1rem;
 }
 
 .quick p {

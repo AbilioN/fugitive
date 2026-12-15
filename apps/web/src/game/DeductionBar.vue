@@ -42,9 +42,9 @@ const count = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed var(--warn);
-  border-radius: var(--radius);
+  padding: 0.55rem 0.75rem;
+  border: 1.5px dashed #e3a587;
+  border-radius: calc(var(--radius) * 1.3);
   background: var(--warn-soft);
 }
 

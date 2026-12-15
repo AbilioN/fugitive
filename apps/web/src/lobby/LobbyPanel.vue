@@ -12,6 +12,7 @@ import { mapForDetectives } from '../home/map-choice'
 import { BOT_DIFFICULTY_LABELS, botBadge, mapOptionLabel, turnSecondsLabel } from '../i18n/pt-BR'
 import { useServices } from '../services'
 import { useRoomStore } from '../stores/room'
+import AppIcon from '../ui/AppIcon.vue'
 
 const store = useRoomStore()
 const { api } = useServices()
@@ -44,6 +45,9 @@ const ROLES = [
   { role: 'fugitive', label: 'Fugitivo' },
   { role: 'detective', label: 'Detetive' },
 ] as const
+
+/** A inicial do apelido, no avatar do jogador. */
+const initial = (nickname: string) => nickname.trim().charAt(0).toLocaleUpperCase('pt-BR') || '?'
 const ROLE_LABELS: Readonly<Record<string, string>> = {
   fugitive: 'Fugitivo',
   detective: 'Detetive',
@@ -93,7 +97,7 @@ async function copyInvite(): Promise<void> {
 <template>
   <section v-if="room" data-testid="lobby" class="lobby">
     <header class="top">
-      <div>
+      <div class="room-id">
         <p class="eyebrow">Sala</p>
         <h1 class="code">{{ room.code }}</h1>
       </div>
@@ -115,16 +119,19 @@ async function copyInvite(): Promise<void> {
 
     <div class="columns">
       <section class="card">
-        <h2>Jogadores</h2>
+        <h2>
+          <span class="chip players-chip" aria-hidden="true"><AppIcon name="players" /></span
+          >Jogadores
+        </h2>
         <ul data-testid="players" class="players">
           <li
             v-for="player in room.players"
             :key="player.id"
             :class="{ offline: !player.connected && !player.bot, bot: player.bot }"
           >
-            <span v-if="player.bot" class="presence" aria-hidden="true">◆</span>
-            <span v-else class="presence" :aria-label="player.connected ? 'online' : 'offline'">
-              {{ player.connected ? '●' : '○' }}
+            <span class="avatar" :class="player.role ?? 'none'" aria-hidden="true">
+              {{ initial(player.nickname) }}
+              <span v-if="!player.bot" class="dot" :class="{ on: player.connected }"></span>
             </span>
             <span class="name">
               {{ player.nickname }}
@@ -133,7 +140,9 @@ async function copyInvite(): Promise<void> {
               <small v-if="player.bot" class="badge bot-badge">{{ botBadge(player.bot) }}</small>
             </span>
             <span class="role">
-              {{ player.role ? ROLE_LABELS[player.role] : 'sem papel' }}
+              <span class="role-name" :class="player.role ?? 'none'">
+                {{ player.role ? ROLE_LABELS[player.role] : 'sem papel' }}
+              </span>
               <button
                 v-if="player.bot && store.isHost"
                 class="remove"
@@ -156,12 +165,14 @@ async function copyInvite(): Promise<void> {
           <button
             v-for="option in ROLES"
             :key="option.role"
-            class="button"
+            class="button role-button"
+            :class="option.role"
             type="button"
             :aria-pressed="store.me?.role === option.role"
             :disabled="store.busy"
             @click="toggleRole(option.role)"
           >
+            <AppIcon :name="option.role" />
             {{ option.label }}
           </button>
         </div>
@@ -204,7 +215,9 @@ async function copyInvite(): Promise<void> {
       </section>
 
       <section class="card">
-        <h2>Partida</h2>
+        <h2>
+          <span class="chip match-chip" aria-hidden="true"><AppIcon name="ticket" /></span>Partida
+        </h2>
         <div v-if="store.isHost" data-testid="settings" class="settings">
           <label class="field">
             <span>Mapa</span>
@@ -269,6 +282,7 @@ async function copyInvite(): Promise<void> {
             :disabled="store.busy"
             @click="store.start()"
           >
+            <AppIcon name="play" />
             Iniciar partida
           </button>
         </div>
@@ -294,9 +308,9 @@ async function copyInvite(): Promise<void> {
 
 <style scoped>
 .lobby {
-  max-width: 60rem;
+  max-width: 62rem;
   margin: 0 auto;
-  padding: 2.5rem 1rem 4rem;
+  padding: 2.5rem 1.25rem 4rem;
 }
 
 .top {
@@ -309,18 +323,24 @@ async function copyInvite(): Promise<void> {
 }
 
 .eyebrow {
-  margin: 0;
+  margin: 0 0 0.3rem;
   font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--rose);
 }
 
 .code {
-  font-size: 2.4rem;
-  letter-spacing: 0.12em;
+  display: inline-block;
+  padding: 0.3rem 1rem 0.35rem 1.15rem;
+  border-radius: 16px;
+  background: var(--gradient);
+  color: #fff;
+  font-size: 2.3rem;
+  letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 18px rgb(52 70 168 / 28%);
 }
 
 .invite {
@@ -328,7 +348,7 @@ async function copyInvite(): Promise<void> {
   flex: 1;
   gap: 0.5rem;
   align-items: end;
-  max-width: 28rem;
+  max-width: 30rem;
 }
 
 .invite .field {
@@ -337,7 +357,7 @@ async function copyInvite(): Promise<void> {
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
   gap: 1.25rem;
   align-items: start;
 }
@@ -345,6 +365,39 @@ async function copyInvite(): Promise<void> {
 .card {
   display: grid;
   gap: 0.9rem;
+}
+
+.columns > .card:first-child {
+  border-top: 5px solid var(--violet);
+}
+
+.columns > .card:last-child {
+  border-top: 5px solid var(--teal);
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.3rem;
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.players-chip {
+  background: linear-gradient(120deg, #6a3fb0, #a83a78);
+}
+
+.match-chip {
+  background: var(--gradient-cool);
 }
 
 h3 {
@@ -362,23 +415,56 @@ h3 {
 
 .players li {
   display: grid;
-  grid-template-columns: 1.2rem 1fr auto;
+  grid-template-columns: 2.2rem 1fr auto;
+  gap: 0.6rem;
   align-items: center;
-  padding: 0.45rem 0.6rem;
+  padding: 0.4rem 0.6rem;
   border-radius: var(--radius);
-  background: var(--paper);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .players li.offline {
   color: var(--ink-soft);
 }
 
-.presence {
-  color: var(--ok);
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  background: #8a95a0;
+  color: #fff;
+  font-weight: 800;
 }
 
-.offline .presence {
-  color: var(--ink-soft);
+.avatar.fugitive {
+  background: var(--gradient-warm);
+}
+
+.avatar.detective {
+  background: var(--gradient);
+}
+
+.dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #9aa3ab;
+}
+
+.dot.on {
+  background: #2f9e6e;
+}
+
+.offline .avatar {
+  opacity: 0.6;
 }
 
 .name small {
@@ -387,27 +473,41 @@ h3 {
 }
 
 .badge {
-  padding: 0.05rem 0.4rem;
+  padding: 0.05rem 0.45rem;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent) !important;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.bot-badge {
+  background: var(--violet-soft);
+  color: var(--violet) !important;
 }
 
 .role {
   display: flex;
   gap: 0.4rem;
   align-items: center;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
-.bot .presence {
+.role-name {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+
+.role-name.fugitive {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.role-name.detective {
+  background: var(--accent-soft);
   color: var(--accent);
-}
-
-.bot-badge {
-  background: var(--paper-strong);
 }
 
 .remove {
@@ -435,6 +535,31 @@ h3 {
   gap: 0.5rem;
 }
 
+.role-button {
+  min-height: 3rem;
+  font-size: 1rem;
+}
+
+.role-button.fugitive {
+  color: var(--warn);
+}
+
+.role-button.detective {
+  color: var(--accent);
+}
+
+.role-button.fugitive[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--gradient-warm);
+  color: #fff;
+}
+
+.role-button.detective[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--gradient);
+  color: #fff;
+}
+
 .hint {
   margin: 0;
   font-size: 0.85rem;
@@ -455,7 +580,10 @@ h3 {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  font-weight: 600;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius);
+  background: var(--teal-soft);
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -463,7 +591,7 @@ h3 {
   width: 1.1rem;
   height: 1.1rem;
   margin-top: 0.15rem;
-  accent-color: var(--accent);
+  accent-color: var(--teal);
 }
 
 .check small {
@@ -472,8 +600,8 @@ h3 {
 }
 
 .start {
-  min-height: 3rem;
-  font-size: 1.05rem;
+  min-height: 3.2rem;
+  font-size: 1.1rem;
 }
 
 .summary {
@@ -489,6 +617,6 @@ h3 {
 
 .summary dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 </style>

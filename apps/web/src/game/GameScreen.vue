@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import GameBoard from '../board/GameBoard.vue'
 import { useRoomStore } from '../stores/room'
+import AppIcon from '../ui/AppIcon.vue'
 import DeductionBar from './DeductionBar.vue'
 import { eventAnnouncement } from '../i18n/pt-BR'
 import GameOver from './GameOver.vue'
@@ -15,9 +16,9 @@ import TurnBanner from './TurnBanner.vue'
 const store = useRoomStore()
 
 const TABS = [
-  { id: 'log', label: 'Diário' },
-  { id: 'tickets', label: 'Bilhetes' },
-  { id: 'players', label: 'Jogadores' },
+  { id: 'log', label: 'Diário', icon: 'log' },
+  { id: 'tickets', label: 'Bilhetes', icon: 'ticket' },
+  { id: 'players', label: 'Jogadores', icon: 'players' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 const tab = ref<Tab>('log')
@@ -58,6 +59,7 @@ const announcement = computed(() => {
             :aria-controls="`panel-${item.id}`"
             @click="tab = item.id"
           >
+            <AppIcon :name="item.icon" />
             {{ item.label }}
           </button>
         </div>
@@ -103,7 +105,9 @@ const announcement = computed(() => {
   padding: 0.75rem;
   overflow: hidden;
   border-left: 1px solid var(--line);
-  background: var(--paper);
+  background:
+    radial-gradient(28rem 16rem at 100% 0%, rgb(194 65 122 / 9%), transparent 70%),
+    radial-gradient(24rem 18rem at 0% 100%, rgb(52 70 168 / 9%), transparent 70%), var(--paper);
 }
 
 .panels {
@@ -118,22 +122,39 @@ const announcement = computed(() => {
 .tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid var(--line);
+  gap: 0.25rem;
+  margin: 0.5rem 0.5rem 0;
+  padding: 0.25rem;
+  border-radius: 14px;
+  background: var(--paper-strong);
 }
 
 .tab {
-  padding: 0.6rem 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.3rem;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-radius: 10px;
   background: none;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--ink-soft);
   cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.tab:hover {
+  color: var(--ink);
 }
 
 .tab[aria-selected='true'] {
-  border-bottom-color: var(--accent);
+  background: var(--card);
   color: var(--accent);
+  box-shadow: 0 1px 3px rgb(30 42 51 / 14%);
 }
 
 .panel {
