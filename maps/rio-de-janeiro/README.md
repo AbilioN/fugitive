@@ -12,8 +12,8 @@ Tabuleiro médio do Rio, feito para **3 ou 4 detetives** (ADR-0010). É o mapa p
   - metrô: Linhas 1, 2 e 4, estação a estação;
   - VLT no Centro, com bilhete de ônibus;
   - barca: Praça XV ↔ Praça Araribóia e Praça XV ↔ Charitas, especial e só com bilhete preto.
-- **Regras próprias:** 22 rodadas, com aparições nas rodadas 3, 8, 13, 18 e 22. Os bilhetes são os
-  das regras base.
+- **Regras próprias:** 22 rodadas, com aparições nas rodadas 3, 8, 12, 17 e 22, e 1 movimento
+  duplo para o fugitivo. Os bilhetes são os das regras base.
 - **Estações de início:** 18, nenhuma a menos de 2 movimentos de táxi de outra.
 
 **Avisos esperados do `pnpm map:check`:**

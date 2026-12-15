@@ -1503,7 +1503,8 @@
   "startStations": [1, 2, 5, 8, 12, 19, 22, 26, 29, 31, 43, 44, 53, 55, 57, 59, 68, 72],
   "rules": {
     "maxRounds": 22,
-    "revealRounds": [3, 8, 13, 18, 22]
+    "revealRounds": [3, 8, 12, 17, 22],
+    "doubleMoves": 1
   },
   "recommendedDetectives": {
     "min": 3,
