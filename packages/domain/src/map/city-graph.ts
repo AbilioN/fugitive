@@ -1,3 +1,10 @@
+import {
+  BASE_RULES,
+  validateRules,
+  type CityRuleOverrides,
+  type GameRules,
+  type InvalidRulesError,
+} from '../rules/game-rules'
 import { err, ok, type Result } from '../shared/result'
 import { stationId, type StationId } from '../shared/station-id'
 import type { TicketType } from '../tickets/ticket'
@@ -32,6 +39,8 @@ export interface CityGraphDefinition {
   readonly stations: readonly StationDefinition[]
   readonly connections: readonly ConnectionDefinition[]
   readonly startStations: readonly number[]
+  /** As regras próprias da cidade, sobre as regras base (ADR-0010). */
+  readonly rules?: CityRuleOverrides
 }
 
 /** Uma forma de sair de uma estação: destino, transporte e o bilhete que consome. */
@@ -51,6 +60,7 @@ export type CityGraphError =
     }
   | { readonly type: 'UnknownTransport'; readonly transport: string }
   | { readonly type: 'InconsistentSpecialTransport'; readonly transport: string }
+  | InvalidRulesError
 
 /** Grafo de estações e conexões tipadas de uma cidade. Imutável. */
 export class CityGraph {
@@ -58,6 +68,8 @@ export class CityGraph {
     readonly id: string,
     private readonly routes: ReadonlyMap<StationId, readonly Route[]>,
     readonly startStations: readonly StationId[],
+    /** As regras da cidade: as regras base, com as variações do mapa. */
+    readonly rules: GameRules,
   ) {}
 
   static create(definition: CityGraphDefinition): Result<CityGraph, CityGraphError> {
@@ -93,7 +105,12 @@ export class CityGraph {
       }
     }
 
-    return ok(new CityGraph(definition.id, routes, definition.startStations.map(stationId)))
+    const rules = validateRules({ ...BASE_RULES, ...definition.rules })
+    if (!rules.ok) return rules
+
+    return ok(
+      new CityGraph(definition.id, routes, definition.startStations.map(stationId), rules.value),
+    )
   }
 
   get stationIds(): readonly StationId[] {

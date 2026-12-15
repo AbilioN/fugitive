@@ -29,6 +29,22 @@ export const BASE_RULES: GameRules = {
   doubleMoves: 2,
 }
 
+/**
+ * O que uma cidade pode mudar nas regras base (ADR-0010). A faixa de detetives e os policiais são
+ * limites da sala, e não da cidade.
+ */
+export type CityRuleOverrides = Partial<
+  Pick<
+    GameRules,
+    | 'maxRounds'
+    | 'revealRounds'
+    | 'detectiveTickets'
+    | 'fugitiveTickets'
+    | 'blackTickets'
+    | 'doubleMoves'
+  >
+>
+
 export interface InvalidRulesError {
   readonly type: 'InvalidRules'
   readonly problem:

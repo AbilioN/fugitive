@@ -270,9 +270,12 @@ export function startRoom(room: Room, playerId: string, gameId: string): Result<
   return ok({ ...room, status: 'playing', gameId, assignment: { fugitive: fugitive.id, pieces } })
 }
 
-/** As regras da partida da sala: as regras base, com o modo policial se houver policiais. */
-export function roomRules(settings: RoomSettings): GameRules {
-  return { ...BASE_RULES, maxPolice: settings.police }
+/**
+ * As regras da partida da sala: as da cidade (as regras base, se ela não tiver regras próprias),
+ * com o modo policial se houver policiais.
+ */
+export function roomRules(settings: RoomSettings, cityRules: GameRules = BASE_RULES): GameRules {
+  return { ...cityRules, maxPolice: settings.police }
 }
 
 /** Se o jogador controla a peça (o fugitivo ou um perseguidor) na partida da sala. */
