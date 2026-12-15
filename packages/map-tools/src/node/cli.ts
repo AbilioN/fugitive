@@ -112,7 +112,12 @@ function printReport(name: string, report: MapReport, out: (line: string) => voi
       `${metrics.startStations} estações de início; ` +
       `${metrics.rounds} rodadas` +
       (map.recommendedDetectives
-        ? `; indicado para ${map.recommendedDetectives.min}–${map.recommendedDetectives.max} detetives`
+        ? `; indicado para ${detectiveRange(map.recommendedDetectives)} detetives`
         : ''),
   )
+}
+
+/** `3–4`, ou só `5` quando o mapa foi feito para um número só de detetives. */
+function detectiveRange({ min, max }: { min: number; max: number }): string {
+  return min === max ? String(min) : `${String(min)}–${String(max)}`
 }
