@@ -87,6 +87,9 @@ O jogo dura **24 rodadas**. Em cada rodada:
 - **Modo policial:** com 2 ou 3 jogadores, entram "policiais" neutros com bilhetes ilimitados,
   controlados pelos detetives. Os bilhetes deles não vão para o fugitivo.
 - Regras de transporte especial por cidade (ver [mapas](mapas.md)).
+- **Regras por mapa** (ADR-0010): o `map.json` pode trazer as próprias rodadas, aparições, bilhetes,
+  bilhetes pretos e movimentos duplos, que valem sobre os valores padrão. Os três mapas do Rio usam
+  isso para se ajustar ao tamanho da mesa (ver [mapas](mapas.md) §6).
 
 > Novas variantes entram como opções em `GameRules`. A regra base descrita aqui não muda.
 

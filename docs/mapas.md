@@ -13,9 +13,12 @@ O jogo é orientado a mapas. Um **pacote de cidade** tem três partes:
 maps/
   rio-de-janeiro/
     map.json          # grafo + metadados (validado por Zod)
-    background.svg    # de preferência SVG; PNG/WebP de 4000px+ também serve
-    thumbnail.webp    # opcional (entra na Fase 7)
+    background.webp   # SVG, PNG ou WebP; quanto maior, melhor no zoom
+    thumbnail.webp    # opcional
     ATTRIBUTION.md    # créditos e licença dos dados de base
+    README.md         # o recorte, os transportes e os avisos esperados
+  rio-centro-sul/     # o Rio em três tamanhos (§6)
+  grande-rio/
   __fixtures__/
     tiny-city/        # mapa mínimo para testes (Fase 1)
 ```
@@ -51,6 +54,11 @@ maps/
   "stations": [{ "id": 1, "x": 1820, "y": 940, "label": "Praça XV" }],
   "connections": [{ "a": 1, "b": 2, "transport": "taxi" }],
   "startStations": [4, 9, 15, 22, 31, 38, 45, 57, 63, 70, 84, 96, 102, 115, 127, 133, 149, 160],
+  // Opcionais (ADR-0010):
+  "rules": { "maxRounds": 22, "revealRounds": [3, 8, 12, 17, 22], "doubleMoves": 1 },
+  "recommendedDetectives": { "min": 3, "max": 4 },
+  "attribution": "Limites de bairros: Prefeitura do Rio (data.rio), ODbL",
+  "drawingScale": 0.7,
 }
 ```
 
@@ -72,6 +80,23 @@ Regras do formato:
 - `background.file` e `thumbnail` são **nomes de arquivo da própria pasta**, sem barras nem `..`.
 - O esquema é estrito: um campo desconhecido (por exemplo, `lable`) é erro.
 
+### Variantes por mapa (ADR-0010)
+
+Quatro campos opcionais deixam a cidade ajustar a partida sem mudar código:
+
+- **`rules`:** sobrescreve parte das regras base (`GameRules`): `maxRounds`, `revealRounds`,
+  `detectiveTickets`, `fugitiveTickets`, `blackTickets` (um número, ou `"one-per-detective"`) e
+  `doubleMoves`. Só entra o que muda. A faixa de detetives (2–5) e os policiais são da sala, e não
+  entram aqui. As regras ficam fixas no início de cada partida.
+- **`recommendedDetectives: { min, max }`:** para quantos detetives o mapa foi feito, entre 2 e 5.
+  Ao mudar o número de detetives na criação da sala ou no lobby, o mapa muda junto, se o atual não
+  for indicado e outro for. Escolher o mapa à mão continua livre.
+- **`attribution`:** um crédito curto dos dados de base, exibido no canto do tabuleiro. O
+  `ATTRIBUTION.md` continua com os detalhes.
+- **`drawingScale`:** multiplica o tamanho das estações e das linhas (padrão 1). A unidade de
+  desenho é o maior lado da imagem dividido por 500. Num mapa denso, valores abaixo de 1 evitam que
+  estações vizinhas se encostem.
+
 ## 3. Validações automáticas (obrigatórias para todo mapa)
 
 O `validateMap` do `@foragido/map-tools` confere o esquema Zod e depois as regras abaixo. Cada
@@ -80,19 +105,21 @@ problema traz um código, uma mensagem e as estações envolvidas. Os limites s�
 
 **Erros** (o mapa não pode ser usado):
 
-| Código                                             | Regra                                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `schema`                                           | o arquivo segue o esquema (campos, tipos, cores `#RRGGBB`, ids inteiros)      |
-| `duplicate-station`, `duplicate-transport`         | ids únicos                                                                    |
-| `unknown-station`, `unknown-transport`             | conexões só citam estações e transportes que existem                          |
-| `self-loop`, `duplicate-connection`                | nenhuma conexão liga a estação a ela mesma, nem se repete no mesmo tipo       |
-| `special-ticket-mismatch`                          | transporte especial ⇔ bilhete preto                                           |
-| `station-without-taxi`                             | toda estação tem pelo menos uma conexão de táxi                               |
-| `taxi-disconnected`                                | o grafo só de táxi é conexo (o detetive sempre chega, nem que devagar)        |
-| `unknown-start-station`, `duplicate-start-station` | as estações de início existem e não se repetem                                |
-| `too-few-start-stations`                           | há pelo menos 18 estações de início                                           |
-| `out-of-bounds`                                    | toda estação fica dentro da imagem de fundo                                   |
-| `file-missing`, `invalid-json`, `id-mismatch`      | (pacote em disco) o `map.json` e a imagem existem, e o `id` é o nome da pasta |
+| Código                                             | Regra                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `schema`                                           | o arquivo segue o esquema (campos, tipos, cores `#RRGGBB`, ids inteiros)           |
+| `duplicate-station`, `duplicate-transport`         | ids únicos                                                                         |
+| `unknown-station`, `unknown-transport`             | conexões só citam estações e transportes que existem                               |
+| `self-loop`, `duplicate-connection`                | nenhuma conexão liga a estação a ela mesma, nem se repete no mesmo tipo            |
+| `special-ticket-mismatch`                          | transporte especial ⇔ bilhete preto                                                |
+| `station-without-taxi`                             | toda estação tem pelo menos uma conexão de táxi                                    |
+| `taxi-disconnected`                                | o grafo só de táxi é conexo (o detetive sempre chega, nem que devagar)             |
+| `unknown-start-station`, `duplicate-start-station` | as estações de início existem e não se repetem                                     |
+| `too-few-start-stations`                           | há pelo menos 18 estações de início                                                |
+| `out-of-bounds`                                    | toda estação fica dentro da imagem de fundo                                        |
+| `invalid-rules`                                    | as regras da cidade valem sobre as regras base (ex.: aparição até a última rodada) |
+| `invalid-recommendation`                           | os detetives indicados ficam entre 2 e 5, com o mínimo até o máximo                |
+| `file-missing`, `invalid-json`, `id-mismatch`      | (pacote em disco) o `map.json` e a imagem existem, e o `id` é o nome da pasta      |
 
 "Táxi" é qualquer transporte da cidade que consome bilhete de táxi. Do mesmo jeito, uma "estação de
 metrô" é a que tem alguma conexão que consome bilhete de metrô. Por isso a checagem "toda estação
@@ -124,6 +151,9 @@ cobertura do metrô e número de estações de início.
 - **Editor visual em `/editor`** (só com `pnpm dev`): veja o passo 4.
 
 ## 4. Passo a passo para criar o mapa do Rio
+
+> O Rio já está pronto, em três mapas (§6). O passo a passo abaixo é o roteiro original da Fase 2 e
+> continua valendo como guia para uma cidade nova.
 
 **Passo 1: definir o recorte.** A sugestão é **Centro, Zona Sul, parte da Zona Norte (Tijuca,
 Maracanã) e Niterói**, este último ligado pela barca. São mais ou menos 150 a 200 estações. A Barra
@@ -198,3 +228,29 @@ Criar uma pasta em `maps/` com um `map.json` válido deve bastar, **sem nenhuma 
 código**. Um teste de integração (`packages/map-tools/src/node/catalog.test.ts`) prova isso: ele
 copia o mapa fictício `maps/__fixtures__/tiny-city` para uma pasta nova, que entra no catálogo e
 roda uma partida.
+
+## 6. O Rio de Janeiro
+
+O Rio tem três mapas, um para cada tamanho de mesa, com a mesma arte e a mesma rede:
+
+| Mapa             | Estações | Recorte                                           | Detetives | Regras próprias                                                             |
+| ---------------- | -------- | ------------------------------------------------- | --------- | --------------------------------------------------------------------------- |
+| `rio-centro-sul` | 45       | Centro e Zona Sul                                 | 2         | 20 rodadas, 6 aparições, detetive 11/8/4, fugitivo 4/3/2, 2 pretos, 1 duplo |
+| `rio-de-janeiro` | 72       | + Grande Tijuca, Maracanã, São Cristóvão, Niterói | 3–4       | 22 rodadas, aparições em 3, 8, 12, 17 e 22, 1 duplo                         |
+| `grande-rio`     | 105      | a cidade inteira, a Ilha do Governador e Niterói  | 5         | bilhetes de detetive 12/9/4; `drawingScale` 0,7                             |
+
+- **Arte:** os fundos `background.webp` saem do gerador em `tools/rio-art/`, a partir dos limites
+  de bairros da Prefeitura (Data.Rio, ODbL) e da malha municipal do IBGE. Morros, lagoas, ruas e
+  marcos são desenhados pelo gerador. Os créditos estão no `ATTRIBUTION.md` de cada mapa e no canto
+  do tabuleiro.
+- **Rede:** metrô nas Linhas 1, 2 e 4 reais, estação a estação; ônibus e BRT nos corredores reais;
+  VLT no Centro (bilhete de ônibus); barcas da Praça XV para Araribóia, Charitas e Cocotá (bilhete
+  preto); táxi entre vizinhas sem cruzar mar, lagoa ou serra, e pela Ponte Rio–Niterói.
+- **O `map.json` é a fonte da verdade do grafo.** A importação do gerador foi feita uma vez
+  (2026-12-15). Desde então, ajuste o grafo no editor ou à mão. O gerador só serve para redesenhar
+  os fundos (veja o `README.md` de `tools/rio-art/`).
+- **Avisos esperados:** o metrô atende de 30% a 44% das estações, porque segue as linhas reais, e a
+  Fortaleza de Santa Cruz é beco sem saída. No mapa pequeno, três pares de estações de início ficam
+  a 1 táxi de distância.
+- **Equilíbrio:** `docs/equilibrio/<id>.md`, medido com bots difícil contra difícil nos detetives
+  indicados.
