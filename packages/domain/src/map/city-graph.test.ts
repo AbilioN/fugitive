@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stationId as s } from '../shared/station-id'
+import { BASE_RULES } from '../rules/game-rules'
 import { aGraph, STANDARD_TRANSPORTS } from '../testing/graph-builder'
 import { tinyCity, tinyCityDefinition } from '../testing/tiny-city'
 import { CityGraph, type CityGraphDefinition } from './city-graph'
@@ -130,6 +131,41 @@ describe('CityGraph', () => {
     expect(blackWithoutSpecial).toEqual({
       ok: false,
       error: { type: 'InconsistentSpecialTransport', transport: 'taxi' },
+    })
+  })
+
+  it('sem regras próprias, a cidade usa as regras base', () => {
+    expect(tinyCity().rules).toEqual(BASE_RULES)
+  })
+
+  it('a cidade pode trazer regras próprias, que valem sobre as regras base', () => {
+    const result = CityGraph.create({
+      ...base,
+      rules: {
+        maxRounds: 20,
+        revealRounds: [3, 8, 13, 18, 20],
+        detectiveTickets: { taxi: 9, bus: 6, metro: 3 },
+        blackTickets: 2,
+        doubleMoves: 1,
+      },
+    })
+
+    expect(result.ok && result.value.rules).toEqual({
+      ...BASE_RULES,
+      maxRounds: 20,
+      revealRounds: [3, 8, 13, 18, 20],
+      detectiveTickets: { taxi: 9, bus: 6, metro: 3 },
+      blackTickets: 2,
+      doubleMoves: 1,
+    })
+  })
+
+  it('rejeita regras próprias inválidas, como uma aparição depois da última rodada', () => {
+    const result = CityGraph.create({ ...base, rules: { maxRounds: 20 } })
+
+    expect(result).toEqual({
+      ok: false,
+      error: { type: 'InvalidRules', problem: 'reveal-rounds' },
     })
   })
 })

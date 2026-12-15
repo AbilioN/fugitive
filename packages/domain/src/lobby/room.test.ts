@@ -528,6 +528,17 @@ describe('Iniciar a partida', () => {
     })
   })
 
+  it('a partida usa as regras da cidade, quando ela tem regras próprias', () => {
+    const cityRules = { ...BASE_RULES, maxRounds: 20, revealRounds: [3, 8, 13, 18, 20] }
+
+    expect(
+      roomRules(
+        { mapId: 'rio-centro-sul', detectives: 2, police: 1, deduction: true, turnSeconds: 60 },
+        cityRules,
+      ),
+    ).toEqual({ ...cityRules, maxPolice: 1 })
+  })
+
   it('cada jogador só controla as próprias peças', () => {
     const room = started()
 
