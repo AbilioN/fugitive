@@ -104,7 +104,12 @@ export async function runSim(args: readonly string[], io: SimIo): Promise<number
 
 function report(city: MapPackage, args: readonly string[], summaries: readonly Summary[]) {
   return markdownReport({
-    map: { id: city.map.id, name: city.map.name },
+    map: {
+      id: city.map.id,
+      name: city.map.name,
+      rules: city.graph.rules,
+      recommendedDetectives: city.map.recommendedDetectives ?? null,
+    },
     command: ['pnpm sim', ...args].join(' '),
     summaries,
   })
