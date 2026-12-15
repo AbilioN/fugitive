@@ -53,7 +53,8 @@ const items = computed(() =>
           </span>
           <AppIcon name="arrow" class="arrow" />
           <span class="destination station-disc">{{ item.station }}</span>
-          <span v-if="item.label" class="name">{{ item.label }}</span>
+          <!-- O espaço faz o texto visível ("8 Candelária") caber no nome lido (WCAG 2.5.3). -->
+          {{ ' ' }}<span v-if="item.label" class="name">{{ item.label }}</span>
         </button>
       </li>
     </ul>
