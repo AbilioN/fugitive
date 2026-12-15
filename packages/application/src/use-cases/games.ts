@@ -120,7 +120,7 @@ export function gameUseCases(ctx: Context) {
         const [fugitive, ...others] = drawn.value as [StationId, ...StationId[]]
         const command: StartGame = {
           type: 'StartGame',
-          rules: roomRules(room.settings),
+          rules: roomRules(room.settings, graph.rules),
           fugitive,
           detectives: pieces.map((piece, index) => ({
             id: piece.pieceId,
