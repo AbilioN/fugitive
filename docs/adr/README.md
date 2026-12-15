@@ -15,6 +15,7 @@ como "substituído por ADR-NNNN".
 | [0007](0007-cliente-web.md)                | Cliente web                                           | aceito |
 | [0008](0008-bots-e-simulador.md)           | Bots e simulador                                      | aceito |
 | [0009](0009-deducao-replay-e-timer.md)     | Dedução, replay e timer por turno                     | aceito |
+| [0010](0010-variantes-por-mapa.md)         | Variantes por mapa                                    | aceito |
 
 ## Modelo
 
