@@ -11,7 +11,9 @@ function respond(status: number, body: unknown) {
 
 describe('API HTTP do cliente', () => {
   it('lista os mapas jogáveis', async () => {
-    const maps = [{ id: 'tiny-city', name: 'Tiny City', stations: 24 }]
+    const maps = [
+      { id: 'tiny-city', name: 'Tiny City', stations: 24, rounds: 24, recommendedDetectives: null },
+    ]
     const fetch = respond(200, maps)
 
     expect(await createHttpApi(fetch).listMaps()).toEqual({ ok: true, value: maps })

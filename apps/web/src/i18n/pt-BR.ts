@@ -1,4 +1,10 @@
-import type { DetectiveEventDto, ErrorCode, FugitiveEventDto, ReplayDto } from '@foragido/contracts'
+import type {
+  DetectiveEventDto,
+  ErrorCode,
+  FugitiveEventDto,
+  MapSummary,
+  ReplayDto,
+} from '@foragido/contracts'
 import type { BotDifficulty, EndReason, TicketType, Winner } from '@foragido/domain'
 import type { ClientError } from '../api/http'
 
@@ -143,6 +149,17 @@ export function formatClock(ms: number): string {
 }
 
 /** O rótulo de cada escolha de tempo por vez. */
+/** Um mapa na lista de escolha: o nome, as estações e para quantos detetives foi feito. */
+export function mapOptionLabel(map: MapSummary): string {
+  const parts = [map.name, `${String(map.stations)} estações`]
+  const recommended = map.recommendedDetectives
+  if (recommended) {
+    const { min, max } = recommended
+    parts.push(`${min === max ? String(min) : `${String(min)}–${String(max)}`} detetives`)
+  }
+  return parts.join(' · ')
+}
+
 export function turnSecondsLabel(seconds: number): string {
   return seconds === 0 ? 'Sem limite' : `${String(seconds)} s`
 }

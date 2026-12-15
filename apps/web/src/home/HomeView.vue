@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { BASE_RULES, ROOM_DEFAULTS, ROOM_LIMITS } from '@foragido/domain'
 import type { MapSummary } from '@foragido/contracts'
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ClientError } from '../api/http'
-import { errorMessage } from '../i18n/pt-BR'
+import { errorMessage, mapOptionLabel } from '../i18n/pt-BR'
 import { useServices } from '../services'
 import { useRoomStore } from '../stores/room'
+import { mapForDetectives } from './map-choice'
 
 const router = useRouter()
 const { api } = useServices()
@@ -43,7 +44,12 @@ onMounted(async () => {
     return
   }
   maps.value = listed.value
-  mapId.value = listed.value[0]?.id ?? ''
+  mapId.value = mapForDetectives(listed.value, detectives.value, '')
+})
+
+// O mapa acompanha o número de detetives (ADR-0010); escolher o mapa à mão não mexe neles.
+watch(detectives, (count) => {
+  mapId.value = mapForDetectives(maps.value, count, mapId.value)
 })
 
 async function create(): Promise<void> {
@@ -90,7 +96,9 @@ async function join(): Promise<void> {
         <label class="field">
           <span>Mapa</span>
           <select v-model="mapId" name="map" required>
-            <option v-for="map in maps" :key="map.id" :value="map.id">{{ map.name }}</option>
+            <option v-for="map in maps" :key="map.id" :value="map.id">
+              {{ mapOptionLabel(map) }}
+            </option>
           </select>
         </label>
         <div class="row">

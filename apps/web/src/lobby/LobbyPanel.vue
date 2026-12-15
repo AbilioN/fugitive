@@ -8,7 +8,8 @@ import {
   type BotDifficulty,
 } from '@foragido/domain'
 import { computed, onMounted, ref, watch } from 'vue'
-import { BOT_DIFFICULTY_LABELS, botBadge, turnSecondsLabel } from '../i18n/pt-BR'
+import { mapForDetectives } from '../home/map-choice'
+import { BOT_DIFFICULTY_LABELS, botBadge, mapOptionLabel, turnSecondsLabel } from '../i18n/pt-BR'
 import { useServices } from '../services'
 import { useRoomStore } from '../stores/room'
 
@@ -69,7 +70,10 @@ function change(field: keyof RoomSettingsDto, event: Event): void {
       : field === 'deduction' && target instanceof HTMLInputElement
         ? target.checked
         : Number(target.value)
-  void store.updateSettings({ ...settings, [field]: value })
+  const next = { ...settings, [field]: value }
+  // O mapa acompanha o número de detetives (ADR-0010), na mesma atualização.
+  if (field === 'detectives') next.mapId = mapForDetectives(maps.value, next.detectives, next.mapId)
+  void store.updateSettings(next)
 }
 
 function addBot(): void {
@@ -205,7 +209,9 @@ async function copyInvite(): Promise<void> {
           <label class="field">
             <span>Mapa</span>
             <select name="map" :value="room.settings.mapId" @change="change('mapId', $event)">
-              <option v-for="map in maps" :key="map.id" :value="map.id">{{ map.name }}</option>
+              <option v-for="map in maps" :key="map.id" :value="map.id">
+                {{ mapOptionLabel(map) }}
+              </option>
             </select>
           </label>
           <div class="row">
