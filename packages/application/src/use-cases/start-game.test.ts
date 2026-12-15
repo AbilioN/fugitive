@@ -1,5 +1,5 @@
-import { BASE_RULES, roomRules } from '@foragido/domain'
-import { aGraph, tinyCity } from '@foragido/domain/testing'
+import { BASE_RULES, CityGraph, roomRules } from '@foragido/domain'
+import { aGraph, tinyCity, tinyCityDefinition } from '@foragido/domain/testing'
 import { describe, expect, it } from 'vitest'
 import { anApplication, sessionOf, unwrap, type TestApplication } from '../testing/harness'
 import { drawValues } from '../testing/random'
@@ -71,6 +71,19 @@ describe('Iniciar a partida', () => {
         { id: 'detective-2', kind: 'detective', station: 12 },
         { id: 'police-1', kind: 'police', station: 18 },
       ],
+    })
+  })
+
+  it('a partida usa as regras próprias da cidade, com os policiais da sala (ADR-0010)', async () => {
+    const rules = { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20], doubleMoves: 1 }
+    const city = CityGraph.create({ ...tinyCityDefinition, id: 'variante', rules })
+    if (!city.ok) throw new Error('a variante do tiny-city deveria ser válida')
+    const t = anApplication({ variante: city.value })
+    const { host } = await readyRoom(t, { ...settings, mapId: 'variante', police: 1 })
+    await t.app.startGame(host)
+
+    expect((await t.games.load('id-3'))[0]).toMatchObject({
+      rules: { ...BASE_RULES, ...rules, maxPolice: 1 },
     })
   })
 
