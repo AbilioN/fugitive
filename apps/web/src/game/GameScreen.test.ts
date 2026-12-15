@@ -48,6 +48,9 @@ const threePlayers = aPlayingRoom({
 })
 
 const turnText = (wrapper: VueWrapper) => wrapper.get('[data-testid="turn"]').text()
+/** Os ícones desenhados dentro de um trecho da tela, na ordem. */
+const icons = (wrapper: Pick<VueWrapper, 'findAll'> | undefined) =>
+  (wrapper?.findAll('[data-icon]') ?? []).map((icon) => icon.attributes('data-icon'))
 
 describe('Tela da partida: a vez', () => {
   it('o fugitivo vê "Sua vez" na vez dele; os detetives, "Vez do fugitivo"', async () => {
@@ -130,6 +133,17 @@ describe('Tela da partida: painéis', () => {
     expect(wrapper.get('[data-testid="log-round-8"]').classes()).toContain('reveal-round')
   })
 
+  it('no diário dos detetives, o lance escondido do fugitivo mostra só o ícone do bilhete', async () => {
+    const { wrapper } = await play(ANA, detectiveState(played))
+
+    expect(icons(wrapper.get('[data-testid="log-round-1"]'))).toEqual(['car'])
+    expect(icons(wrapper.get('[data-testid="log-round-2"]'))).toEqual(['secret'])
+    const seen = wrapper.get('[data-testid="log-round-3"]')
+    expect(icons(seen)).toEqual(['bus', 'arrow'])
+    expect(seen.get('.destination').text()).toBe('7')
+    expect(icons(wrapper.get('[data-testid="log-round-4"]'))).toEqual([])
+  })
+
   it('o fugitivo vê no diário a estação de cada rodada', async () => {
     const view = aFugitiveView({
       round: 2,
@@ -145,7 +159,9 @@ describe('Tela da partida: painéis', () => {
     })
     const { wrapper } = await play(BIA, fugitiveState(view))
 
-    expect(wrapper.get('[data-testid="log-round-1"]').text()).toContain('2')
+    const first = wrapper.get('[data-testid="log-round-1"]')
+    expect(icons(first)).toEqual(['car', 'arrow'])
+    expect(first.get('.destination').text()).toBe('2')
   })
 
   it('o painel de bilhetes mostra os do fugitivo e os de cada peça', async () => {
@@ -158,6 +174,15 @@ describe('Tela da partida: painéis', () => {
     expect(tickets).toContain('Detetive 2')
     expect(tickets).toMatch(/Táxi\s*10/)
     expect(tickets).toMatch(/Movimentos duplos\s*2/)
+  })
+
+  it('o painel de bilhetes mostra o ícone de cada bilhete', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+
+    await wrapper.get('[role="tab"][aria-controls="panel-tickets"]').trigger('click')
+    const holders = wrapper.findAll('[data-testid="tickets"] .holder')
+    expect(icons(holders[0])).toEqual(['car', 'bus', 'metro', 'secret', 'double'])
+    expect(icons(holders[1])).toEqual(['car', 'bus', 'metro'])
   })
 
   it('o painel de jogadores mostra quem controla o quê e quem caiu', async () => {
@@ -404,11 +429,31 @@ describe('Tela da partida: acessibilidade', () => {
   it('na vez do jogador, a lista de lances possíveis oferece cada estação com os bilhetes', async () => {
     const { wrapper } = await play(BIA, fugitiveState())
 
-    expect(moveButtons(wrapper).map((button) => button.text())).toEqual([
+    expect(moveButtons(wrapper).map((button) => button.attributes('aria-label'))).toEqual([
       'Estação 2: Táxi ou Preto',
       'Estação 3: Ônibus ou Preto',
       'Estação 7: Táxi ou Preto',
     ])
+  })
+
+  it('cada lance da lista mostra o ícone do transporte e uma seta para a estação', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+    const [toTwo, toThree] = moveButtons(wrapper)
+
+    expect(icons(toTwo)).toEqual(['car', 'arrow'])
+    expect(icons(toThree)).toEqual(['bus', 'arrow'])
+    expect(toTwo?.get('.destination').text()).toBe('2')
+  })
+
+  it('na janela de bilhetes, cada bilhete mostra o ícone e uma seta para a estação', async () => {
+    const { wrapper } = await play(BIA, fugitiveState())
+    await moveButtons(wrapper)[0]?.trigger('click')
+    await flushPromises()
+
+    const taxi = wrapper.get('[role="dialog"] [data-ticket="taxi"]')
+    expect(icons(taxi)).toEqual(['car', 'arrow'])
+    expect(taxi.get('.destination').text()).toBe('2')
+    expect(icons(wrapper.get('[role="dialog"] [data-ticket="black"]'))).toEqual(['secret', 'arrow'])
   })
 
   it('fora da vez, não há lista de lances', async () => {
