@@ -11,6 +11,7 @@ import {
   eventAnnouncement,
   formatClock,
   legendTicket,
+  mapOptionLabel,
   moveOptionText,
   TICKET_LABELS,
   turnSecondsLabel,
@@ -68,6 +69,20 @@ describe('Textos da interface (pt-BR)', () => {
     expect(formatClock(5_000)).toBe('0:05')
     expect(formatClock(0)).toBe('0:00')
     expect(formatClock(120_000)).toBe('2:00')
+  })
+
+  it('cada mapa aparece com as estações e os detetives para os quais foi feito', () => {
+    const map = { id: 'rio', name: 'Rio de Janeiro', stations: 72, rounds: 22 }
+
+    expect(mapOptionLabel({ ...map, recommendedDetectives: { min: 3, max: 4 } })).toBe(
+      'Rio de Janeiro · 72 estações · 3–4 detetives',
+    )
+    expect(mapOptionLabel({ ...map, recommendedDetectives: { min: 2, max: 2 } })).toBe(
+      'Rio de Janeiro · 72 estações · 2 detetives',
+    )
+    expect(mapOptionLabel({ ...map, recommendedDetectives: null })).toBe(
+      'Rio de Janeiro · 72 estações',
+    )
   })
 
   it('o tempo por vez tem um rótulo para cada escolha', () => {

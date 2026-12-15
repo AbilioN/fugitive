@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithServices } from '../testing/mount'
+import { MAPS } from '../testing/services'
 import HomeView from './HomeView.vue'
 
 let mounted: VueWrapper | undefined
@@ -8,8 +9,8 @@ afterEach(() => {
   mounted?.unmount()
 })
 
-async function openHome() {
-  const setup = await mountWithServices(HomeView)
+async function openHome(options: Parameters<typeof mountWithServices>[1] = {}) {
+  const setup = await mountWithServices(HomeView, options)
   mounted = setup.wrapper
   await flushPromises()
   return setup
@@ -21,7 +22,35 @@ describe('Tela inicial', () => {
 
     expect(wrapper.get('h1').text()).toBe('Foragido')
     const options = wrapper.findAll('[aria-label="Criar sala"] select option')
-    expect(options.map((option) => option.text())).toEqual(['Tiny City', 'Rio de Janeiro'])
+    expect(options.map((option) => option.text())).toEqual([
+      'Tiny City · 24 estações',
+      'Rio de Janeiro · 72 estações · 3–4 detetives',
+      'Rio: Centro e Zona Sul · 45 estações · 2 detetives',
+    ])
+  })
+
+  it('o mapa acompanha o número de detetives, e escolher outro mapa à mão não muda os detetives', async () => {
+    const { wrapper, api } = await openHome({
+      prepare: ({ api }) => {
+        api.listMaps.mockResolvedValue({ ok: true, value: MAPS.slice(1) })
+      },
+    })
+    const form = wrapper.get('[aria-label="Criar sala"]')
+    const map = () => (form.get('select[name="map"]').element as HTMLSelectElement).value
+
+    expect(map()).toBe('rio-centro-sul')
+    await form.get('input[name="detectives"]').setValue('4')
+    expect(map()).toBe('rio-de-janeiro')
+
+    await form.get('select[name="map"]').setValue('rio-centro-sul')
+    await form.get('input[name="nickname"]').setValue('Ana')
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(api.createRoom).toHaveBeenCalledWith({
+      nickname: 'Ana',
+      settings: expect.objectContaining({ mapId: 'rio-centro-sul', detectives: 4 }) as unknown,
+    })
   })
 
   it('criar a sala guarda a vaga e leva para a página da sala', async () => {

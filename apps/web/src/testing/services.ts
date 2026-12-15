@@ -11,8 +11,21 @@ import { tinyCityLoaded } from './maps'
 import { memoryStorage } from './storage'
 
 export const MAPS: MapSummary[] = [
-  { id: 'tiny-city', name: 'Tiny City', stations: 24 },
-  { id: 'rio-de-janeiro', name: 'Rio de Janeiro', stations: 42 },
+  { id: 'tiny-city', name: 'Tiny City', stations: 24, rounds: 24, recommendedDetectives: null },
+  {
+    id: 'rio-de-janeiro',
+    name: 'Rio de Janeiro',
+    stations: 72,
+    rounds: 22,
+    recommendedDetectives: { min: 3, max: 4 },
+  },
+  {
+    id: 'rio-centro-sul',
+    name: 'Rio: Centro e Zona Sul',
+    stations: 45,
+    rounds: 20,
+    recommendedDetectives: { min: 2, max: 2 },
+  },
 ]
 
 export const JOINED_ANA: JoinedResponse = { roomCode: 'ABC234', playerId: 'p1', token: 'token-ana' }

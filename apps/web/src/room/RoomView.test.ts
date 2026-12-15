@@ -184,6 +184,31 @@ describe('Lobby', () => {
     ])
   })
 
+  it('mudar os detetives troca para o mapa indicado, numa atualização só (ADR-0010)', async () => {
+    const settings = {
+      mapId: 'rio-de-janeiro',
+      detectives: 3,
+      police: 0,
+      deduction: true,
+      turnSeconds: 60,
+    }
+    const { wrapper, realtime } = await open({ room: aRoom({ settings }) })
+    await flushPromises()
+
+    const options = wrapper.findAll('[data-testid="settings"] select[name="map"] option')
+    expect(options.map((option) => option.text())).toContain(
+      'Rio de Janeiro · 72 estações · 3–4 detetives',
+    )
+    await wrapper.get('[data-testid="settings"] input[name="detectives"]').setValue('2')
+
+    expect(realtime.last.requests).toEqual([
+      {
+        event: 'room:update-settings',
+        payload: { ...settings, mapId: 'rio-centro-sul', detectives: 2 },
+      },
+    ])
+  })
+
   it('o anfitrião liga e desliga o assistente de dedução', async () => {
     const { wrapper, realtime } = await open({ room: aRoom() })
     await flushPromises()
