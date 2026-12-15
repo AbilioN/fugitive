@@ -12,8 +12,8 @@ Tabuleiro grande do Rio, feito para **5 detetives** (ADR-0010).
   - VLT no Centro, com bilhete de ônibus;
   - barca: Praça XV ↔ Praça Araribóia, Praça XV ↔ Charitas e Praça XV ↔ Cocotá, especial e só com
     bilhete preto.
-- **Regras próprias:** cada detetive recebe 11 bilhetes de táxi, em vez de 10, porque o mapa é mais
-  longo. O resto segue as regras base (24 rodadas).
+- **Regras próprias:** cada detetive recebe 12 bilhetes de táxi e 9 de ônibus, em vez de 10 e 8,
+  porque o mapa é mais longo. O resto segue as regras base (24 rodadas).
 - **Desenho:** `drawingScale` 0,7, porque o Centro fica denso na escala da cidade inteira.
 - **Estações de início:** 18, nenhuma a menos de 2 movimentos de táxi de outra.
 
