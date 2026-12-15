@@ -1,5 +1,4 @@
 import {
-  BASE_RULES,
   drawStartStations,
   err,
   gameDecider,
@@ -72,7 +71,7 @@ export function simulateGame(
   ]
   const start: GameCommand = {
     type: 'StartGame',
-    rules: { ...BASE_RULES, maxPolice: scenario.police },
+    rules: { ...graph.rules, maxPolice: scenario.police },
     fugitive,
     detectives: kinds.map(([kind, number], index) => ({
       id: `${kind}-${String(number)}`,
