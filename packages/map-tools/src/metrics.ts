@@ -1,3 +1,4 @@
+import { BASE_RULES } from '@foragido/domain'
 import { adjacency, type Edge } from './graph-analysis'
 import type { MapFile } from './schema'
 
@@ -18,6 +19,8 @@ export interface MapMetrics {
   }
   /** Fração das estações atendidas por algum transporte que consome bilhete de metrô. */
   readonly metroCoverage: number
+  /** Rodadas da partida na cidade: as das regras próprias ou as das regras base. */
+  readonly rounds: number
 }
 
 export function mapMetrics(map: MapFile): MapMetrics {
@@ -46,6 +49,7 @@ export function mapMetrics(map: MapFile): MapMetrics {
       histogram,
     },
     metroCoverage: metroStations(map).length / graph.size,
+    rounds: map.rules?.maxRounds ?? BASE_RULES.maxRounds,
   }
 }
 

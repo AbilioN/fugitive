@@ -13,6 +13,8 @@ export type MapErrorCode =
   | 'duplicate-start-station'
   | 'too-few-start-stations'
   | 'out-of-bounds'
+  | 'invalid-rules'
+  | 'invalid-recommendation'
   // Pacote em disco (entrada Node):
   | 'file-missing'
   | 'invalid-json'

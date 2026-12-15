@@ -22,6 +22,22 @@ const fileName = z
   )
 
 const stationRef = z.int().positive()
+const count = z.int().nonnegative()
+const ticketCounts = z.strictObject({ taxi: count, bus: count, metro: count })
+
+/**
+ * As regras próprias da cidade (ADR-0010): só o que muda em relação às regras base. A faixa de
+ * detetives e os policiais são limites da sala, e não entram aqui.
+ */
+export const CityRulesSchema = z.strictObject({
+  maxRounds: z.int().positive().optional(),
+  revealRounds: z.array(z.int().positive()).optional(),
+  detectiveTickets: ticketCounts.optional(),
+  fugitiveTickets: ticketCounts.optional(),
+  /** `'one-per-detective'`: um bilhete preto por detetive (o padrão das regras base). */
+  blackTickets: z.union([z.literal('one-per-detective'), count]).optional(),
+  doubleMoves: count.optional(),
+})
 
 export const TransportSchema = z.strictObject({
   id: slug,
@@ -64,9 +80,17 @@ export const MapFileSchema = z.strictObject({
   stations: z.array(StationSchema).min(1),
   connections: z.array(ConnectionSchema),
   startStations: z.array(stationRef),
+  rules: CityRulesSchema.optional(),
+  /** Para quantos detetives o mapa foi pensado: o lobby sugere o mapa, mas não trava a escolha. */
+  recommendedDetectives: z.strictObject({ min: z.int(), max: z.int() }).optional(),
+  /** Crédito curto dos dados de base, exibido no tabuleiro. */
+  attribution: z.string().min(1).optional(),
+  /** Multiplica a unidade de desenho das estações e das linhas (padrão 1), para mapas densos. */
+  drawingScale: z.number().positive().optional(),
 })
 
 export type MapFile = z.infer<typeof MapFileSchema>
 export type MapTransport = z.infer<typeof TransportSchema>
 export type MapStation = z.infer<typeof StationSchema>
 export type MapConnection = z.infer<typeof ConnectionSchema>
+export type CityRules = z.infer<typeof CityRulesSchema>

@@ -1,3 +1,4 @@
+import { BASE_RULES, validateRules, type InvalidRulesError } from '@foragido/domain'
 import { adjacency, components, type Adjacency, type Edge } from './graph-analysis'
 import { issue, type MapIssue, type ValidationOptions } from './issues'
 import type { MapConnection, MapFile } from './schema'
@@ -9,6 +10,7 @@ export function mapErrors(map: MapFile, options: ValidationOptions): MapIssue[] 
     ...taxiErrors(map),
     ...startErrors(map, options),
     ...boundsErrors(map),
+    ...variantErrors(map),
   ]
 }
 
@@ -161,6 +163,43 @@ function boundsErrors(map: MapFile): MapIssue[] {
       outside,
     ),
   ]
+}
+
+const RULE_PROBLEMS: Readonly<Record<InvalidRulesError['problem'], string>> = {
+  'max-rounds': 'o número de rodadas tem de ser pelo menos 1',
+  'reveal-rounds': 'toda rodada de aparição tem de caber nas rodadas da partida',
+  'ticket-counts': 'as quantidades de bilhetes têm de ser inteiras e não negativas',
+  'detective-range': 'a faixa de detetives é inválida',
+  police: 'o número de policiais é inválido',
+  'double-moves': 'o número de movimentos duplos tem de ser inteiro e não negativo',
+}
+
+/** As regras próprias e a recomendação de detetives da cidade (ADR-0010). */
+function variantErrors(map: MapFile): MapIssue[] {
+  const errors: MapIssue[] = []
+  const rules = validateRules({ ...BASE_RULES, ...map.rules })
+  if (!rules.ok) {
+    errors.push(
+      issue(
+        'invalid-rules',
+        `As regras da cidade não valem sobre as regras base: ${RULE_PROBLEMS[rules.error.problem]}.`,
+      ),
+    )
+  }
+  const recommended = map.recommendedDetectives
+  const { min, max } = BASE_RULES.detectives
+  if (
+    recommended &&
+    (recommended.min < min || recommended.max > max || recommended.min > recommended.max)
+  ) {
+    errors.push(
+      issue(
+        'invalid-recommendation',
+        `Os detetives indicados (${recommended.min}–${recommended.max}) têm de ficar entre ${min} e ${max}, com o mínimo até o máximo.`,
+      ),
+    )
+  }
+  return errors
 }
 
 export function duplicates<T>(values: readonly T[]): T[] {

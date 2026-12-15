@@ -109,6 +109,10 @@ function printReport(name: string, report: MapReport, out: (line: string) => voi
     `  ${metrics.stations} estações, ${metrics.connections} conexões (${byTransport}); ` +
       `graus de ${min} a ${max} (média ${String(average).replace('.', ',')}); ` +
       `metrô em ${Math.round(metrics.metroCoverage * 100)}% das estações; ` +
-      `${metrics.startStations} estações de início`,
+      `${metrics.startStations} estações de início; ` +
+      `${metrics.rounds} rodadas` +
+      (map.recommendedDetectives
+        ? `; indicado para ${map.recommendedDetectives.min}–${map.recommendedDetectives.max} detetives`
+        : ''),
   )
 }

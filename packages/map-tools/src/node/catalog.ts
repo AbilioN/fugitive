@@ -11,6 +11,10 @@ export interface MapSummary {
   readonly id: string
   readonly name: string
   readonly stations: number
+  /** Rodadas da partida na cidade (ADR-0010). */
+  readonly rounds: number
+  /** Para quantos detetives o mapa foi pensado, ou `null` se ele não diz. */
+  readonly recommendedDetectives: { readonly min: number; readonly max: number } | null
 }
 
 export interface FileMapCatalog {
@@ -42,8 +46,14 @@ export function createFileMapCatalog(mapsDir: string = REPO_MAPS_DIR): FileMapCa
       .map((entry) => entry.name)
     const loaded = await Promise.all(ids.map(load))
     return loaded
-      .flatMap((result) => (result.ok ? [result.value.map] : []))
-      .map(({ id, name, stations }) => ({ id, name, stations: stations.length }))
+      .flatMap((result) => (result.ok ? [result.value] : []))
+      .map(({ map, graph }) => ({
+        id: map.id,
+        name: map.name,
+        stations: map.stations.length,
+        rounds: graph.rules.maxRounds,
+        recommendedDetectives: map.recommendedDetectives ?? null,
+      }))
       .sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'))
   }
 
