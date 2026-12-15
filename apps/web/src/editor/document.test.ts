@@ -180,4 +180,28 @@ describe('Editor de mapas: documento', () => {
   it('o mapa exportado passa pelo mesmo validador do map:check', () => {
     expect(validateMap(JSON.parse(exportMap(threeStations()))).errors[0]?.code).not.toBe('schema')
   })
+
+  it('preserva as regras, os detetives indicados, o crédito e a escala do mapa (ADR-0010)', () => {
+    const map = {
+      ...threeStations(),
+      rules: { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20] },
+      recommendedDetectives: { min: 2, max: 2 },
+      attribution: 'Bairros: Prefeitura (ODbL)',
+      drawingScale: 0.7,
+    }
+    const parsed = JSON.parse(exportMap(map)) as typeof map
+
+    expect(Object.keys(parsed).slice(-4)).toEqual([
+      'rules',
+      'recommendedDetectives',
+      'attribution',
+      'drawingScale',
+    ])
+    expect(parsed).toMatchObject({
+      rules: map.rules,
+      recommendedDetectives: map.recommendedDetectives,
+      attribution: map.attribution,
+      drawingScale: 0.7,
+    })
+  })
 })

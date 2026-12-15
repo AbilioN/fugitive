@@ -1,6 +1,7 @@
 import type { GameState } from '@foragido/contracts'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useRoomStore } from '../stores/room'
 import { ANA, BIA, openRoom } from '../testing/room'
 import {
   aDetectiveView,
@@ -47,6 +48,33 @@ describe('Tabuleiro: o mapa', () => {
       '/maps/tiny-city/background',
     )
     expect(wrapper.get('[data-testid="station-1"]').attributes('aria-label')).toContain('Farol')
+  })
+
+  it('o crédito dos dados da cidade aparece no canto do tabuleiro (ADR-0010)', async () => {
+    const { wrapper, pinia } = await play(ANA, detectiveState())
+    expect(wrapper.find('[data-testid="board-credit"]').exists()).toBe(false)
+
+    const store = useRoomStore(pinia)
+    const city = store.city
+    if (!city) throw new Error('a cidade deveria estar carregada')
+    store.city = { ...city, map: { ...city.map, attribution: 'Bairros: Prefeitura (ODbL)' } }
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="board-credit"]').text()).toBe('Bairros: Prefeitura (ODbL)')
+  })
+
+  it('a escala do desenho do mapa muda o tamanho das estações (ADR-0010)', async () => {
+    const { wrapper, pinia } = await play(ANA, detectiveState())
+    const radius = () => Number(wrapper.get('[data-testid="station-1"]').attributes('r'))
+    const normal = radius()
+
+    const store = useRoomStore(pinia)
+    const city = store.city
+    if (!city) throw new Error('a cidade deveria estar carregada')
+    store.city = { ...city, map: { ...city.map, drawingScale: 0.5 } }
+    await flushPromises()
+
+    expect(radius()).toBeCloseTo(normal / 2)
   })
 
   it('as peças perseguidoras ficam nas suas estações, com nome curto', async () => {
@@ -263,6 +291,18 @@ describe('Tabuleiro: pan e zoom', () => {
     expect(svg.attributes('viewBox')).not.toBe(zoomed)
 
     await wrapper.get('[data-testid="board"]').trigger('keydown', { key: '0' })
+    expect(svg.attributes('viewBox')).toBe(initial)
+  })
+
+  it('o botão Enquadrar volta o mapa inteiro para a tela', async () => {
+    const { wrapper } = await play(ANA, detectiveState())
+    const svg = wrapper.get('[data-testid="board"] svg')
+    const initial = svg.attributes('viewBox')
+    await svg.trigger('wheel', { deltaY: -100, clientX: 500, clientY: 350 })
+    expect(svg.attributes('viewBox')).not.toBe(initial)
+
+    await wrapper.get('button[data-testid="board-fit"]').trigger('click')
+
     expect(svg.attributes('viewBox')).toBe(initial)
   })
 
