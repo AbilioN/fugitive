@@ -1,5 +1,5 @@
-import { BOT_DIFFICULTIES, type CityGraph } from '@foragido/domain'
-import { tinyCity } from '@foragido/domain/testing'
+import { BOT_DIFFICULTIES, CityGraph } from '@foragido/domain'
+import { tinyCity, tinyCityDefinition } from '@foragido/domain/testing'
 import { createFileMapCatalog } from '@foragido/map-tools/node'
 import fc from 'fast-check'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -32,6 +32,21 @@ describe('Simulador: uma partida entre bots', () => {
     expect(['fugitive', 'detectives']).toContain(outcome.value.winner)
     expect(outcome.value.rounds).toBeGreaterThanOrEqual(1)
     expect(outcome.value.rounds).toBeLessThanOrEqual(24)
+  })
+
+  it('segue as regras próprias da cidade, como o número de rodadas (ADR-0010)', () => {
+    const short = CityGraph.create({
+      ...tinyCityDefinition,
+      rules: { maxRounds: 6, revealRounds: [3, 6] },
+    })
+    if (!short.ok) throw new Error('a variante curta do tiny-city deveria ser válida')
+    const easyDetectives: Scenario = { ...hardVsHard, detectives: 2, detectiveBots: 'easy' }
+    const rounds = Array.from({ length: 20 }, (_, seed) => {
+      const outcome = simulateGame(short.value, easyDetectives, seededRandom(seed))
+      return outcome.ok ? outcome.value.rounds : Number.NaN
+    })
+
+    expect(Math.max(...rounds)).toBeLessThanOrEqual(6)
   })
 
   it('a mesma semente dá a mesma partida', () => {
