@@ -32,6 +32,20 @@ describe('pnpm map:check', () => {
     expect(output).toContain('aviso [dead-end] Becos sem saída (um vizinho só): 24.')
     expect(output).toContain('24 estações, 48 conexões (taxi 37, bus 8, metro 2, ferry 1)')
     expect(output).toContain('metrô em 13% das estações')
+    expect(output).toContain('24 rodadas')
+  })
+
+  it('mostra as rodadas próprias e os detetives indicados da cidade (ADR-0010)', async () => {
+    await copyTinyCity(maps.dir, 'variante', (map) => ({
+      ...map,
+      id: 'variante',
+      rules: { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20] },
+      recommendedDetectives: { min: 3, max: 4 },
+    }))
+
+    const { output } = await check(['variante'])
+
+    expect(output).toContain('20 rodadas; indicado para 3–4 detetives')
   })
 
   it('acha os mapas de teste pelo id, como o tiny-city', async () => {

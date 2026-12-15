@@ -20,7 +20,15 @@ describe('Catálogo de mapas em disco (mapas §5)', () => {
     }))
     const catalog = createFileMapCatalog(maps.dir)
 
-    expect(await catalog.list()).toEqual([{ id: 'nova-cidade', name: 'Nova Cidade', stations: 24 }])
+    expect(await catalog.list()).toEqual([
+      {
+        id: 'nova-cidade',
+        name: 'Nova Cidade',
+        stations: 24,
+        rounds: 24,
+        recommendedDetectives: null,
+      },
+    ])
 
     const loaded = await catalog.load('nova-cidade')
     if (!loaded.ok) throw new Error('a nova cidade deveria carregar')
@@ -49,6 +57,26 @@ describe('Catálogo de mapas em disco (mapas §5)', () => {
     expect((await createFileMapCatalog(maps.dir).list()).map((map) => map.id)).toEqual([
       'alfa',
       'zeta',
+    ])
+  })
+
+  it('o resumo da cidade traz as rodadas e os detetives indicados (ADR-0010)', async () => {
+    await copyTinyCity(maps.dir, 'variante', (map) => ({
+      ...map,
+      id: 'variante',
+      name: 'Variante',
+      rules: { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20] },
+      recommendedDetectives: { min: 2, max: 3 },
+    }))
+
+    expect(await createFileMapCatalog(maps.dir).list()).toEqual([
+      {
+        id: 'variante',
+        name: 'Variante',
+        stations: 24,
+        rounds: 20,
+        recommendedDetectives: { min: 2, max: 3 },
+      },
     ])
   })
 

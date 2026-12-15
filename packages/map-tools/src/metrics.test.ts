@@ -33,4 +33,11 @@ describe('Métricas do mapa', () => {
     expect(validateMap(tinyCityFile()).metrics).toEqual(metrics)
     expect(validateMap({}).metrics).toBeUndefined()
   })
+
+  it('mostra as rodadas da cidade: as das regras base ou as das regras próprias', () => {
+    const rules = { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20] }
+
+    expect(metrics.rounds).toBe(24)
+    expect(mapMetrics({ ...tinyCityFile(), rules }).rounds).toBe(20)
+  })
 })

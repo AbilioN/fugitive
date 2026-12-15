@@ -84,4 +84,39 @@ describe('Esquema do map.json (mapas §2)', () => {
     expect(parse({ ...rawTinyCity(), statons: [] }).success).toBe(false)
     expect(parse(withTransport({ lable: 'Táxi' })).success).toBe(false)
   })
+
+  it('aceita regras próprias da cidade, só com os campos que mudam (ADR-0010)', () => {
+    const rules = { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20], blackTickets: 2 }
+
+    expect(parse({ ...rawTinyCity(), rules }).success).toBe(true)
+    expect(parse({ ...rawTinyCity(), rules: { blackTickets: 'one-per-detective' } }).success).toBe(
+      true,
+    )
+    expect(
+      parse({ ...rawTinyCity(), rules: { detectiveTickets: { taxi: 9, bus: 6, metro: 3 } } })
+        .success,
+    ).toBe(true)
+  })
+
+  it('as regras da cidade não mexem nos limites da sala (detetives e policiais)', () => {
+    expect(parse({ ...rawTinyCity(), rules: { maxPolice: 1 } }).success).toBe(false)
+    expect(parse({ ...rawTinyCity(), rules: { detectives: { min: 2, max: 3 } } }).success).toBe(
+      false,
+    )
+    expect(parse({ ...rawTinyCity(), rules: { doubleMoves: -1 } }).success).toBe(false)
+  })
+
+  it('aceita os detetives indicados, o crédito e a escala do desenho, todos opcionais', () => {
+    const map = {
+      ...rawTinyCity(),
+      recommendedDetectives: { min: 3, max: 4 },
+      attribution: 'Limites de bairros: Prefeitura do Rio (ODbL)',
+      drawingScale: 0.7,
+    }
+
+    expect(parse(map).success).toBe(true)
+    expect(parse({ ...map, drawingScale: 0 }).success).toBe(false)
+    expect(parse({ ...map, attribution: '' }).success).toBe(false)
+    expect(parse({ ...map, recommendedDetectives: { min: 3 } }).success).toBe(false)
+  })
 })

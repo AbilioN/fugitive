@@ -59,4 +59,12 @@ describe('Carregar um mapa para o jogo', () => {
 
     expect(loadMap(map, { minStartStations: 3 }).ok).toBe(true)
   })
+
+  it('o grafo carregado traz as regras da cidade (ADR-0010)', () => {
+    const rules = { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20], doubleMoves: 1 }
+    const loaded = loadMap({ ...tinyCityFile(), rules })
+    if (!loaded.ok) throw new Error('o tiny-city com regras próprias deveria carregar')
+
+    expect(loaded.value.graph.rules).toMatchObject(rules)
+  })
 })

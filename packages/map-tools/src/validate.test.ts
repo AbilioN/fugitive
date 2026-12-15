@@ -274,3 +274,30 @@ describe('Validação de mapas: avisos (mapas §3 e §4)', () => {
     )
   })
 })
+
+describe('Validação de mapas: variantes (ADR-0010)', () => {
+  it('as regras próprias da cidade precisam valer sobre as regras base', () => {
+    const report = validateMap({ ...tinyCityFile(), rules: { maxRounds: 20 } })
+
+    expect(report.valid).toBe(false)
+    expect(codes(report.errors)).toEqual(['invalid-rules'])
+    expect(report.errors[0]?.message).toContain('aparição')
+  })
+
+  it('aceita regras próprias coerentes', () => {
+    const rules = { maxRounds: 20, revealRounds: [3, 8, 13, 18, 20] }
+
+    expect(validateMap({ ...tinyCityFile(), rules }).errors).toEqual([])
+  })
+
+  it('os detetives indicados ficam entre 2 e 5, com o mínimo até o máximo', () => {
+    const recommend = (min: number, max: number) =>
+      codes(validateMap({ ...tinyCityFile(), recommendedDetectives: { min, max } }).errors)
+
+    expect(recommend(3, 4)).toEqual([])
+    expect(recommend(5, 5)).toEqual([])
+    expect(recommend(1, 2)).toEqual(['invalid-recommendation'])
+    expect(recommend(4, 6)).toEqual(['invalid-recommendation'])
+    expect(recommend(4, 3)).toEqual(['invalid-recommendation'])
+  })
+})
