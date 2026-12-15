@@ -33,6 +33,10 @@ export const MapSummarySchema = z.strictObject({
   id: MapIdSchema,
   name: z.string().min(1),
   stations: z.int().nonnegative(),
+  /** Rodadas da partida na cidade (ADR-0010). */
+  rounds: z.int().positive(),
+  /** Para quantos detetives o mapa foi pensado, ou `null` se ele não diz. */
+  recommendedDetectives: z.strictObject({ min: z.int(), max: z.int() }).nullable(),
 })
 
 /** `GET /maps`: as cidades jogáveis. */
