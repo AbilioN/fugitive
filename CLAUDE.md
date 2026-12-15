@@ -5,7 +5,7 @@ move às escondidas, e de 2 a 5 **detetives** cooperam para encurralá-lo. O jog
 mapas: uma cidade é só um pacote de dados em `maps/`, e a primeira é o Rio de Janeiro.
 
 **Fonte da verdade:** `docs/regras.md`, `docs/mapas.md`, `docs/protocolo.md`, `docs/melhorias.md`,
-`docs/equilibrio.md` e `docs/adr/`. O
+`docs/equilibrio/` e `docs/adr/`. O
 arquivo `PROMPT-interpol-web.md` é o spec original, mantido só como registro histórico. Quando ele
 divergir de `docs/`, vale `docs/`.
 
@@ -49,6 +49,7 @@ packages/contracts    protocolo HTTP + Socket.IO (schemas Zod estritos + tipos)
 packages/map-tools    esquema, validador, métricas e loader de mapa (entrada pura) + disco/catálogo/CLI (`/node`)
 packages/bots         bots do fugitivo e dos detetives (puros) + simulador e CLI `pnpm sim` (`src/node/`)
 maps/             pacotes de cidade (map.json + background); maps/__fixtures__ = mapas de teste
+tools/rio-art     gerador Python dos fundos do Rio (fora do monorepo, do `pnpm verify` e da CI)
 ```
 
 - **Fronteiras garantidas pelo ESLint:**
@@ -72,8 +73,8 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
 
 ## Mapas (ADR-0004, `docs/mapas.md`)
 
-- Uma cidade é uma pasta `maps/<id>/` com `map.json` e a imagem de fundo, e mais nada: cidade nova
-  não exige código.
+- Uma cidade é uma pasta `maps/<id>/` com `map.json` e a imagem de fundo (mais `README.md` e
+  `ATTRIBUTION.md`): cidade nova não exige código.
 - **Validação:** `validateMap` (esquema Zod estrito, depois erros, avisos e métricas) e `loadMap`
   (que gera o `CityGraph` do domínio) ficam em `@foragido/map-tools`. `loadMapDir` e
   `createFileMapCatalog` ficam em `@foragido/map-tools/node`.
@@ -82,6 +83,17 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   componentes só desenham.
 - O domínio não depende do `map-tools`, por isso `domain/src/testing/tiny-city.ts` faz um cast. A
   validade do fixture é garantida pelos testes do `map-tools`.
+- **Variantes por mapa (ADR-0010):** campos opcionais do `map.json`.
+  - `rules`: sobrescreve parte de `GameRules`. Vira o `CityGraph.rules` (validado no
+    `CityGraph.create`), e o `startGame` e o `simulateGame` usam `roomRules(settings, graph.rules)`.
+  - `recommendedDetectives`: ao mudar os detetives, a Home e o lobby trocam o mapa pelo indicado
+    (`apps/web/src/home/map-choice.ts`). O `GET /maps` leva `rounds` e `recommendedDetectives`.
+  - `attribution`: o crédito no canto do tabuleiro. `drawingScale`: multiplica o `drawingUnit`.
+  - O `exportMap` do editor preserva os quatro campos.
+- **Rio (`docs/mapas.md` §6):** três mapas, `rio-centro-sul` (45 estações, 2 detetives),
+  `rio-de-janeiro` (72, 3–4) e `grande-rio` (105, 5). Os fundos `background.webp` saem do gerador em
+  `tools/rio-art/`, mas o `map.json` é a fonte da verdade do grafo. Os dados de base são do Data.Rio
+  (ODbL) e do IBGE, com créditos no `ATTRIBUTION.md` e no `attribution`.
 
 ## Servidor e protocolo (ADR-0005 e ADR-0006, `docs/protocolo.md`, Fase 3)
 
@@ -158,9 +170,11 @@ maps/             pacotes de cidade (map.json + background); maps/__fixtures__ =
   (pesos 3, 2 e 1); o fácil joga um lance qualquer metade das vezes e, no fugitivo, evita o preto e
   o duplo.
 - **Simulador:** `simulateGame` e `runSimulation` (com semente: `seededRandom`, mulberry32), e
-  `markdownReport` (Wilson 95% e o alvo de 40–55%). A CLI é `runSim` em `src/node/cli.ts`, e o
-  relatório da fase fica em `docs/equilibrio.md`. A seção "## Leitura" é escrita à mão e sobrevive
-  a cada nova geração. O arquivo fica fora do Prettier.
+  `markdownReport` (Wilson 95% e o alvo de 40–55%, com as regras e os detetives indicados do mapa).
+  A CLI é `runSim` em `src/node/cli.ts`, e o `--map` aceita o id, um começo de id que só uma cidade
+  tem, ou uma pasta. Há um relatório por mapa em `docs/equilibrio/<id>.md`
+  (`pnpm sim --map <id> --games 1000 --matrix --report docs/equilibrio/<id>.md`). A seção
+  "## Leitura" é escrita à mão e sobrevive a cada nova geração. A pasta fica fora do Prettier.
 - **Nas salas:** o anfitrião usa `addBot`/`removeBot` (`room:add-bot` e `room:remove-bot`), e o
   `RoomPlayer.bot` guarda a dificuldade. O `botControlling(room, actor)` diz se a vez é de bot.
   - O `playBots(roomCode)` da aplicação joga um lance por chamada, dentro da trava da sala.

@@ -1,7 +1,9 @@
 # Foragido
 
 Jogo web de perseguição com movimento oculto em mapas urbanos. Um fugitivo se desloca às escondidas
-pela cidade, e uma equipe de detetives tenta encurralá-lo. A primeira cidade é o Rio de Janeiro.
+pela cidade, e uma equipe de detetives tenta encurralá-lo. A primeira cidade é o Rio de Janeiro, em
+três mapas: Centro e Zona Sul (45 estações, 2 detetives), Rio de Janeiro (72, 3–4 detetives) e
+Grande Rio (105, 5 detetives).
 
 ## Como rodar
 
@@ -12,7 +14,7 @@ pnpm install
 pnpm dev      # web em http://localhost:5173 e servidor em http://localhost:4000
 pnpm verify   # lint, formatação, tipos, testes com cobertura, build e validação dos mapas
 pnpm map:check rio-de-janeiro   # valida uma cidade (ou --all)
-pnpm sim --map rio --games 1000 # partidas entre bots: a taxa de vitória do fugitivo
+pnpm sim --map rio-de-janeiro  # partidas entre bots: a taxa de vitória do fugitivo
 ```
 
 O editor visual de mapas fica em http://localhost:5173/editor (só com `pnpm dev`).
@@ -20,7 +22,8 @@ O editor visual de mapas fica em http://localhost:5173/editor (só com `pnpm dev
 ### Jogar localmente
 
 1. Rode `pnpm dev` e abra http://localhost:5173.
-2. Crie uma sala com o seu apelido, escolha o mapa e quantos detetives e policiais a partida tem.
+2. Crie uma sala com o seu apelido, escolha quantos detetives e policiais a partida tem e o mapa. O
+   mapa acompanha o número de detetives, mas você pode escolher outro.
 3. Mande o link de convite para os outros jogadores. Para jogar sozinho, abra o link em outra aba:
    cada aba é um jogador.
 4. Cada jogador escolhe "Fugitivo" ou "Detetive", e o anfitrião inicia a partida.
@@ -61,13 +64,14 @@ detetives) e "Contra bots detetives" (você é o fugitivo), tudo numa aba só.
 ### Simulador e equilíbrio
 
 ```sh
-pnpm sim --map rio --games 1000                    # difícil contra difícil, de 2 a 5 detetives
-pnpm sim --map rio --detectives 4 --fugitive medium --detective-bots hard
-pnpm sim --map rio --matrix --report docs/equilibrio.md   # as 9 combinações de dificuldade
+pnpm sim --map rio-de-janeiro --games 1000          # difícil contra difícil, de 2 a 5 detetives
+pnpm sim --map grande --detectives 5 --fugitive medium --detective-bots hard
+pnpm sim --map rio-de-janeiro --matrix --report docs/equilibrio/rio-de-janeiro.md
 ```
 
-O `--map` aceita o id da cidade, o começo dele ou uma pasta. Com a mesma `--seed`, o resultado se
-repete. O relatório atual está em [docs/equilibrio.md](docs/equilibrio.md).
+O `--map` aceita o id da cidade, um começo de id que só uma cidade tem, ou uma pasta. Com a mesma
+`--seed`, o resultado se repete. Cada mapa usa as regras próprias dele. Os relatórios ficam em
+[docs/equilibrio/](docs/equilibrio/), um por mapa.
 
 ### Testes de ponta a ponta
 
@@ -81,6 +85,9 @@ pnpm test:e2e                           # sobe servidor e cliente: fluxo feliz, 
 - [Regras do jogo](docs/regras.md)
 - [Mapas: formato e criação](docs/mapas.md)
 - [Protocolo cliente-servidor](docs/protocolo.md)
-- [Equilíbrio: taxa de vitória entre bots](docs/equilibrio.md)
+- Equilíbrio, taxa de vitória entre bots:
+  [Centro e Zona Sul](docs/equilibrio/rio-centro-sul.md),
+  [Rio de Janeiro](docs/equilibrio/rio-de-janeiro.md) e [Grande Rio](docs/equilibrio/grande-rio.md)
+- [Gerador da arte do Rio](tools/rio-art/README.md)
 - [Melhorias da versão web](docs/melhorias.md)
 - [Decisões de arquitetura (ADR)](docs/adr/README.md)
