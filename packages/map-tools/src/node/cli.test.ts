@@ -48,6 +48,18 @@ describe('pnpm map:check', () => {
     expect(output).toContain('20 rodadas; indicado para 3–4 detetives')
   })
 
+  it('quando o mapa foi feito para um número só de detetives, mostra esse número', async () => {
+    await copyTinyCity(maps.dir, 'variante', (map) => ({
+      ...map,
+      id: 'variante',
+      recommendedDetectives: { min: 5, max: 5 },
+    }))
+
+    const { output } = await check(['variante'])
+
+    expect(output).toContain('24 rodadas; indicado para 5 detetives')
+  })
+
   it('acha os mapas de teste pelo id, como o tiny-city', async () => {
     expect((await check(['tiny-city'], { mapsDir: REPO_MAPS_DIR })).code).toBe(0)
   })
