@@ -36,8 +36,9 @@ test('dois jogadores criam a sala, jogam e os detetives veem a primeira apariç�
   await ana.goto('/')
   const create = ana.getByRole('form', { name: 'Criar sala' })
   await create.getByLabel('Seu apelido').fill('Ana')
-  await create.getByLabel('Mapa').selectOption({ label: 'Rio de Janeiro' })
-  await create.getByLabel('Detetives').fill('2')
+  // O mapa acompanha o número de detetives: escolhido depois, à mão, ele fica.
+  await create.getByLabel('Detetives', { exact: true }).fill('2')
+  await create.getByLabel('Mapa').selectOption('rio-de-janeiro')
   await create.getByRole('button', { name: 'Criar sala' }).click()
 
   await expect(ana).toHaveURL(/\/sala\/[A-Z2-9]{6}$/)
