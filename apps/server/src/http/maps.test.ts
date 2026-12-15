@@ -11,7 +11,7 @@ describe('GET /maps', () => {
 
     expect(response.statusCode).toBe(200)
     expect(MapListResponseSchema.parse(response.json())).toEqual([
-      { id: 'tiny-city', name: 'Tiny City', stations: 24 },
+      { id: 'tiny-city', name: 'Tiny City', stations: 24, rounds: 24, recommendedDetectives: null },
     ])
   })
 })

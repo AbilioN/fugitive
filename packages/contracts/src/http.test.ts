@@ -69,10 +69,18 @@ describe('HTTP: salas', () => {
 })
 
 describe('HTTP: mapas', () => {
-  it('a lista de cidades traz id, nome e número de estações', () => {
-    expect(
-      ok(MapListResponseSchema, [{ id: 'rio-de-janeiro', name: 'Rio de Janeiro', stations: 42 }]),
-    ).toBe(true)
+  it('a lista de cidades traz id, nome, estações, rodadas e detetives indicados', () => {
+    const rio = {
+      id: 'rio-de-janeiro',
+      name: 'Rio de Janeiro',
+      stations: 72,
+      rounds: 22,
+      recommendedDetectives: { min: 3, max: 4 },
+    }
+
+    expect(ok(MapListResponseSchema, [rio])).toBe(true)
+    expect(ok(MapListResponseSchema, [{ ...rio, recommendedDetectives: null }])).toBe(true)
+    expect(ok(MapListResponseSchema, [{ ...rio, rounds: undefined }])).toBe(false)
     expect(ok(MapListResponseSchema, [{ id: 'rio-de-janeiro' }])).toBe(false)
   })
 })
