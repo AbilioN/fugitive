@@ -3,9 +3,9 @@
   "name": "Rio de Janeiro",
   "version": 1,
   "background": {
-    "file": "background.svg",
-    "width": 4000,
-    "height": 3000
+    "file": "background.webp",
+    "width": 2400,
+    "height": 1500
   },
   "transports": [
     {
@@ -57,297 +57,522 @@
   "stations": [
     {
       "id": 1,
-      "x": 2550,
-      "y": 950,
-      "label": "Praça XV"
-    },
-    {
-      "id": 2,
-      "x": 2450,
-      "y": 820,
-      "label": "Candelária"
-    },
-    {
-      "id": 3,
-      "x": 2380,
-      "y": 620,
-      "label": "Praça Mauá"
-    },
-    {
-      "id": 4,
-      "x": 2050,
-      "y": 900,
-      "label": "Central do Brasil"
-    },
-    {
-      "id": 5,
-      "x": 2350,
-      "y": 1050,
-      "label": "Carioca"
-    },
-    {
-      "id": 6,
-      "x": 2420,
-      "y": 1190,
-      "label": "Cinelândia"
-    },
-    {
-      "id": 7,
-      "x": 2230,
-      "y": 1300,
-      "label": "Lapa"
-    },
-    {
-      "id": 8,
-      "x": 2150,
-      "y": 650,
-      "label": "Gamboa"
-    },
-    {
-      "id": 9,
-      "x": 1850,
-      "y": 1000,
-      "label": "Cidade Nova"
-    },
-    {
-      "id": 10,
-      "x": 2020,
-      "y": 1400,
-      "label": "Santa Teresa"
-    },
-    {
-      "id": 11,
-      "x": 1650,
-      "y": 700,
-      "label": "São Cristóvão"
-    },
-    {
-      "id": 12,
-      "x": 1350,
-      "y": 900,
-      "label": "Maracanã"
-    },
-    {
-      "id": 13,
-      "x": 1600,
-      "y": 980,
-      "label": "Praça da Bandeira"
-    },
-    {
-      "id": 14,
-      "x": 1000,
-      "y": 1000,
-      "label": "Tijuca"
-    },
-    {
-      "id": 15,
-      "x": 1150,
-      "y": 700,
-      "label": "Vila Isabel"
-    },
-    {
-      "id": 16,
-      "x": 750,
-      "y": 800,
-      "label": "Grajaú"
-    },
-    {
-      "id": 17,
-      "x": 1700,
-      "y": 1220,
-      "label": "Rio Comprido"
-    },
-    {
-      "id": 18,
-      "x": 650,
-      "y": 1150,
-      "label": "Usina"
-    },
-    {
-      "id": 19,
-      "x": 2400,
-      "y": 1420,
-      "label": "Glória"
-    },
-    {
-      "id": 20,
-      "x": 2330,
-      "y": 1590,
-      "label": "Catete"
-    },
-    {
-      "id": 21,
-      "x": 2460,
-      "y": 1730,
-      "label": "Flamengo"
-    },
-    {
-      "id": 22,
-      "x": 2130,
-      "y": 1630,
-      "label": "Laranjeiras"
-    },
-    {
-      "id": 23,
-      "x": 1950,
-      "y": 1780,
-      "label": "Cosme Velho"
-    },
-    {
-      "id": 24,
-      "x": 2300,
-      "y": 1960,
-      "label": "Botafogo"
-    },
-    {
-      "id": 25,
-      "x": 2650,
-      "y": 2010,
-      "label": "Urca"
-    },
-    {
-      "id": 26,
-      "x": 2050,
-      "y": 2080,
-      "label": "Humaitá"
-    },
-    {
-      "id": 27,
-      "x": 2550,
-      "y": 2350,
-      "label": "Leme"
-    },
-    {
-      "id": 28,
-      "x": 2350,
-      "y": 2500,
-      "label": "Copacabana"
-    },
-    {
-      "id": 29,
-      "x": 2080,
-      "y": 2720,
-      "label": "Arpoador"
-    },
-    {
-      "id": 30,
-      "x": 1750,
-      "y": 2760,
-      "label": "Ipanema"
-    },
-    {
-      "id": 31,
-      "x": 1300,
-      "y": 2760,
-      "label": "Leblon"
-    },
-    {
-      "id": 32,
-      "x": 1330,
-      "y": 2220,
-      "label": "Jardim Botânico"
-    },
-    {
-      "id": 33,
-      "x": 1050,
-      "y": 2460,
-      "label": "Gávea"
-    },
-    {
-      "id": 34,
-      "x": 650,
-      "y": 2640,
-      "label": "São Conrado"
-    },
-    {
-      "id": 35,
-      "x": 700,
-      "y": 1560,
-      "label": "Alto da Boa Vista"
-    },
-    {
-      "id": 36,
-      "x": 1900,
-      "y": 400,
-      "label": "Caju"
-    },
-    {
-      "id": 37,
-      "x": 3420,
-      "y": 1300,
-      "label": "Araribóia"
-    },
-    {
-      "id": 38,
-      "x": 3550,
-      "y": 1660,
-      "label": "Icaraí"
-    },
-    {
-      "id": 39,
-      "x": 3500,
-      "y": 650,
+      "x": 1749,
+      "y": 88,
       "label": "Barreto"
     },
     {
-      "id": 40,
-      "x": 3720,
-      "y": 1340,
+      "id": 2,
+      "x": 610,
+      "y": 242,
+      "label": "Caju"
+    },
+    {
+      "id": 3,
+      "x": 1881,
+      "y": 273,
+      "label": "Fonseca"
+    },
+    {
+      "id": 4,
+      "x": 1546,
+      "y": 370,
+      "label": "Praça Araribóia"
+    },
+    {
+      "id": 5,
+      "x": 1006,
+      "y": 397,
+      "label": "Praça Mauá"
+    },
+    {
+      "id": 6,
+      "x": 903,
+      "y": 411,
+      "label": "Gamboa"
+    },
+    {
+      "id": 7,
+      "x": 473,
+      "y": 365,
+      "label": "Benfica"
+    },
+    {
+      "id": 8,
+      "x": 459,
+      "y": 488,
+      "label": "Mangueira"
+    },
+    {
+      "id": 9,
+      "x": 563,
+      "y": 535,
+      "label": "Maracanã"
+    },
+    {
+      "id": 10,
+      "x": 638,
+      "y": 458,
+      "label": "São Cristóvão"
+    },
+    {
+      "id": 11,
+      "x": 705,
+      "y": 548,
+      "label": "Praça da Bandeira"
+    },
+    {
+      "id": 12,
+      "x": 752,
+      "y": 427,
+      "label": "Rodoviária"
+    },
+    {
+      "id": 13,
+      "x": 799,
+      "y": 517,
+      "label": "Cidade Nova"
+    },
+    {
+      "id": 14,
+      "x": 865,
+      "y": 527,
+      "label": "Praça Onze"
+    },
+    {
+      "id": 15,
+      "x": 913,
+      "y": 475,
+      "label": "Central do Brasil"
+    },
+    {
+      "id": 16,
+      "x": 991,
+      "y": 479,
+      "label": "Uruguaiana"
+    },
+    {
+      "id": 17,
+      "x": 1038,
+      "y": 445,
+      "label": "Candelária"
+    },
+    {
+      "id": 18,
+      "x": 1041,
+      "y": 508,
+      "label": "Carioca"
+    },
+    {
+      "id": 19,
+      "x": 1088,
+      "y": 473,
+      "label": "Praça XV"
+    },
+    {
+      "id": 20,
+      "x": 1158,
+      "y": 545,
+      "label": "Santos Dumont"
+    },
+    {
+      "id": 21,
+      "x": 1530,
+      "y": 509,
+      "label": "MAC / Boa Viagem"
+    },
+    {
+      "id": 22,
+      "x": 1673,
+      "y": 483,
+      "label": "Icaraí"
+    },
+    {
+      "id": 23,
+      "x": 1810,
+      "y": 422,
       "label": "Santa Rosa"
     },
     {
+      "id": 24,
+      "x": 2061,
+      "y": 488,
+      "label": "Largo da Batalha"
+    },
+    {
+      "id": 25,
+      "x": 1783,
+      "y": 590,
+      "label": "São Francisco"
+    },
+    {
+      "id": 26,
+      "x": 1068,
+      "y": 559,
+      "label": "Cinelândia"
+    },
+    {
+      "id": 27,
+      "x": 1055,
+      "y": 649,
+      "label": "Glória"
+    },
+    {
+      "id": 28,
+      "x": 1012,
+      "y": 574,
+      "label": "Lapa"
+    },
+    {
+      "id": 29,
+      "x": 944,
+      "y": 661,
+      "label": "Santa Teresa"
+    },
+    {
+      "id": 30,
+      "x": 865,
+      "y": 606,
+      "label": "Catumbi"
+    },
+    {
+      "id": 31,
+      "x": 780,
+      "y": 683,
+      "label": "Rio Comprido"
+    },
+    {
+      "id": 32,
+      "x": 752,
+      "y": 589,
+      "label": "Estácio"
+    },
+    {
+      "id": 33,
+      "x": 664,
+      "y": 624,
+      "label": "Afonso Pena"
+    },
+    {
+      "id": 34,
+      "x": 525,
+      "y": 688,
+      "label": "Tijuca"
+    },
+    {
+      "id": 35,
+      "x": 398,
+      "y": 601,
+      "label": "Vila Isabel"
+    },
+    {
+      "id": 36,
+      "x": 227,
+      "y": 668,
+      "label": "Grajaú"
+    },
+    {
+      "id": 37,
+      "x": 298,
+      "y": 832,
+      "label": "Usina"
+    },
+    {
+      "id": 38,
+      "x": 336,
+      "y": 706,
+      "label": "Andaraí"
+    },
+    {
+      "id": 39,
+      "x": 445,
+      "y": 763,
+      "label": "Uruguai"
+    },
+    {
+      "id": 40,
+      "x": 941,
+      "y": 806,
+      "label": "Laranjeiras"
+    },
+    {
       "id": 41,
-      "x": 3720,
-      "y": 1960,
-      "label": "Charitas"
+      "x": 1029,
+      "y": 761,
+      "label": "Largo do Machado"
     },
     {
       "id": 42,
-      "x": 3300,
-      "y": 950,
-      "label": "São Lourenço"
+      "x": 1048,
+      "y": 706,
+      "label": "Catete"
+    },
+    {
+      "id": 43,
+      "x": 1061,
+      "y": 819,
+      "label": "Flamengo"
+    },
+    {
+      "id": 44,
+      "x": 1490,
+      "y": 821,
+      "label": "Fortaleza de Santa Cruz"
+    },
+    {
+      "id": 45,
+      "x": 1617,
+      "y": 755,
+      "label": "Jurujuba"
+    },
+    {
+      "id": 46,
+      "x": 1789,
+      "y": 768,
+      "label": "Charitas"
+    },
+    {
+      "id": 47,
+      "x": 2136,
+      "y": 853,
+      "label": "Piratininga"
+    },
+    {
+      "id": 48,
+      "x": 1183,
+      "y": 910,
+      "label": "Urca"
+    },
+    {
+      "id": 49,
+      "x": 1013,
+      "y": 898,
+      "label": "Praia de Botafogo"
+    },
+    {
+      "id": 50,
+      "x": 979,
+      "y": 960,
+      "label": "Botafogo"
+    },
+    {
+      "id": 51,
+      "x": 846,
+      "y": 856,
+      "label": "Cosme Velho"
+    },
+    {
+      "id": 52,
+      "x": 733,
+      "y": 970,
+      "label": "Cristo Redentor"
+    },
+    {
+      "id": 53,
+      "x": 95,
+      "y": 1073,
+      "label": "Alto da Boa Vista"
+    },
+    {
+      "id": 54,
+      "x": 790,
+      "y": 1094,
+      "label": "Lagoa"
+    },
+    {
+      "id": 55,
+      "x": 856,
+      "y": 1012,
+      "label": "Humaitá"
+    },
+    {
+      "id": 56,
+      "x": 1016,
+      "y": 1102,
+      "label": "Copacabana"
+    },
+    {
+      "id": 57,
+      "x": 1111,
+      "y": 1081,
+      "label": "Leme"
+    },
+    {
+      "id": 58,
+      "x": 1161,
+      "y": 1003,
+      "label": "Praia Vermelha"
+    },
+    {
+      "id": 59,
+      "x": 2305,
+      "y": 1060,
+      "label": "Itaipu"
+    },
+    {
+      "id": 60,
+      "x": 957,
+      "y": 1135,
+      "label": "Siqueira Campos"
+    },
+    {
+      "id": 61,
+      "x": 894,
+      "y": 1222,
+      "label": "Cantagalo"
+    },
+    {
+      "id": 62,
+      "x": 605,
+      "y": 1122,
+      "label": "Jardim Botânico"
+    },
+    {
+      "id": 63,
+      "x": 516,
+      "y": 1246,
+      "label": "Gávea"
+    },
+    {
+      "id": 64,
+      "x": 360,
+      "y": 1181,
+      "label": "Vista Chinesa"
+    },
+    {
+      "id": 65,
+      "x": 365,
+      "y": 1332,
+      "label": "Rocinha"
+    },
+    {
+      "id": 66,
+      "x": 601,
+      "y": 1304,
+      "label": "Leblon"
+    },
+    {
+      "id": 67,
+      "x": 683,
+      "y": 1291,
+      "label": "Jardim de Alah"
+    },
+    {
+      "id": 68,
+      "x": 768,
+      "y": 1301,
+      "label": "N. Sra. da Paz"
+    },
+    {
+      "id": 69,
+      "x": 846,
+      "y": 1304,
+      "label": "Ipanema"
+    },
+    {
+      "id": 70,
+      "x": 908,
+      "y": 1340,
+      "label": "Arpoador"
+    },
+    {
+      "id": 71,
+      "x": 501,
+      "y": 1412,
+      "label": "Vidigal"
+    },
+    {
+      "id": 72,
+      "x": 265,
+      "y": 1410,
+      "label": "São Conrado"
     }
   ],
   "connections": [
     {
-      "a": 2,
+      "a": 1,
       "b": 3,
       "transport": "taxi"
     },
     {
       "a": 1,
-      "b": 2,
-      "transport": "taxi"
+      "b": 3,
+      "transport": "bus"
     },
     {
-      "a": 3,
-      "b": 8,
-      "transport": "taxi"
-    },
-    {
-      "a": 4,
-      "b": 8,
-      "transport": "taxi"
-    },
-    {
-      "a": 2,
+      "a": 1,
       "b": 4,
       "transport": "taxi"
     },
     {
+      "a": 1,
+      "b": 4,
+      "transport": "bus"
+    },
+    {
       "a": 2,
-      "b": 5,
+      "b": 7,
       "transport": "taxi"
     },
     {
-      "a": 1,
-      "b": 5,
+      "a": 2,
+      "b": 10,
+      "transport": "taxi"
+    },
+    {
+      "a": 2,
+      "b": 12,
+      "transport": "bus"
+    },
+    {
+      "a": 3,
+      "b": 23,
+      "transport": "taxi"
+    },
+    {
+      "a": 3,
+      "b": 24,
+      "transport": "taxi"
+    },
+    {
+      "a": 3,
+      "b": 24,
+      "transport": "bus"
+    },
+    {
+      "a": 4,
+      "b": 12,
       "transport": "taxi"
     },
     {
       "a": 4,
-      "b": 5,
+      "b": 12,
+      "transport": "bus"
+    },
+    {
+      "a": 4,
+      "b": 19,
+      "transport": "barca"
+    },
+    {
+      "a": 4,
+      "b": 21,
       "transport": "taxi"
+    },
+    {
+      "a": 4,
+      "b": 22,
+      "transport": "taxi"
+    },
+    {
+      "a": 4,
+      "b": 22,
+      "transport": "bus"
+    },
+    {
+      "a": 4,
+      "b": 23,
+      "transport": "bus"
     },
     {
       "a": 5,
@@ -355,18 +580,38 @@
       "transport": "taxi"
     },
     {
-      "a": 4,
-      "b": 9,
+      "a": 5,
+      "b": 6,
+      "transport": "vlt"
+    },
+    {
+      "a": 5,
+      "b": 17,
       "transport": "taxi"
     },
     {
       "a": 5,
-      "b": 7,
+      "b": 17,
+      "transport": "vlt"
+    },
+    {
+      "a": 6,
+      "b": 12,
       "transport": "taxi"
     },
     {
       "a": 6,
-      "b": 7,
+      "b": 12,
+      "transport": "vlt"
+    },
+    {
+      "a": 6,
+      "b": 15,
+      "transport": "taxi"
+    },
+    {
+      "a": 7,
+      "b": 8,
       "transport": "taxi"
     },
     {
@@ -375,34 +620,54 @@
       "transport": "taxi"
     },
     {
-      "a": 6,
-      "b": 19,
-      "transport": "taxi"
-    },
-    {
-      "a": 7,
-      "b": 19,
+      "a": 8,
+      "b": 9,
       "transport": "taxi"
     },
     {
       "a": 8,
-      "b": 36,
+      "b": 35,
       "transport": "taxi"
     },
     {
-      "a": 11,
-      "b": 36,
+      "a": 9,
+      "b": 10,
       "transport": "taxi"
     },
     {
-      "a": 8,
+      "a": 9,
+      "b": 10,
+      "transport": "metro"
+    },
+    {
+      "a": 9,
       "b": 11,
       "transport": "taxi"
     },
     {
-      "a": 11,
-      "b": 13,
+      "a": 9,
+      "b": 33,
       "transport": "taxi"
+    },
+    {
+      "a": 9,
+      "b": 34,
+      "transport": "taxi"
+    },
+    {
+      "a": 10,
+      "b": 11,
+      "transport": "taxi"
+    },
+    {
+      "a": 10,
+      "b": 12,
+      "transport": "taxi"
+    },
+    {
+      "a": 10,
+      "b": 13,
+      "transport": "metro"
     },
     {
       "a": 11,
@@ -410,14 +675,29 @@
       "transport": "taxi"
     },
     {
-      "a": 9,
+      "a": 11,
       "b": 13,
       "transport": "taxi"
     },
     {
-      "a": 9,
-      "b": 17,
+      "a": 11,
+      "b": 32,
       "transport": "taxi"
+    },
+    {
+      "a": 11,
+      "b": 32,
+      "transport": "bus"
+    },
+    {
+      "a": 11,
+      "b": 33,
+      "transport": "taxi"
+    },
+    {
+      "a": 11,
+      "b": 33,
+      "transport": "bus"
     },
     {
       "a": 12,
@@ -426,18 +706,53 @@
     },
     {
       "a": 13,
-      "b": 17,
+      "b": 14,
       "transport": "taxi"
     },
     {
-      "a": 12,
+      "a": 13,
+      "b": 32,
+      "transport": "taxi"
+    },
+    {
+      "a": 13,
+      "b": 32,
+      "transport": "metro"
+    },
+    {
+      "a": 14,
       "b": 15,
       "transport": "taxi"
     },
     {
-      "a": 12,
-      "b": 14,
+      "a": 14,
+      "b": 15,
+      "transport": "bus"
+    },
+    {
+      "a": 14,
+      "b": 15,
+      "transport": "metro"
+    },
+    {
+      "a": 14,
+      "b": 28,
       "transport": "taxi"
+    },
+    {
+      "a": 14,
+      "b": 30,
+      "transport": "taxi"
+    },
+    {
+      "a": 14,
+      "b": 32,
+      "transport": "bus"
+    },
+    {
+      "a": 14,
+      "b": 32,
+      "transport": "metro"
     },
     {
       "a": 15,
@@ -445,13 +760,18 @@
       "transport": "taxi"
     },
     {
-      "a": 14,
+      "a": 15,
       "b": 16,
-      "transport": "taxi"
+      "transport": "bus"
     },
     {
-      "a": 14,
-      "b": 18,
+      "a": 15,
+      "b": 16,
+      "transport": "metro"
+    },
+    {
+      "a": 16,
+      "b": 17,
       "transport": "taxi"
     },
     {
@@ -460,34 +780,54 @@
       "transport": "taxi"
     },
     {
-      "a": 18,
-      "b": 35,
-      "transport": "taxi"
+      "a": 16,
+      "b": 18,
+      "transport": "metro"
     },
     {
-      "a": 34,
-      "b": 35,
-      "transport": "taxi"
+      "a": 16,
+      "b": 19,
+      "transport": "bus"
     },
     {
-      "a": 33,
-      "b": 35,
-      "transport": "taxi"
-    },
-    {
-      "a": 10,
-      "b": 17,
+      "a": 17,
+      "b": 18,
       "transport": "taxi"
     },
     {
       "a": 17,
-      "b": 23,
+      "b": 19,
       "transport": "taxi"
     },
     {
-      "a": 10,
-      "b": 22,
+      "a": 17,
+      "b": 19,
+      "transport": "vlt"
+    },
+    {
+      "a": 18,
+      "b": 19,
       "transport": "taxi"
+    },
+    {
+      "a": 18,
+      "b": 26,
+      "transport": "taxi"
+    },
+    {
+      "a": 18,
+      "b": 26,
+      "transport": "metro"
+    },
+    {
+      "a": 18,
+      "b": 28,
+      "transport": "taxi"
+    },
+    {
+      "a": 18,
+      "b": 28,
+      "transport": "bus"
     },
     {
       "a": 19,
@@ -495,12 +835,27 @@
       "transport": "taxi"
     },
     {
-      "a": 20,
-      "b": 21,
-      "transport": "taxi"
+      "a": 19,
+      "b": 20,
+      "transport": "vlt"
+    },
+    {
+      "a": 19,
+      "b": 27,
+      "transport": "bus"
+    },
+    {
+      "a": 19,
+      "b": 46,
+      "transport": "barca"
     },
     {
       "a": 20,
+      "b": 26,
+      "transport": "taxi"
+    },
+    {
+      "a": 21,
       "b": 22,
       "transport": "taxi"
     },
@@ -510,8 +865,28 @@
       "transport": "taxi"
     },
     {
-      "a": 21,
+      "a": 22,
+      "b": 25,
+      "transport": "taxi"
+    },
+    {
+      "a": 22,
+      "b": 25,
+      "transport": "bus"
+    },
+    {
+      "a": 23,
       "b": 24,
+      "transport": "taxi"
+    },
+    {
+      "a": 23,
+      "b": 24,
+      "transport": "bus"
+    },
+    {
+      "a": 23,
+      "b": 25,
       "transport": "taxi"
     },
     {
@@ -521,12 +896,47 @@
     },
     {
       "a": 24,
-      "b": 26,
+      "b": 47,
       "transport": "taxi"
     },
     {
       "a": 24,
+      "b": 47,
+      "transport": "bus"
+    },
+    {
+      "a": 24,
+      "b": 59,
+      "transport": "taxi"
+    },
+    {
+      "a": 25,
+      "b": 45,
+      "transport": "taxi"
+    },
+    {
+      "a": 25,
+      "b": 45,
+      "transport": "bus"
+    },
+    {
+      "a": 25,
+      "b": 46,
+      "transport": "taxi"
+    },
+    {
+      "a": 26,
       "b": 27,
+      "transport": "taxi"
+    },
+    {
+      "a": 26,
+      "b": 27,
+      "transport": "metro"
+    },
+    {
+      "a": 26,
+      "b": 28,
       "transport": "taxi"
     },
     {
@@ -535,18 +945,48 @@
       "transport": "taxi"
     },
     {
+      "a": 27,
+      "b": 29,
+      "transport": "taxi"
+    },
+    {
+      "a": 27,
+      "b": 41,
+      "transport": "bus"
+    },
+    {
+      "a": 27,
+      "b": 42,
+      "transport": "taxi"
+    },
+    {
+      "a": 27,
+      "b": 42,
+      "transport": "metro"
+    },
+    {
       "a": 28,
       "b": 29,
       "transport": "taxi"
     },
     {
-      "a": 26,
-      "b": 28,
+      "a": 28,
+      "b": 30,
+      "transport": "taxi"
+    },
+    {
+      "a": 28,
+      "b": 41,
+      "transport": "bus"
+    },
+    {
+      "a": 29,
+      "b": 40,
       "transport": "taxi"
     },
     {
       "a": 29,
-      "b": 30,
+      "b": 52,
       "transport": "taxi"
     },
     {
@@ -555,9 +995,54 @@
       "transport": "taxi"
     },
     {
-      "a": 26,
+      "a": 30,
+      "b": 31,
+      "transport": "bus"
+    },
+    {
+      "a": 30,
       "b": 32,
       "transport": "taxi"
+    },
+    {
+      "a": 30,
+      "b": 40,
+      "transport": "taxi"
+    },
+    {
+      "a": 30,
+      "b": 40,
+      "transport": "bus"
+    },
+    {
+      "a": 31,
+      "b": 32,
+      "transport": "taxi"
+    },
+    {
+      "a": 31,
+      "b": 33,
+      "transport": "taxi"
+    },
+    {
+      "a": 31,
+      "b": 34,
+      "transport": "bus"
+    },
+    {
+      "a": 31,
+      "b": 40,
+      "transport": "taxi"
+    },
+    {
+      "a": 31,
+      "b": 51,
+      "transport": "taxi"
+    },
+    {
+      "a": 31,
+      "b": 54,
+      "transport": "bus"
     },
     {
       "a": 32,
@@ -565,14 +1050,9 @@
       "transport": "taxi"
     },
     {
-      "a": 31,
+      "a": 32,
       "b": 33,
-      "transport": "taxi"
-    },
-    {
-      "a": 31,
-      "b": 34,
-      "transport": "taxi"
+      "transport": "metro"
     },
     {
       "a": 33,
@@ -580,18 +1060,53 @@
       "transport": "taxi"
     },
     {
-      "a": 39,
-      "b": 42,
+      "a": 33,
+      "b": 34,
+      "transport": "bus"
+    },
+    {
+      "a": 33,
+      "b": 34,
+      "transport": "metro"
+    },
+    {
+      "a": 34,
+      "b": 35,
       "transport": "taxi"
     },
     {
-      "a": 37,
-      "b": 42,
+      "a": 34,
+      "b": 39,
       "transport": "taxi"
     },
     {
-      "a": 37,
-      "b": 40,
+      "a": 34,
+      "b": 39,
+      "transport": "metro"
+    },
+    {
+      "a": 35,
+      "b": 36,
+      "transport": "taxi"
+    },
+    {
+      "a": 35,
+      "b": 36,
+      "transport": "bus"
+    },
+    {
+      "a": 35,
+      "b": 38,
+      "transport": "taxi"
+    },
+    {
+      "a": 35,
+      "b": 39,
+      "transport": "taxi"
+    },
+    {
+      "a": 36,
+      "b": 38,
       "transport": "taxi"
     },
     {
@@ -600,13 +1115,18 @@
       "transport": "taxi"
     },
     {
-      "a": 38,
-      "b": 40,
+      "a": 37,
+      "b": 53,
       "transport": "taxi"
     },
     {
+      "a": 37,
+      "b": 53,
+      "transport": "bus"
+    },
+    {
       "a": 38,
-      "b": 41,
+      "b": 39,
       "transport": "taxi"
     },
     {
@@ -615,170 +1135,379 @@
       "transport": "taxi"
     },
     {
-      "a": 36,
-      "b": 39,
+      "a": 40,
+      "b": 49,
       "transport": "taxi"
     },
     {
-      "a": 4,
-      "b": 12,
+      "a": 40,
+      "b": 51,
+      "transport": "taxi"
+    },
+    {
+      "a": 40,
+      "b": 55,
       "transport": "bus"
     },
     {
-      "a": 12,
-      "b": 14,
-      "transport": "bus"
+      "a": 41,
+      "b": 42,
+      "transport": "taxi"
     },
     {
-      "a": 14,
-      "b": 16,
-      "transport": "bus"
-    },
-    {
-      "a": 4,
-      "b": 36,
-      "transport": "bus"
-    },
-    {
-      "a": 2,
-      "b": 6,
-      "transport": "bus"
-    },
-    {
-      "a": 6,
-      "b": 21,
-      "transport": "bus"
-    },
-    {
-      "a": 21,
-      "b": 24,
-      "transport": "bus"
-    },
-    {
-      "a": 24,
-      "b": 27,
-      "transport": "bus"
-    },
-    {
-      "a": 27,
-      "b": 29,
-      "transport": "bus"
-    },
-    {
-      "a": 29,
-      "b": 31,
-      "transport": "bus"
-    },
-    {
-      "a": 31,
-      "b": 34,
-      "transport": "bus"
-    },
-    {
-      "a": 17,
-      "b": 32,
-      "transport": "bus"
-    },
-    {
-      "a": 32,
-      "b": 33,
-      "transport": "bus"
-    },
-    {
-      "a": 26,
-      "b": 32,
-      "transport": "bus"
-    },
-    {
-      "a": 37,
-      "b": 38,
-      "transport": "bus"
-    },
-    {
-      "a": 38,
-      "b": 41,
-      "transport": "bus"
-    },
-    {
-      "a": 37,
-      "b": 39,
-      "transport": "bus"
-    },
-    {
-      "a": 36,
-      "b": 39,
-      "transport": "bus"
-    },
-    {
-      "a": 9,
-      "b": 12,
-      "transport": "bus"
-    },
-    {
-      "a": 19,
-      "b": 24,
-      "transport": "bus"
-    },
-    {
-      "a": 14,
-      "b": 35,
-      "transport": "bus"
-    },
-    {
-      "a": 4,
-      "b": 14,
+      "a": 41,
+      "b": 42,
       "transport": "metro"
     },
     {
-      "a": 4,
-      "b": 5,
+      "a": 41,
+      "b": 43,
+      "transport": "taxi"
+    },
+    {
+      "a": 41,
+      "b": 43,
       "transport": "metro"
     },
     {
-      "a": 5,
-      "b": 24,
+      "a": 41,
+      "b": 50,
+      "transport": "bus"
+    },
+    {
+      "a": 43,
+      "b": 49,
+      "transport": "taxi"
+    },
+    {
+      "a": 43,
+      "b": 50,
       "transport": "metro"
     },
     {
-      "a": 24,
-      "b": 28,
+      "a": 44,
+      "b": 45,
+      "transport": "taxi"
+    },
+    {
+      "a": 45,
+      "b": 46,
+      "transport": "taxi"
+    },
+    {
+      "a": 46,
+      "b": 47,
+      "transport": "taxi"
+    },
+    {
+      "a": 47,
+      "b": 59,
+      "transport": "taxi"
+    },
+    {
+      "a": 47,
+      "b": 59,
+      "transport": "bus"
+    },
+    {
+      "a": 48,
+      "b": 49,
+      "transport": "taxi"
+    },
+    {
+      "a": 48,
+      "b": 58,
+      "transport": "taxi"
+    },
+    {
+      "a": 49,
+      "b": 50,
+      "transport": "taxi"
+    },
+    {
+      "a": 49,
+      "b": 50,
+      "transport": "bus"
+    },
+    {
+      "a": 49,
+      "b": 58,
+      "transport": "bus"
+    },
+    {
+      "a": 50,
+      "b": 51,
+      "transport": "taxi"
+    },
+    {
+      "a": 50,
+      "b": 55,
+      "transport": "taxi"
+    },
+    {
+      "a": 50,
+      "b": 55,
+      "transport": "bus"
+    },
+    {
+      "a": 50,
+      "b": 56,
+      "transport": "taxi"
+    },
+    {
+      "a": 50,
+      "b": 56,
+      "transport": "bus"
+    },
+    {
+      "a": 50,
+      "b": 56,
       "transport": "metro"
     },
     {
-      "a": 28,
-      "b": 30,
+      "a": 50,
+      "b": 58,
+      "transport": "taxi"
+    },
+    {
+      "a": 51,
+      "b": 52,
+      "transport": "taxi"
+    },
+    {
+      "a": 51,
+      "b": 55,
+      "transport": "taxi"
+    },
+    {
+      "a": 52,
+      "b": 64,
+      "transport": "taxi"
+    },
+    {
+      "a": 53,
+      "b": 64,
+      "transport": "taxi"
+    },
+    {
+      "a": 54,
+      "b": 55,
+      "transport": "taxi"
+    },
+    {
+      "a": 54,
+      "b": 60,
+      "transport": "taxi"
+    },
+    {
+      "a": 54,
+      "b": 61,
+      "transport": "taxi"
+    },
+    {
+      "a": 54,
+      "b": 62,
+      "transport": "taxi"
+    },
+    {
+      "a": 54,
+      "b": 63,
+      "transport": "bus"
+    },
+    {
+      "a": 55,
+      "b": 60,
+      "transport": "taxi"
+    },
+    {
+      "a": 55,
+      "b": 62,
+      "transport": "bus"
+    },
+    {
+      "a": 56,
+      "b": 57,
+      "transport": "taxi"
+    },
+    {
+      "a": 56,
+      "b": 60,
+      "transport": "taxi"
+    },
+    {
+      "a": 56,
+      "b": 60,
       "transport": "metro"
     },
     {
-      "a": 1,
-      "b": 2,
-      "transport": "vlt"
+      "a": 56,
+      "b": 61,
+      "transport": "bus"
     },
     {
-      "a": 2,
-      "b": 3,
-      "transport": "vlt"
+      "a": 57,
+      "b": 58,
+      "transport": "taxi"
     },
     {
-      "a": 3,
-      "b": 8,
-      "transport": "vlt"
+      "a": 57,
+      "b": 60,
+      "transport": "bus"
     },
     {
-      "a": 4,
-      "b": 8,
-      "transport": "vlt"
+      "a": 60,
+      "b": 61,
+      "transport": "taxi"
     },
     {
-      "a": 1,
-      "b": 37,
-      "transport": "barca"
+      "a": 60,
+      "b": 61,
+      "transport": "metro"
     },
     {
-      "a": 1,
-      "b": 41,
-      "transport": "barca"
+      "a": 60,
+      "b": 69,
+      "transport": "bus"
+    },
+    {
+      "a": 61,
+      "b": 69,
+      "transport": "taxi"
+    },
+    {
+      "a": 61,
+      "b": 69,
+      "transport": "bus"
+    },
+    {
+      "a": 61,
+      "b": 69,
+      "transport": "metro"
+    },
+    {
+      "a": 61,
+      "b": 70,
+      "transport": "taxi"
+    },
+    {
+      "a": 62,
+      "b": 63,
+      "transport": "taxi"
+    },
+    {
+      "a": 62,
+      "b": 63,
+      "transport": "bus"
+    },
+    {
+      "a": 62,
+      "b": 64,
+      "transport": "taxi"
+    },
+    {
+      "a": 62,
+      "b": 66,
+      "transport": "taxi"
+    },
+    {
+      "a": 63,
+      "b": 65,
+      "transport": "taxi"
+    },
+    {
+      "a": 63,
+      "b": 66,
+      "transport": "taxi"
+    },
+    {
+      "a": 63,
+      "b": 71,
+      "transport": "taxi"
+    },
+    {
+      "a": 63,
+      "b": 72,
+      "transport": "taxi"
+    },
+    {
+      "a": 63,
+      "b": 72,
+      "transport": "bus"
+    },
+    {
+      "a": 65,
+      "b": 72,
+      "transport": "taxi"
+    },
+    {
+      "a": 66,
+      "b": 67,
+      "transport": "taxi"
+    },
+    {
+      "a": 66,
+      "b": 67,
+      "transport": "metro"
+    },
+    {
+      "a": 66,
+      "b": 69,
+      "transport": "bus"
+    },
+    {
+      "a": 66,
+      "b": 71,
+      "transport": "taxi"
+    },
+    {
+      "a": 66,
+      "b": 72,
+      "transport": "bus"
+    },
+    {
+      "a": 66,
+      "b": 72,
+      "transport": "metro"
+    },
+    {
+      "a": 67,
+      "b": 68,
+      "transport": "taxi"
+    },
+    {
+      "a": 67,
+      "b": 68,
+      "transport": "metro"
+    },
+    {
+      "a": 68,
+      "b": 69,
+      "transport": "taxi"
+    },
+    {
+      "a": 68,
+      "b": 69,
+      "transport": "metro"
+    },
+    {
+      "a": 69,
+      "b": 70,
+      "transport": "taxi"
+    },
+    {
+      "a": 71,
+      "b": 72,
+      "transport": "taxi"
     }
   ],
-  "startStations": [1, 3, 4, 6, 10, 13, 14, 15, 21, 23, 26, 27, 29, 31, 35, 36, 40, 42]
+  "startStations": [1, 2, 5, 8, 12, 19, 22, 26, 29, 31, 43, 44, 53, 55, 57, 59, 68, 72],
+  "rules": {
+    "maxRounds": 22,
+    "revealRounds": [3, 8, 13, 18, 22]
+  },
+  "recommendedDetectives": {
+    "min": 3,
+    "max": 4
+  },
+  "attribution": "Limites de bairros: Prefeitura do Rio (data.rio), ODbL · Limites municipais: IBGE (via geodata-br)"
 }

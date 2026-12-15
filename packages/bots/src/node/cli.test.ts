@@ -44,10 +44,10 @@ describe('pnpm sim', () => {
   })
 
   it('acha a cidade pelo começo do id', async () => {
-    const { code, output } = await sim(['--map', 'rio', '--games', '2', '--detectives', '3'])
+    const { code, output } = await sim(['--map', 'grande', '--games', '2', '--detectives', '3'])
 
     expect(code).toBe(0)
-    expect(output).toContain('Rio de Janeiro')
+    expect(output).toContain('Grande Rio (grande-rio)')
   })
 
   it('roda só a faixa de detetives pedida', async () => {

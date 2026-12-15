@@ -37,7 +37,7 @@ describe('Editor de mapas: mapas do repositório', () => {
     editor.openRepoMap('rio-de-janeiro')
 
     expect(editor.map?.id).toBe('rio-de-janeiro')
-    expect(editor.backgroundUrl).toContain('background.svg')
+    expect(editor.backgroundUrl).toContain('background.webp')
     expect(editor.transport).toBe('taxi')
   })
 })
@@ -165,7 +165,7 @@ describe('Editor de mapas: importar, exportar e salvar', () => {
     const rio = REPO_MAPS.find((repo) => repo.id === 'rio-de-janeiro')
 
     expect(editor.importJson(JSON.stringify(rio?.map))).toBeNull()
-    expect(editor.map?.stations).toHaveLength(42)
+    expect(editor.map?.stations).toHaveLength(72)
   })
 
   it('recusa um arquivo que não é JSON ou não segue o formato, explicando o motivo', () => {
