@@ -11,9 +11,10 @@ Tabuleiro pequeno do Rio, feito para **2 detetives** (ADR-0010).
   - VLT no Centro (Rodoviária, Gamboa, Praça Mauá, Candelária, Praça XV e Santos Dumont), com bilhete
     de ônibus;
   - sem barca: Niterói fica de fora deste recorte.
-- **Regras próprias:** 20 rodadas, com aparições nas rodadas 3, 8, 13, 18 e 20. Cada detetive
-  recebe 9 bilhetes de táxi, 6 de ônibus e 3 de metrô; o fugitivo, 4 de táxi, 3 de ônibus, 2 de
-  metrô, 2 pretos e 1 movimento duplo.
+- **Regras próprias:** 20 rodadas, com aparições nas rodadas 3, 7, 11, 15, 18 e 20 (mais do que nas
+  regras base, porque 2 detetives num recorte pequeno precisam de mais pistas). Cada detetive recebe
+  11 bilhetes de táxi, 8 de ônibus e 4 de metrô; o fugitivo, 4 de táxi, 3 de ônibus, 2 de metrô, 2
+  pretos e 1 movimento duplo.
 - **Estações de início:** 18. Num recorte de 45 estações não cabem 18 a 2 táxis umas das outras.
 
 **Avisos esperados do `pnpm map:check`:**

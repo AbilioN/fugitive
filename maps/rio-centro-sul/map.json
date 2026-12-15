@@ -957,11 +957,11 @@
   "startStations": [1, 2, 4, 7, 9, 11, 15, 17, 21, 24, 28, 31, 37, 38, 39, 41, 43, 45],
   "rules": {
     "maxRounds": 20,
-    "revealRounds": [3, 8, 13, 18, 20],
+    "revealRounds": [3, 7, 11, 15, 18, 20],
     "detectiveTickets": {
-      "taxi": 9,
-      "bus": 6,
-      "metro": 3
+      "taxi": 11,
+      "bus": 8,
+      "metro": 4
     },
     "fugitiveTickets": {
       "taxi": 4,
