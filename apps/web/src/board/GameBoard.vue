@@ -14,9 +14,9 @@ const svg = ref<SVGSVGElement | null>(null)
 const city = computed(() => store.city)
 const view = computed(() => store.view)
 const size = computed(() => city.value?.map.background ?? { width: 1000, height: 700 })
-const { box, onWheel, onPointerDown, onKeydown } = usePanZoom(svg, size)
+const { box, fit, onWheel, onPointerDown, onKeydown } = usePanZoom(svg, size)
 
-const unit = computed(() => drawingUnit(size.value))
+const unit = computed(() => drawingUnit(city.value?.map ?? { background: size.value }))
 const radius = computed(() => unit.value * 4)
 const lines = computed(() => (city.value ? connectionLines(city.value.map) : []))
 const stations = computed(() => city.value?.map.stations ?? [])
@@ -365,6 +365,18 @@ function onBoardKey(event: KeyboardEvent): void {
       </g>
     </svg>
 
+    <button
+      data-testid="board-fit"
+      class="fit button"
+      type="button"
+      title="Enquadrar o mapa inteiro (tecla 0)"
+      @click="fit()"
+    >
+      Enquadrar
+    </button>
+    <p v-if="city?.map.attribution" data-testid="board-credit" class="credit">
+      {{ city.map.attribution }}
+    </p>
     <MapLegend />
     <TicketPicker v-if="store.selected" />
   </div>
@@ -395,6 +407,29 @@ function onBoardKey(event: KeyboardEvent): void {
 .paper {
   fill: #dcd6c8;
   cursor: grab;
+}
+
+.fit {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 5;
+  box-shadow: var(--shadow);
+}
+
+.credit {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.4rem;
+  z-index: 4;
+  max-width: calc(100% - 17rem);
+  margin: 0;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius);
+  background: rgb(255 253 249 / 80%);
+  color: var(--ink);
+  font-size: 0.7rem;
+  pointer-events: none;
 }
 
 .disc {

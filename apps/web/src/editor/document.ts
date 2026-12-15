@@ -163,6 +163,13 @@ export function exportMap(map: MapFile): string {
     stations: [...map.stations].sort((x, y) => x.id - y.id),
     connections,
     startStations: [...map.startStations].sort((x, y) => x - y),
+    // Variantes da cidade (ADR-0010): o editor não mexe nelas, mas também não as perde.
+    ...(map.rules === undefined ? {} : { rules: map.rules }),
+    ...(map.recommendedDetectives === undefined
+      ? {}
+      : { recommendedDetectives: map.recommendedDetectives }),
+    ...(map.attribution === undefined ? {} : { attribution: map.attribution }),
+    ...(map.drawingScale === undefined ? {} : { drawingScale: map.drawingScale }),
   }
   return `${JSON.stringify(ordered, null, 2)}\n`
 }

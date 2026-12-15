@@ -22,7 +22,7 @@ const rect = ref<ScreenRect>({ left: 0, top: 0, width: 1000, height: 700 })
 const cursor = ref<Point | null>(null)
 
 const size = computed(() => editor.map?.background ?? { width: 1000, height: 700 })
-const unit = computed(() => drawingUnit(size.value))
+const unit = computed(() => drawingUnit(editor.map ?? { background: size.value }))
 const radius = computed(() => unit.value * 4)
 const box = computed(() => viewBox(viewport.value, rect.value))
 

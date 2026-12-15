@@ -17,7 +17,10 @@ export interface ConnectionLine {
   readonly double: boolean
 }
 
-type MapLayout = Pick<MapFile, 'background' | 'stations' | 'transports' | 'connections'>
+type MapLayout = Pick<
+  MapFile,
+  'background' | 'stations' | 'transports' | 'connections' | 'drawingScale'
+>
 type Transport = MapFile['transports'][number]
 
 /** Um transporte na legenda do mapa, com o mesmo padrão de linha do desenho. */
@@ -39,9 +42,17 @@ const DASHES: Readonly<Record<string, (unit: number) => string>> = {
   dotted: (unit) => `${unit * 0.1} ${unit * 1.6}`,
 }
 
-/** Unidade de desenho proporcional ao tamanho da imagem: linhas e estações legíveis em qualquer mapa. */
-export function drawingUnit(background: { width: number; height: number }): number {
-  return Math.max(background.width, background.height) / 500
+/**
+ * Unidade de desenho proporcional ao tamanho da imagem: linhas e estações legíveis em qualquer
+ * mapa. A escala do desenho do mapa (ADR-0010) afina isso nos mapas densos.
+ */
+export function drawingUnit(
+  map: Pick<MapFile, 'drawingScale'> & {
+    background: Pick<MapFile['background'], 'width' | 'height'>
+  },
+): number {
+  const { width, height } = map.background
+  return (Math.max(width, height) / 500) * (map.drawingScale ?? 1)
 }
 
 /** O traço de um transporte na unidade de desenho: cor, largura, tracejado e se é duplo. */
@@ -71,7 +82,7 @@ export function transportLegend(transports: readonly Transport[], unit: number):
  * lado, e o padrão do transporte (tracejado, pontilhado, duplo) não depende só da cor.
  */
 export function connectionLines(map: MapLayout): ConnectionLine[] {
-  const unit = drawingUnit(map.background)
+  const unit = drawingUnit(map)
   const position = new Map(map.stations.map((station) => [station.id, station]))
   const transports = new Map(map.transports.map((transport) => [transport.id, transport]))
   const groups = new Map<string, number>()
